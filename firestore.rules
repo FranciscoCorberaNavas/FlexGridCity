@@ -1,0 +1,102 @@
+rules_version = '2';
+// =====================================================================
+//  REGLAS DE SEGURIDAD: SHELL CITY + FLEXGRID CITY (mismo proyecto)
+//  1. Comprueba que el correo es el tuyo (el mismo que teacherEmail en
+//     firebase-config.js).
+//  2. Pega este archivo entero en Firebase > Firestore Database > Reglas
+//     y pulsa "Publicar". Sustituye a las reglas de Shell City: las
+//     incluye, así que los dos juegos siguen funcionando.
+//
+//  Shell City usa:     players, presence, reacts, live
+//  FlexGrid City usa:  fg_players, fg_presence, fg_reacts, fg_live
+//
+//  Qué garantizan (en los dos juegos):
+//   - Cada equipo solo puede escribir su propia ficha.
+//   - Un equipo no puede registrarse a sí mismo: solo el profesor
+//     (desde la pantalla del aula) marca "registered".
+//   - Cuando el profesor finaliza el reto, los equipos ya no pueden
+//     cambiar su ficha (no pueden sumar más puntos).
+//   - Solo el profesor puede mandar avisos, finalizar el reto o borrar
+//     el marcador.
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    function isTeacher() {
+      return request.auth != null
+        && request.auth.token.email == 'pacorbera@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // true mientras el profesor no haya pulsado "Finalizar reto"
+    function openIn(liveCol) {
+      return !exists(/databases/$(database)/documents/$(liveCol)/state)
+        || get(/databases/$(database)/documents/$(liveCol)/state).data.get('finished', false) != true;
+    }
+
+    // forma mínima de una ficha (el avatar es opcional: número del 0 al 8)
+    function validPlayer() {
+      let d = request.resource.data;
+      return d.size() <= 13
+        && d.alias is string && d.alias.size() > 0 && d.alias.size() <= 20
+        && d.log is list && d.log.size() <= 12
+        && d.cash is number && d.cash >= 0
+        && (!('avatar' in d) || (d.avatar is number && d.avatar >= 0 && d.avatar <= 8));
+    }
+
+    // ------------------------------------------------ SHELL CITY
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && openIn('live') && validPlayer()
+        && request.resource.data.get('registered', false) == false;
+      allow update: if isTeacher()
+        || (signedIn() && request.auth.uid == uid && openIn('live') && validPlayer()
+            && request.resource.data.get('registered', false) == resource.data.get('registered', false));
+      allow delete: if isTeacher();
+    }
+    match /presence/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid && request.resource.data.size() <= 4;
+    }
+    match /reacts/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid && request.resource.data.size() <= 4;
+    }
+    match /live/{doc} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    // --------------------------------------------- FLEXGRID CITY
+    match /fg_players/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && openIn('fg_live') && validPlayer()
+        && request.resource.data.get('registered', false) == false;
+      allow update: if isTeacher()
+        || (signedIn() && request.auth.uid == uid && openIn('fg_live') && validPlayer()
+            && request.resource.data.get('registered', false) == resource.data.get('registered', false));
+      allow delete: if isTeacher();
+    }
+    match /fg_presence/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid && request.resource.data.size() <= 4;
+    }
+    match /fg_reacts/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid && request.resource.data.size() <= 4;
+    }
+    match /fg_live/{doc} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    // Cualquier otra ruta, cerrada
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,2476 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FlexGrid City · Pantalla del aula</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Yellowtail&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* FlexGrid City (basado en FlexGrid City). Layout: ciudad nocturna synthwave. Pantalla de título > mapa de distritos > misión a pantalla completa con HUD fijo arriba. */
+:root{
+  color-scheme: dark;
+  --night:#0c0918; --deep:#140f27; --panel:#1b1534; --panel2:#231b44; --line:#3a2f68;
+  --ink:#f4effc; --mute:#a99fcd; --dim:#6f6699;
+  --pink:#ff3e8e; --sun:#ffb12b; --cyan:#33e1ea; --lime:#a4f55a; --violet:#b48cff;
+  --ok:#4cf08f; --bad:#ff5468; --gold:#ffd23f;
+  --f-hero:'Bungee Shade','Bungee',Impact,sans-serif;
+  --f-display:'Bungee',Impact,'Arial Black',sans-serif;
+  --f-body:'Chakra Petch','Segoe UI',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--night);color:var(--ink)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.5;min-height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+code{font-family:var(--f-mono);font-size:.9em;background:rgba(51,225,234,.12);color:var(--cyan);padding:.05em .35em;border-radius:4px;white-space:nowrap}
+b,strong{color:var(--gold);font-weight:700}
+.eyebrow{font-family:var(--f-display);font-size:.72rem;letter-spacing:.14em;color:var(--pink);margin:0;text-transform:uppercase}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+.btn-primary{font-family:var(--f-display);font-size:.95rem;letter-spacing:.04em;background:var(--pink);color:#1a0716;border:0;padding:.8em 1.3em;border-radius:6px;box-shadow:0 4px 0 #a3104f,0 0 24px rgba(255,62,142,.35);transition:transform .12s,box-shadow .12s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 0 #a3104f,0 0 32px rgba(255,62,142,.5)}
+.btn-primary:active{transform:translateY(2px);box-shadow:0 2px 0 #a3104f}
+.btn-primary:disabled{background:var(--dim);box-shadow:none;transform:none;color:var(--deep)}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:.55em 1em;border-radius:6px;font-weight:600}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.small{font-size:.82rem;padding:.35em .75em}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:.85rem;padding:.3em}
+.link:hover{color:var(--ink)}
+
+/* ---------- TITLE ---------- */
+/* Portada: el póster (imagen del usuario) manda; panel de cristal al lado y tira de postales debajo.
+   Paleta sacada del póster: atardecer naranja-rosa, magenta, morado noche, turquesa de la camisa y azul del prompt. */
+#scr-title{--sunset:#ff8a3d;--magenta:#ff3e9e;--teal:#2fd1c5;--prompt:#3d8bff;--dusk:#2a0d45;
+  position:relative;min-height:100vh;overflow:hidden;background:#12061f;
+  padding-block:clamp(16px,3vw,36px) 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero-bg{position:absolute;inset:-60px;background:url(portada.png) center/cover no-repeat;filter:blur(34px) saturate(1.35) brightness(.42);transform:scale(1.08)}
+.hero-bg::after{content:"";position:absolute;inset:0;background:
+  radial-gradient(ellipse at 70% 0%,rgba(255,138,61,.35),transparent 55%),
+  linear-gradient(180deg,transparent 40%,rgba(18,6,31,.92) 100%)}
+@keyframes blink{50%{opacity:.15}}
+.hero{position:relative;z-index:2;max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:clamp(18px,3vw,40px);align-items:center}
+/* Cartel integrado: marco fino, halo difuso detrás, rejilla y viñeta encima, esquinas de visor. */
+.poster-wrap{position:relative;padding:14px;min-width:0;animation:posterin 1s cubic-bezier(.2,1,.3,1) both}
+.poster-wrap::before{content:"";position:absolute;inset:8% 6%;border-radius:40%;background:radial-gradient(ellipse at 40% 50%,rgba(255,138,61,.55),rgba(255,62,158,.4) 45%,rgba(61,139,255,.25) 75%,transparent 80%);filter:blur(60px);opacity:.55;z-index:0;animation:halo 9s ease-in-out infinite alternate}
+@keyframes halo{to{opacity:.8;transform:scale(1.04)}}
+.corner{position:absolute;width:26px;height:26px;border-color:rgba(255,255,255,.55);border-style:solid;border-width:0;z-index:2;pointer-events:none}
+.corner.tl{top:0;left:0;border-top-width:1.5px;border-left-width:1.5px;border-top-left-radius:6px}
+.corner.tr{top:0;right:0;border-top-width:1.5px;border-right-width:1.5px;border-top-right-radius:6px}
+.corner.bl{bottom:0;left:0;border-bottom-width:1.5px;border-left-width:1.5px;border-bottom-left-radius:6px}
+.corner.br{bottom:0;right:0;border-bottom-width:1.5px;border-right-width:1.5px;border-bottom-right-radius:6px;border-color:var(--magenta)}
+.corner.tl{border-color:var(--sunset)}
+.poster{position:relative;z-index:1;margin:0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 30px 80px rgba(8,2,18,.55),0 0 0 1px rgba(255,62,158,.1)}
+.poster img{display:block;width:100%;height:auto;aspect-ratio:1672/941;object-fit:cover;max-width:100%;animation:kenburns 30s ease-in-out infinite alternate;transform-origin:60% 45%;filter:saturate(.92)}
+@keyframes kenburns{to{transform:scale(1.04)}}
+@keyframes posterin{from{transform:translateY(24px);opacity:0}}
+.poster::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/32px 32px,
+  linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/32px 32px,
+  repeating-linear-gradient(0deg,rgba(18,6,31,.12) 0 1px,transparent 1px 3px),
+  radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(18,6,31,.55) 100%),
+  linear-gradient(0deg,rgba(18,6,31,.55) 0%,transparent 28%)}
+.poster-shine{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.1) 50%,transparent 60%);background-size:250% 100%;animation:shine 12s ease-in-out infinite}
+@keyframes shine{0%,80%{background-position:130% 0}100%{background-position:-60% 0}}
+.poster-tag{position:absolute;z-index:2;right:12px;bottom:12px;font:600 .66rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.85);background:rgba(18,6,31,.5);border:1px solid rgba(255,255,255,.18);padding:.35em .7em;border-radius:999px;backdrop-filter:blur(6px)}
+.poster-tag .ico{color:var(--magenta)}
+.poster-meta{position:relative;z-index:2;margin:12px 0 0 4px;display:flex;flex-wrap:wrap;gap:14px;font:600 .62rem var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.45)}
+.poster-meta span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--teal);margin-right:6px;vertical-align:1px;box-shadow:0 0 6px var(--teal)}
+.title-card{position:relative;background:linear-gradient(160deg,rgba(42,13,69,.78),rgba(18,6,31,.82));border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:clamp(18px,2.4vw,30px);
+  backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);min-width:0;animation:rise .7s .15s both}
+.title-card::before{content:"";position:absolute;left:18px;right:18px;top:-2px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--sunset),var(--magenta),var(--prompt))}
+.title-card .eyebrow{color:var(--sunset)}
+.logo{margin:.1em 0 .25em;line-height:.9;font-weight:400}
+.logo-top{display:block;font-family:var(--f-display);font-size:clamp(2rem,3.9vw,3.3rem);color:#fff;letter-spacing:.02em;text-shadow:4px 4px 0 #1b1050,0 0 24px rgba(61,139,255,.45)}
+.logo-script{display:block;font-family:'Yellowtail','Brush Script MT',cursive;font-size:clamp(3.4rem,7vw,5.8rem);color:var(--magenta);margin:-.18em 0 0 .6em;transform:rotate(-6deg);transform-origin:left;
+  text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,6px 6px 0 #1b1050,0 0 30px rgba(255,62,158,.6)}
+.title-stats{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 14px}
+.title-stats li{font:600 .78rem var(--f-mono);text-transform:uppercase;letter-spacing:.06em;border:1px solid rgba(255,255,255,.2);background:rgba(18,6,31,.55);padding:.35em .7em;border-radius:999px}
+.title-stats b{color:var(--sunset);font-size:1.1em;margin-right:.3em}
+.title-stats .ico{color:var(--teal)}
+.tag{font-size:1.05rem;color:var(--ink);max-width:44ch;margin:0 0 1.2em}
+#startForm label{display:block;font-family:var(--f-display);font-size:.75rem;letter-spacing:.12em;color:var(--teal);margin-bottom:.4em}
+#startForm .row{display:flex;gap:10px;flex-wrap:wrap}
+#scr-title .btn-primary.btn-start{background:linear-gradient(90deg,#2fd1c5,#4cf08f);box-shadow:0 4px 0 #13806f,0 0 26px rgba(76,240,143,.4);color:#06241d}
+#scr-title .btn-primary.btn-start:disabled{background:rgba(255,255,255,.08);box-shadow:none;color:var(--mute);border:1px dashed rgba(255,255,255,.25);cursor:not-allowed;transform:none}
+.regstatus{display:flex;align-items:center;gap:.6em;margin:.9em 0 0;padding:.6em .8em;border-radius:8px;font-size:.92rem;background:rgba(18,6,31,.6);border:1px solid rgba(255,255,255,.14);color:var(--ink)}
+.regstatus .ico{width:1.2em;height:1.2em;flex:none}
+.regstatus .mini-spin{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:var(--cyan);animation:spin 1s linear infinite}
+.regstatus.ok{border-color:var(--ok);color:var(--ok);background:rgba(76,240,143,.1)}
+.regstatus.err,.regstatus.fin{border-color:var(--bad);color:#ff8a98;background:rgba(255,84,104,.1)}
+.regstatus.wait{border-color:var(--cyan)}
+#scr-title #agentName{border-color:var(--teal);flex:1 1 12em;width:auto}
+#scr-title .btn-primary{background:linear-gradient(90deg,var(--sunset),var(--magenta));color:#1a0716;box-shadow:0 4px 0 #a3104f,0 0 26px rgba(255,62,158,.45)}
+.neon-motto{font:600 clamp(.8rem,1.2vw,.95rem) var(--f-mono);letter-spacing:.18em;color:#ff7ad9;margin:1.2em 0 0;text-shadow:0 0 6px #ff3e9e,0 0 18px #ff3e9e;animation:flick 7s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.4}94%{opacity:1}96%{opacity:.6}}
+.postcards{position:relative;z-index:2;max-width:1440px;margin:clamp(20px,3vw,34px) auto 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.4vw,18px)}
+.pc{position:relative;margin:0;background:#0e0a1d;border:3px solid #f4effc;border-radius:6px;padding:6px 6px 0;box-shadow:0 14px 34px rgba(0,0,0,.55);min-width:0;
+  transform:rotate(var(--r)) translateY(0);transition:transform .35s cubic-bezier(.2,1.3,.4,1);animation:dealin .7s cubic-bezier(.2,1.2,.4,1) both;animation-delay:var(--d)}
+.pc:hover{transform:rotate(0deg) translateY(-10px) scale(1.05);z-index:9}
+.pc .zart{height:auto;aspect-ratio:320/140;border-radius:3px}
+.pc figcaption{font-family:var(--f-display);font-size:.78rem;letter-spacing:.05em;padding:6px 4px 8px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc figcaption span{display:block;color:var(--pc);font-size:.62rem;letter-spacing:.14em}
+@keyframes dealin{from{transform:translateY(60px) rotate(12deg);opacity:0}}
+.zart{display:block;width:100%;height:130px;overflow:hidden;background:#0b0618}
+.zart svg{display:block;width:100%;height:100%}
+.zart .blinkc{animation:blink 1.1s steps(2) infinite}
+.zart .orbit{animation:spin 4.5s linear infinite}
+.zart .orbit2{animation-duration:6.5s;animation-delay:-2s}
+.zone-art{border-bottom:1px solid var(--line);height:auto;aspect-ratio:320/120;max-height:190px}
+.zone.locked .zone-art{filter:grayscale(.9) brightness(.55)}
+/* Ilustraciones de cada distrito: fundido lento y suave detrás del texto */
+/* La ilustración va solo en la cabecera del distrito, entera (sin recortes ni deformación),
+   pegada a la derecha y fundida hacia la izquierda, detrás del texto. */
+.zone-map>*:not(.zone-photo){position:relative;z-index:1}
+.zone-map{min-height:clamp(230px,26vw,290px);display:flex;flex-direction:column;justify-content:flex-end}
+.zone-photo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;container-type:size}
+.zone-photo i{position:absolute;left:50%;top:32%;width:max(100cqw,calc(100cqh * var(--ar)));transform:translate(-50%,-32%);transform-origin:50% 32%;background-repeat:no-repeat;opacity:0;
+  animation:xfade 30s linear infinite,zoomy 30s ease-in-out infinite;animation-delay:var(--dl),var(--dl)}
+@keyframes zoomy{0%{transform:translate(-50%,-32%) scale(1)}24%{transform:translate(-50%,-32%) scale(1.07)}100%{transform:translate(-50%,-32%) scale(1)}}
+.zone-photo .tint{position:absolute;inset:0;background:var(--zc);mix-blend-mode:soft-light;opacity:.45}
+.zone-photo::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/26px 26px,
+  linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/26px 26px,
+  repeating-linear-gradient(0deg,rgba(12,9,24,.18) 0 1px,transparent 1px 3px),
+  radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(20,15,39,.45) 100%),
+  linear-gradient(90deg,rgba(20,15,39,.55) 0%,rgba(20,15,39,.3) 50%,rgba(20,15,39,.15) 100%),
+  linear-gradient(0deg,rgba(20,15,39,.55) 0%,transparent 55%)}
+@keyframes xfade{0%{opacity:0}4%,20%{opacity:.6}24%,100%{opacity:0}}
+.zone h3,.zone-contact,.zone-num{text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 10px rgba(12,9,24,.85)}
+.zone .zone-map .chip{background:rgba(12,9,24,.78)}
+.zone:hover .zone-photo i{filter:saturate(1.2)}
+.zone.locked .zone-photo{filter:grayscale(1) brightness(.6)}
+@media (prefers-reduced-motion:reduce){.zone-photo i{animation:none!important}.zone-photo i:first-child{opacity:.75}}
+.zart .beam{transform-box:fill-box;transform-origin:50% 100%;animation:sweep 5s ease-in-out infinite alternate}
+.zart .beam2{animation-delay:-2.5s}
+.zart .pulse{animation:blink 1.6s infinite}
+.zart .lightG{animation:tl 4s steps(1) infinite}.zart .lightR{animation:tl 4s steps(1) infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sweep{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@keyframes tl{0%,49%{opacity:1}50%,100%{opacity:.15}}
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr}
+  .poster{transform:none}
+  .postcards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(220px,62vw);overflow-x:auto;padding:14px 4px 18px;scroll-snap-type:x mandatory}
+  .pc{scroll-snap-align:start;--r:0deg!important}
+}
+#agentName{font:600 1.05rem var(--f-mono);background:rgba(12,9,24,.85);border:2px solid var(--cyan);color:var(--ink);padding:.65em .9em;border-radius:6px;min-width:0;width:15em;max-width:100%}
+.press{font-family:var(--f-display);font-size:.8rem;letter-spacing:.3em;color:var(--mute);margin-top:1.6em;animation:blink 1.2s steps(2) infinite}
+.continue{margin-top:.8em;color:var(--mute);font-size:.9rem}
+
+/* ---------- HUD ---------- */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--deep)}
+#hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(20,15,39,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hud-in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hud-logo{font-family:var(--f-display);background:none;border:0;color:var(--gold);font-size:1.05rem;padding:0;letter-spacing:.03em}
+.hud-agent{display:flex;flex-direction:column;line-height:1.15;min-width:0;margin-right:auto}
+.hud-agent span:first-child{font-weight:700}
+.rank{font-size:.75rem;color:var(--cyan);text-transform:uppercase;letter-spacing:.1em}
+.hud-stats{display:flex;align-items:center;gap:14px}
+.cash{font:600 1.25rem var(--f-mono);color:var(--ok);text-shadow:0 0 12px rgba(76,240,143,.4);font-variant-numeric:tabular-nums}
+.cash.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.25);color:var(--gold)}}
+.stars{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ---------- MAP ---------- */
+.map-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.map-head h2{font-family:var(--f-display);font-weight:400;font-size:clamp(1.8rem,5vw,2.6rem);margin:0;line-height:1}
+.prog{min-width:200px;flex:0 1 300px}
+.prog p{margin:0 0 6px;color:var(--mute);font-size:.9rem;text-align:right}
+.prog p b{font-family:var(--f-mono);color:var(--ink)}
+.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--sun));border-radius:inherit;transition:width .6s}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:20px}
+.zone{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;animation:rise .5s both}
+.zone:nth-child(2){animation-delay:.06s}.zone:nth-child(3){animation-delay:.12s}.zone:nth-child(4){animation-delay:.18s}.zone:nth-child(5){animation-delay:.24s}
+@keyframes rise{from{transform:translateY(14px);opacity:.3}}
+.zone-map{position:relative;padding:18px 18px 16px;border-bottom:3px solid var(--zc);
+  background:
+   radial-gradient(circle at 85% 30%,color-mix(in srgb,var(--zc) 35%,transparent),transparent 55%),
+   linear-gradient(rgba(255,255,255,.05) 2px,transparent 2px) 0 0/34px 34px,
+   linear-gradient(90deg,rgba(255,255,255,.05) 2px,transparent 2px) 0 0/34px 34px,
+   var(--deep)}
+.zone-num{font-family:var(--f-display);font-size:.7rem;letter-spacing:.16em;color:var(--zc)}
+.zone h3{font-family:var(--f-display);font-weight:400;font-size:1.55rem;margin:.1em 0 .15em;line-height:1.05;text-wrap:balance}
+.zone-contact{margin:0 0 10px;color:var(--mute);font-size:.9rem}
+.zone-contact b{color:var(--zc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:600 .72rem var(--f-mono);border:1px solid color-mix(in srgb,var(--zc) 55%,transparent);color:var(--ink);padding:.15em .5em;border-radius:4px;background:rgba(12,9,24,.6)}
+.zbar{margin-top:12px;height:5px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden}
+.zbar i{display:block;height:100%;background:var(--zc)}
+.zone.locked .zone-map{filter:grayscale(.85) brightness(.7)}
+.lockmsg{font-size:.82rem;color:var(--mute);margin:10px 0 0}
+.mlist{list-style:none;margin:0;padding:8px}
+.mrow{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;background:none;border:0;border-radius:8px;padding:9px 10px;text-align:left}
+.mrow:not(:disabled):hover{background:var(--panel2)}
+.mrow:disabled{opacity:.45}
+.blip{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-size:.85rem;background:var(--deep);border:2px solid var(--zc);color:var(--zc);position:relative}
+.mrow.avail .blip{background:var(--zc);color:var(--night)}
+.mrow.avail .blip::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--zc);animation:ping 1.6s infinite}
+@keyframes ping{from{transform:scale(.8);opacity:1}to{transform:scale(1.35);opacity:0}}
+.mrow.done .blip{background:transparent;border-style:solid}
+.mrow.boss .blip{border-radius:6px;transform:rotate(45deg)}
+.mrow.boss .blip>span{transform:rotate(-45deg)}
+.mt{min-width:0}
+.mt strong{display:block;color:var(--ink);font-weight:700;line-height:1.25}
+.mt small{color:var(--mute);font-size:.8rem}
+.bosstag{font-family:var(--f-display);font-size:.62rem;letter-spacing:.1em;background:var(--bad);color:var(--night);padding:.1em .45em;border-radius:3px;margin-left:6px;vertical-align:2px}
+.mstate{font-size:.95rem;color:var(--gold);letter-spacing:.08em;white-space:nowrap}
+.mstate.new{font-family:var(--f-display);font-size:.65rem;color:var(--zc);letter-spacing:.12em}
+.map-foot{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+
+/* ---------- MISSION ---------- */
+.mbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.mtitle{flex:1 1 220px;min-width:0}
+.mtitle h2{font-family:var(--f-display);font-weight:400;font-size:clamp(1.3rem,4vw,1.9rem);margin:0;line-height:1.1;text-wrap:balance}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:26px;height:6px;border-radius:3px;background:var(--panel2)}
+.dots i.on{background:var(--sun);box-shadow:0 0 10px rgba(255,177,43,.6)}
+.dots i.ok{background:var(--ok)}
+.objective{position:relative;background:linear-gradient(90deg,rgba(255,177,43,.13),transparent 80%);border-left:4px solid var(--sun);padding:12px 16px;border-radius:0 8px 8px 0;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.obj-label{font-family:var(--f-display);font-size:.68rem;letter-spacing:.14em;color:var(--sun);padding-top:.35em}
+#mObj{margin:0;flex:1 1 300px;font-size:1.12rem;font-weight:500;min-width:0}
+.typechip{font:600 .7rem var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--night);background:var(--cyan);padding:.2em .55em;border-radius:3px;align-self:center}
+.hinttext{background:rgba(180,140,255,.12);border:1px dashed var(--violet);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:.95rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.stage.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.code{font-family:var(--f-mono);font-size:.92rem;line-height:1.6;background:#0b0816;border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 16px;overflow-x:auto;white-space:pre;color:#e9e4f7;tab-size:4}
+.code .cm{color:#7f77a6;font-style:italic}.code .st{color:var(--sun)}.code .va{color:var(--pink)}.code .cmd{color:var(--cyan);font-weight:600}.code .pa{color:var(--violet)}.code .kw{color:var(--lime);font-weight:600}.code .ty{color:var(--lime)}.code .nu{color:#ff9f7a}
+.code .st .va{color:var(--pink)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:var(--deep);border:2px solid var(--line);border-radius:8px;padding:12px 14px;transition:border-color .15s,transform .15s}
+.opt:not(:disabled):hover{border-color:var(--cyan);transform:translateY(-2px)}
+.opt .key{font-family:var(--f-display);width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:5px;background:var(--panel2);color:var(--cyan);font-size:.8rem}
+.opt.right{border-color:var(--ok);background:rgba(76,240,143,.12)}
+.opt.right .key{background:var(--ok);color:var(--night)}
+.opt.wrong{border-color:var(--bad);opacity:.55;text-decoration:line-through}
+.blank{font:600 .92rem var(--f-mono);background:#1d1640;color:var(--gold);border:0;border-bottom:2px solid var(--sun);padding:1px 4px;margin:0 2px;border-radius:3px 3px 0 0;min-width:3ch;max-width:100%}
+.blank.good{border-color:var(--ok);color:var(--ok);background:rgba(76,240,143,.12)}
+.blank.badin{border-color:var(--bad);color:var(--bad);background:rgba(255,84,104,.12)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.ordgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-bottom:16px}
+.ordcol h4{font-family:var(--f-display);font-weight:400;font-size:.75rem;letter-spacing:.12em;color:var(--mute);margin:0 0 8px}
+.ordlist{display:flex;flex-direction:column;gap:6px;min-height:120px;background:#0b0816;border:1px dashed var(--line);border-radius:8px;padding:8px}
+.ordlist.mine{border-style:solid;border-color:var(--sun)}
+.oline{font-family:var(--f-mono);font-size:.86rem;white-space:pre;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 10px;overflow-x:auto;color:#e9e4f7;display:flex;gap:10px}
+.oline:hover{border-color:var(--cyan)}
+.oline .n{color:var(--dim);user-select:none}
+.empty{color:var(--dim);font-size:.85rem;padding:8px}
+.answer{width:100%;font:500 .95rem var(--f-mono);background:#0b0816;color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:12px;resize:vertical;margin-bottom:12px}
+.answer:focus{border-color:var(--cyan);outline:none}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-bottom:8px}
+.mcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mitem{text-align:left;background:var(--deep);border:2px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.93rem;min-width:0;overflow-wrap:anywhere;transition:border-color .15s}
+.mitem.code-i{font-family:var(--f-mono);font-size:.86rem;color:var(--cyan)}
+.mitem:not(:disabled):hover{border-color:var(--cyan)}
+.mitem.sel{border-color:var(--sun);background:rgba(255,177,43,.12)}
+.mitem.paired{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 16%,transparent);color:var(--ink)}
+.mitem.nope{animation:shake .3s;border-color:var(--bad)}
+.bugcode{display:flex;flex-direction:column;background:#0b0816;border:1px solid var(--line);border-radius:8px;padding:8px 0;margin-bottom:12px;overflow-x:auto}
+.bline{display:flex;gap:14px;font:.92rem/1.6 var(--f-mono);white-space:pre;text-align:left;background:none;border:0;padding:3px 16px;color:#e9e4f7}
+.bline:not(:disabled):hover{background:rgba(255,84,104,.12)}
+.bline .n{color:var(--dim);width:2ch;text-align:right;user-select:none}
+.bline.hit{background:rgba(76,240,143,.16);box-shadow:inset 4px 0 var(--ok)}
+.bline.miss{background:rgba(255,84,104,.14);box-shadow:inset 4px 0 var(--bad)}
+.editor{width:100%;min-height:260px;font:.9rem/1.6 var(--f-mono);background:#0b0816;color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:12px 14px;resize:vertical;tab-size:4;white-space:pre;overflow-x:auto;margin-bottom:12px}
+.editor:focus{border-color:var(--cyan);outline:none}
+.checks{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.checks li{display:flex;gap:10px;align-items:baseline;font-size:.93rem}
+.checks li::before{content:"•";font-family:var(--f-mono);font-weight:700;color:var(--dim);width:1.2em;flex:none}
+.checks li.y::before{content:"✓";color:var(--ok)}
+.checks li.n::before{content:"✗";color:var(--bad)}
+.checks li.n{color:var(--mute)}
+.solution{margin-top:14px}
+/* terminal */
+.termgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+@media (max-width:820px){.termgrid{grid-template-columns:1fr}}
+.term{background:#050310;border:1px solid #2b2350;border-radius:8px;font:.86rem/1.5 var(--f-mono);color:#e8e2f8;height:400px;overflow:auto;padding:12px 14px;cursor:text;box-shadow:inset 0 0 40px rgba(51,225,234,.05)}
+.term .tl{white-space:pre-wrap;word-break:break-word;min-height:1.5em}
+.tline{display:flex;align-items:baseline;gap:0}
+.tprompt{color:var(--lime);white-space:pre;flex:none}
+.tin{flex:1;min-width:4ch;background:none;border:0;color:var(--ink);font:inherit;padding:0;outline:none;caret-color:var(--cyan)}
+.o-err{color:var(--bad)}.o-warn{color:var(--sun)}.o-info{color:var(--mute);font-style:italic}.o-hd{color:var(--mute)}.o-dirc{color:var(--cyan)}.o-echo{color:#cfc8ea}.o-echo .p{color:var(--lime)}
+.o-col-green,.o-col-darkgreen{color:#57f287}.o-col-red,.o-col-darkred{color:#ff5a6b}.o-col-yellow,.o-col-darkyellow{color:#ffe04b}.o-col-cyan,.o-col-darkcyan{color:#4ff0f7}.o-col-magenta,.o-col-darkmagenta{color:#ff6ad5}.o-col-blue,.o-col-darkblue{color:#6e9bff}.o-col-gray,.o-col-darkgray{color:#9a93b5}.o-col-white{color:#fff}
+.goals{list-style:none;margin:0;padding:14px;background:var(--deep);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:10px;align-self:start}
+.goals h4{font-family:var(--f-display);font-weight:400;font-size:.75rem;letter-spacing:.12em;color:var(--sun);margin:0}
+.goal{display:flex;gap:10px;font-size:.92rem;line-height:1.4}
+.goal .box{flex:none;width:20px;height:20px;border:2px solid var(--dim);border-radius:4px;display:grid;place-items:center;font-size:.8rem;margin-top:1px}
+.goal.met{color:var(--mute)}
+.goal.met .box{border-color:var(--ok);background:var(--ok);color:var(--night);animation:pop .35s}
+.goal.met .box::after{content:"✓";font-weight:800}
+.goal.bonus .box{border-style:dashed;border-color:var(--gold)}
+.goal.bonus.met .box{background:var(--gold)}
+@keyframes pop{50%{transform:scale(1.4)}}
+.termtips{font-size:.8rem;color:var(--dim);margin:8px 0 0}
+/* feedback */
+.fb{margin-top:16px;border-radius:10px;padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;animation:slideup .3s}
+@keyframes slideup{from{transform:translateY(10px);opacity:.4}}
+.fb.good{background:rgba(76,240,143,.1);border:1px solid var(--ok)}
+.fb.badf{background:rgba(255,84,104,.1);border:1px solid var(--bad)}
+.fb .fbt{flex:1 1 260px;min-width:0}
+.fb .fbt strong{font-family:var(--f-display);font-weight:400;letter-spacing:.06em;display:block;font-size:1rem}
+.fb.good .fbt strong{color:var(--ok)}.fb.badf .fbt strong{color:var(--bad)}
+.fb .fbt p{margin:.2em 0 0}
+
+/* ---------- OVERLAYS ---------- */
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(5,3,14,.78);backdrop-filter:blur(4px);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.phone{width:min(400px,100%);background:#0e0a1d;border:3px solid #2e2554;border-radius:28px;padding:16px 16px 18px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);animation:phoneup .45s cubic-bezier(.2,1.2,.4,1)}
+@keyframes phoneup{from{transform:translateY(60px) rotate(3deg);opacity:.2}}
+.phone-top{display:flex;gap:12px;align-items:center;padding:4px 6px 12px;border-bottom:1px solid var(--line)}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);color:var(--night);background:var(--zc,var(--pink));flex:none}
+.b-contact{font-family:var(--f-display);margin:0;font-size:1rem;letter-spacing:.04em}
+.b-sub{margin:0;font-size:.78rem;color:var(--ok)}
+.msgs{display:flex;flex-direction:column;gap:8px;padding:14px 4px;min-height:150px}
+.msg{align-self:flex-start;max-width:88%;background:var(--panel2);border-radius:14px 14px 14px 4px;padding:9px 13px;font-size:.95rem;animation:msgin .3s}
+@keyframes msgin{from{transform:scale(.85) translateY(6px);opacity:0}}
+.typing{align-self:flex-start;background:var(--panel2);border-radius:14px;padding:10px 14px;display:flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:tdot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{30%{transform:translateY(-4px);background:var(--ink)}}
+.b-meta{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.b-meta h3{font-family:var(--f-display);font-weight:400;margin:0 0 4px;font-size:1.1rem;line-height:1.15}
+.b-meta p{margin:0;font-size:.85rem;color:var(--mute)}
+.b-meta .rw{color:var(--ok);font-family:var(--f-mono);font-weight:600}
+.b-btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.pass{place-items:center;background:rgba(5,3,14,.6)}
+.band{width:100vw;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));background:linear-gradient(90deg,transparent,rgba(5,3,14,.95) 12%,rgba(5,3,14,.95) 88%,transparent);padding:34px 16px 30px;text-align:center;animation:bandin .35s ease-out both;border-block:1px solid rgba(255,210,63,.3)}
+@keyframes bandin{from{transform:scaleY(0)}}
+.pass-kicker{font-family:var(--f-display);font-size:.8rem;letter-spacing:.2em;color:var(--mute);margin:0}
+.pass-title{font-family:var(--f-display);font-weight:400;font-size:clamp(2.2rem,9vw,5rem);line-height:1;margin:.1em 0 .15em;color:var(--gold);text-shadow:0 0 30px rgba(255,210,63,.45),3px 3px 0 #8a2a00;animation:slam .6s .15s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes slam{from{transform:scale(2.6);opacity:0;letter-spacing:.3em}}
+.pass-stars{font-size:2.6rem;letter-spacing:.15em;line-height:1;height:1.1em}
+.pass-stars span{display:inline-block;color:var(--dim);animation:starpop .4s both}
+.pass-stars span.on{color:var(--gold);text-shadow:0 0 16px rgba(255,210,63,.7)}
+@keyframes starpop{from{transform:scale(0) rotate(-90deg)}}
+.pass-cash{font:600 clamp(1.6rem,6vw,2.4rem) var(--f-mono);color:var(--ok);margin:.25em 0 .1em;font-variant-numeric:tabular-nums}
+.pass-note{color:var(--ink);margin:0 auto 1.2em;max-width:52ch;min-height:1.5em}
+.pass-note b{color:var(--cyan)}
+.pass-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.dialog{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;max-width:420px;width:100%}
+.dialog p{margin:0 0 18px}
+/* ---------- CONEXIÓN CON EL AULA (alumno) ---------- */
+.hud-net{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;border-top:1px dashed var(--line);padding-top:8px}
+.netchip{font:600 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:.25em .6em;border-radius:4px;border:1px solid var(--line);color:var(--mute)}
+.netchip.on{border-color:var(--ok);color:var(--ok)}
+.netchip.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;animation:blink 1.4s infinite}
+.helpbtn[aria-pressed="true"]{border-color:var(--sun);color:var(--night);background:var(--sun)}
+.reacts{display:flex;gap:4px;margin-left:auto;align-items:center}
+.reacts span{font-size:.75rem;color:var(--mute);margin-right:4px}
+.react{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.15em .45em;font-size:1.05rem;line-height:1.3}
+.react:hover{border-color:var(--cyan)}
+.react:disabled{opacity:.4}
+.announce{position:fixed;z-index:60;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));background:#0e0a1d;border:2px solid var(--sun);border-radius:16px;padding:14px 16px;box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 30px rgba(255,177,43,.25);animation:phoneup .45s cubic-bezier(.2,1.2,.4,1)}
+.announce .eyebrow{color:var(--sun)}
+.announce p.txt{margin:.35em 0 .6em;font-size:1.05rem;overflow-wrap:anywhere}
+.netnote{font-size:.82rem;color:var(--mute)}
+
+/* ---------- REGISTRO DEL ALUMNO ---------- */
+#scr-wait{position:relative;min-height:100vh;display:grid;place-items:center;overflow:hidden;background:#12061f;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wait-card{position:relative;z-index:1;max-width:480px;width:100%;text-align:center;background:linear-gradient(160deg,rgba(42,13,69,.84),rgba(18,6,31,.9));border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:32px 24px;backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.wait-icon{width:66px;height:66px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:rgba(51,225,234,.12);color:var(--cyan)}
+.wait-icon .ico{width:34px;height:34px}
+.wait-card.ok .wait-icon{background:rgba(76,240,143,.16);color:var(--ok);animation:pop .5s}
+.wait-card.err .wait-icon,.wait-card.fin .wait-icon{background:rgba(255,84,104,.15);color:var(--bad)}
+.wait-card h2{font-family:var(--f-display);font-weight:400;font-size:clamp(1.4rem,5vw,1.8rem);margin:.15em 0 .3em;line-height:1.1}
+.wait-card.ok h2{color:var(--ok)}
+.wait-alias{display:inline-block;font:700 1.25rem var(--f-mono);color:var(--gold);background:rgba(12,9,24,.6);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:.2em .7em;margin-bottom:12px}
+.wait-card p{margin:0 auto;max-width:38ch}
+.spinner{width:34px;height:34px;margin:20px auto 4px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--cyan);animation:spin 1s linear infinite}
+.wait-actions{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:18px}
+/* nota final del alumno */
+.end-card{text-align:center;max-width:430px}
+.end-card h2{font-family:var(--f-display);font-weight:400;font-size:clamp(1.6rem,6vw,2.2rem);margin:.1em 0;color:var(--gold)}
+.end-grade{font:700 clamp(3.4rem,14vw,5rem)/1 var(--f-mono);color:var(--ok);margin:.15em 0 .1em}
+.end-grade small{font-size:.32em;color:var(--mute);margin-left:.2em}
+.end-stats{color:var(--ink);margin:0 0 10px}
+/* misión fallida y contador de fallos */
+.pass.is-fail .pass-title{color:var(--bad);text-shadow:0 0 30px rgba(255,84,104,.45),3px 3px 0 #4a0010}
+.pass.is-fail .pass-badge{color:var(--bad)}
+.pass.is-fail .pass-cash{color:var(--mute);font-size:clamp(1rem,4vw,1.3rem)}
+.failchip{font:600 .78rem var(--f-mono);padding:.3em .75em;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.failchip.warn{border-color:var(--sun);color:var(--sun)}
+.failchip.danger{border-color:var(--bad);color:var(--bad);animation:blink 1.2s infinite}
+.mstate.fail{font-family:var(--f-display);font-size:.65rem;letter-spacing:.12em;color:var(--bad)}
+
+/* ---------- PANTALLA DEL AULA (proyector) ---------- */
+#scr-screen{min-height:100vh;background:radial-gradient(ellipse at 80% -10%,rgba(255,62,142,.18),transparent 55%),radial-gradient(ellipse at 0% 110%,rgba(51,225,234,.12),transparent 50%),var(--night)}
+.sc-wrap{max-width:1600px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sc-head{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.sc-logo{font-family:var(--f-hero);font-size:clamp(2rem,4.5vw,3.6rem);line-height:.9;color:var(--gold);text-shadow:3px 3px 0 var(--pink);margin:0}
+.sc-live{font-family:var(--f-display);font-size:.8rem;letter-spacing:.2em;color:var(--bad)}
+.sc-audio{display:inline-flex;align-items:center;gap:.5em;font:700 .85rem var(--f-body);letter-spacing:.04em;padding:.6em 1em;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--mute);transition:border-color .2s,color .2s,box-shadow .2s}
+.sc-audio .ico{width:1.3em;height:1.3em}
+.sc-audio:hover{border-color:var(--cyan);color:var(--ink)}
+.sc-audio[aria-pressed="true"]{border-color:var(--ok);color:var(--ok);box-shadow:0 0 18px rgba(76,240,143,.25)}
+.sc-audio[aria-pressed="true"] .eq{display:inline-flex}
+.eq{display:none;gap:2px;align-items:flex-end;height:14px}
+.eq i{width:3px;background:currentColor;border-radius:1px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.sc-live::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bad);margin-right:8px;animation:blink 1s infinite}
+.sc-stats{display:flex;gap:12px;flex-wrap:wrap;margin-left:auto}
+.sc-stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:110px}
+.sc-stat b{display:block;font:600 clamp(1.3rem,2.4vw,2rem)/1.1 var(--f-mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.sc-stat span{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.sc-ann{background:linear-gradient(90deg,rgba(255,177,43,.18),transparent);border-left:5px solid var(--sun);border-radius:0 8px 8px 0;padding:10px 16px;margin-bottom:16px;font-size:clamp(1rem,1.6vw,1.35rem);font-weight:600;overflow-wrap:anywhere}
+.sc-ann .eyebrow{color:var(--sun);margin-right:10px}
+.sc-fin{background:linear-gradient(90deg,rgba(255,62,142,.22),transparent);border-left:5px solid var(--pink);border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:16px;font-size:clamp(1rem,1.6vw,1.3rem);font-weight:600}
+.sc-fin .eyebrow{color:var(--pink);margin-right:10px;font-size:.85rem}
+.num.grade{font-size:1.35em;font-weight:700;color:var(--gold)}
+.pend{color:var(--sun)!important}
+.teacher .btn-primary.danger{background:var(--bad);box-shadow:0 4px 0 #8a1020}
+.sc-grid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:18px}
+@media (max-width:980px){.sc-grid{grid-template-columns:1fr}}
+.sc-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.sc-panel h3{font-family:var(--f-display);font-weight:400;font-size:.9rem;letter-spacing:.14em;color:var(--pink);margin:0 0 10px}
+.board{width:100%;border-collapse:collapse;font-size:clamp(.9rem,1.25vw,1.15rem)}
+.board-scroll{overflow-x:auto}
+.board th{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-align:left;font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
+.board td{padding:8px;border-bottom:1px solid rgba(58,47,104,.5);vertical-align:middle}
+.board tr.flash td{animation:rowflash 2.2s}
+@keyframes rowflash{0%,40%{background:rgba(255,210,63,.22)}}
+.pos{font-family:var(--f-display);font-size:1.2em;color:var(--mute);width:2.2em}
+.board tr:nth-child(1) .pos{color:var(--gold)}.board tr:nth-child(2) .pos{color:#d9d4ec}.board tr:nth-child(3) .pos{color:#ff9f7a}
+.who{min-width:0}
+.who strong{display:block;font-size:1.1em;overflow-wrap:anywhere}
+.who small{color:var(--cyan);font-size:.7em;letter-spacing:.1em;text-transform:uppercase}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:1px}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.where{font-size:.75em;color:var(--mute);display:block;max-width:22ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dists{display:flex;gap:3px}
+.dists i{width:clamp(18px,2vw,30px);height:9px;border-radius:2px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.dists i b{position:absolute;inset:0 auto 0 0;background:var(--dc)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.num.cash{color:var(--ok)}.num.st{color:var(--gold)}
+.hand{font-size:1.3em;animation:wave 1s infinite;display:inline-block;transform-origin:70% 80%}
+@keyframes wave{50%{transform:rotate(-18deg)}}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
+.feed li{display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:clamp(.85rem,1.05vw,1rem);animation:msgin .3s;align-items:start}
+.feed .ic{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font-size:.85rem;background:var(--panel2)}
+.feed li.boss .ic{background:var(--bad);color:var(--night)}
+.feed li.done .ic{background:var(--ok);color:var(--night)}
+.feed li.help .ic{background:var(--sun);color:var(--night)}
+.feed li.fail .ic{background:rgba(255,84,104,.25);color:var(--bad)}
+.feed b{color:var(--ink)}
+.feed time{display:block;color:var(--dim);font-size:.8em}
+.helpq{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.helpq li{display:flex;gap:10px;align-items:center;background:rgba(255,177,43,.1);border:1px solid rgba(255,177,43,.4);border-radius:8px;padding:6px 10px}
+.helpq li{flex-wrap:wrap}
+.helpq li span:not(.hand){flex:1 1 140px;min-width:0;overflow-wrap:break-word}
+.sc-side{display:flex;flex-direction:column;gap:18px;min-width:0}
+.sc-empty{color:var(--mute);padding:20px 4px;font-size:1.05rem}
+.teacher{margin-top:18px}
+.teacher .row{display:flex;gap:10px;flex-wrap:wrap}
+.teacher input{flex:1 1 260px;min-width:0;font:500 1rem var(--f-body);background:#0b0816;color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:.6em .8em}
+.teacher input:focus{border-color:var(--sun);outline:none}
+.teacher p{font-size:.85rem;color:var(--mute);margin:8px 0 0}
+.floaters{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.floater{position:absolute;bottom:-60px;display:flex;flex-direction:column;align-items:center;animation:floatup 4.5s ease-out forwards}
+.floater .em{font-size:clamp(2.4rem,5vw,4rem);line-height:1}
+.floater .nm{font:600 .85rem var(--f-mono);background:rgba(12,9,24,.8);padding:.1em .5em;border-radius:4px;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes floatup{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:1;transform:translateY(-12vh) scale(1)}100%{transform:translateY(-95vh) scale(1.05);opacity:0}}
+.sc-toasts{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:45;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(640px,calc(100vw - 32px))}
+.sc-toast{background:#0e0a1d;border:2px solid var(--ok);border-radius:10px;padding:10px 18px;font-size:clamp(1rem,1.6vw,1.3rem);box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slideup .35s;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.sc-toast b{color:var(--gold)}
+.sc-banner{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:rgba(5,3,14,.55);pointer-events:none}
+.sc-banner .band{width:100%;margin:0}
+/* ---------- ICONOS ---------- */
+.ico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-ico]{display:inline-flex;align-items:center;gap:.4em}
+.hud-logo .ico{color:var(--pink)}
+.cash .ico{color:var(--ok);filter:drop-shadow(0 0 4px rgba(76,240,143,.5))}
+.stars .ico{color:var(--gold)}
+.rank .ico{width:1.2em;height:1.2em;color:var(--cyan)}
+.title-stats li{display:inline-flex;align-items:center;gap:.45em}
+.title-stats .ico{color:var(--cyan)}
+.btn-primary[data-ico] .ico{width:1.2em;height:1.2em}
+.zone-num{display:inline-flex;align-items:center;gap:.45em}
+.zone-num .ico{width:1.35em;height:1.35em}
+.blip .ico{width:1.1em;height:1.1em}
+.mrow.done .blip{color:var(--zc)}
+.mrow.done .blip .ico{stroke-width:3}
+.mt small{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.mt small .ico{width:1em;height:1em}
+.tyicons{display:inline-flex;gap:5px;color:var(--zc);opacity:.9;padding-left:.4em;border-left:1px solid var(--line)}
+.tyicons .ico{width:1.05em;height:1.05em}
+.typechip{display:inline-flex;align-items:center;gap:.4em}
+.typechip .ico{width:1.2em;height:1.2em;stroke-width:2.4}
+.avatar .ico{width:24px;height:24px;stroke-width:2.2}
+.b-meta p{display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.b-meta .ico{width:1.05em;height:1.05em;color:var(--cyan)}
+.pass-badge{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,rgba(255,210,63,.25),transparent 70%);color:var(--gold);animation:badgein .7s .05s cubic-bezier(.2,1.5,.4,1) both;margin-bottom:4px}
+.pass-badge .ico{width:44px;height:44px;stroke-width:1.8;filter:drop-shadow(0 0 10px rgba(255,210,63,.8))}
+@keyframes badgein{from{transform:scale(0) rotate(-40deg)}}
+.sc-stat{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.sc-stat>.ico{grid-row:span 2;width:30px;height:30px;color:var(--pink);opacity:.9}
+.feed .ic .ico{width:16px;height:16px;stroke-width:2.6}
+.hand .ico{width:1.3em;height:1.3em;color:var(--sun)}
+.goals h4,.obj-label,.ordcol h4{display:flex;align-items:center;gap:.4em}
+.goals h4 .ico,.obj-label .ico{width:1.2em;height:1.2em}
+.netchip .ico{width:1.1em;height:1.1em}
+@media (max-width:560px){
+  .mgrid{grid-template-columns:1fr 1fr;gap:8px}
+  .mitem{font-size:.85rem;padding:8px}
+  .hud-stats{gap:10px}
+  .cash{font-size:1.05rem}
+  .stage{padding:14px}
+  .term{height:340px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}
+}
+/* ---------- editor CSS en vivo ---------- */
+.cssgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+@media (max-width:860px){.cssgrid{grid-template-columns:1fr}}
+.cssed{min-width:0}
+.css-ed{min-height:230px;font-size:.92rem;margin-bottom:10px}
+.pv-html{margin:0 0 10px;font-size:.85rem;color:var(--mute)}
+.pv-html summary{cursor:pointer;font:600 .75rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)}
+.pv-html .code{margin:8px 0 0;font-size:.8rem}
+.csspv{min-width:0}
+.pv-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;font-family:var(--f-display);font-size:.72rem;letter-spacing:.12em;color:var(--mute)}
+.pv-meter{margin:0;font:600 .85rem var(--f-mono);letter-spacing:0;color:var(--sun)}
+.pv-meter.full{color:var(--ok)}
+.pv{position:relative;border-radius:12px;padding:6px;background:#0b0816;border:1px solid var(--line);transition:box-shadow .3s,border-color .3s}
+.pv.match{border-color:var(--ok);box-shadow:0 0 0 2px rgba(76,240,143,.35),0 0 24px rgba(76,240,143,.25)}
+.pv-ghost{position:absolute;inset:6px;pointer-events:none}
+.picks{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.opt.pick{flex-direction:row;align-items:center}
+.pick-pv{flex:1;min-width:0;pointer-events:none}
+/* ---------- avatares ---------- */
+.avgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.avbtn{position:relative;padding:0;border:0;background:none;border-radius:14px;text-align:center;font:600 .72rem var(--f-mono);color:var(--mute);letter-spacing:.04em}
+.avbtn img{display:block;width:100%;aspect-ratio:1;object-fit:contain;object-position:center bottom;border-radius:12px;background:radial-gradient(circle at 50% 38%,rgba(255,62,158,.55),rgba(124,58,237,.45) 45%,#1b1534 78%);border:2px solid rgba(255,255,255,.18);box-shadow:0 6px 16px rgba(0,0,0,.45);transition:transform .18s,border-color .18s,box-shadow .18s;filter:saturate(.85) brightness(.9)}
+.avbtn span{display:block;margin-top:4px}
+.avbtn:hover img{transform:translateY(-3px);filter:none}
+.avbtn[aria-checked="true"] img{border-color:var(--magenta,#ff3e9e);box-shadow:0 0 0 3px rgba(255,62,158,.35),0 0 22px rgba(255,62,158,.6);filter:none;transform:translateY(-3px) scale(1.04)}
+.avbtn[aria-checked="true"] span{color:#fff}
+.avbtn[aria-checked="true"]::after{content:"✓";position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--magenta,#ff3e9e);color:#fff;font:700 .8rem var(--f-body);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.avpick.need .avgrid{animation:shake .35s}
+.av{display:inline-block;flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:center 15%;border:2px solid var(--zc,var(--pink));background:radial-gradient(circle at 50% 35%,rgba(255,62,158,.6),rgba(124,58,237,.5) 50%,#1b1534 80%);vertical-align:middle}
+.av.lg{width:96px;height:96px;border-width:3px;box-shadow:0 0 24px rgba(255,62,158,.45)}
+.av.sm{width:24px;height:24px;border-width:1.5px}
+.hud-agent{flex-direction:row!important;align-items:center;gap:10px}
+.hud-agent .hud-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.hud-agent .av{width:38px;height:38px}
+.board .whoin{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.board .whoin .av{grid-row:span 3;width:44px;height:44px}
+.sc-toast .av,.feed .av{margin-right:6px}
+.wait-card .av.lg{margin:4px auto 10px;display:block}
+.end-card .av.lg{margin:0 auto 8px;display:block}
+@media (max-width:560px){.avgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.avbtn span{font-size:.62rem}}
+
+/* ---------- ventana de elección de avatar ---------- */
+.avmodal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(8,4,22,.78);backdrop-filter:blur(6px);animation:avfade .2s ease-out}
+.avmodal[hidden]{display:none}
+.avmodal-card{width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px 18px;border-radius:20px;background:linear-gradient(160deg,#241449,#130b2c 70%);border:1px solid rgba(255,62,158,.45);box-shadow:0 0 0 1px rgba(56,232,255,.18),0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(255,62,158,.25);text-align:center}
+.avmodal-card h2{margin:.1em 0 .2em;font-family:var(--f-display);font-size:clamp(1.4rem,3.4vw,2rem);color:#fff;text-shadow:0 0 14px rgba(255,62,158,.7)}
+.avmodal-sub{margin:0 0 16px;color:var(--mute)}
+.avmodal-card .avgrid{gap:14px}
+.avmodal-card .avbtn{font-size:.8rem}
+.avmodal-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
+.avmodal-actions .btn-primary:disabled{opacity:.45;cursor:not-allowed}
+body.avmodal-open{overflow:hidden}
+@keyframes avfade{from{opacity:0}to{opacity:1}}
+.btn-ghost{display:inline-flex;align-items:center;gap:.45em;padding:.7em 1.2em;border-radius:6px;border:2px solid rgba(56,232,255,.75);background:rgba(56,232,255,.08);color:#bff6ff;font:700 .95rem var(--f-display);letter-spacing:.04em;cursor:pointer;box-shadow:0 4px 0 #0e6f82,0 0 14px rgba(56,232,255,.25),inset 0 0 12px rgba(56,232,255,.12);text-shadow:0 0 8px rgba(56,232,255,.6);transition:transform .15s,background .15s,box-shadow .15s}
+.btn-ghost .ico{width:1.15em;height:1.15em}
+.btn-ghost:hover{background:rgba(56,232,255,.18);transform:translateY(-2px);box-shadow:0 4px 0 #0e6f82,0 0 22px rgba(56,232,255,.5),inset 0 0 14px rgba(56,232,255,.2)}
+.btn-ghost:active{transform:translateY(0)}
+.btn-ghost:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (max-width:560px){.avmodal-actions .btn-ghost,.avmodal-actions .btn-primary{padding:.8em 1em;font-size:.85rem}}
+</style>
+</head>
+<body>
+
+
+<header id="hud" hidden>
+  <div class="hud-in">
+    <button class="hud-logo" id="hudLogo" title="Ir al mapa" data-ico="grid">FLEXGRID CITY</button>
+    <div class="hud-agent"><img class="av" id="hudAv" alt="" hidden><div class="hud-txt"><span id="hudName"></span><span class="rank" data-ico="shield"><span id="hudRank"></span></span></div></div>
+    <div class="hud-stats">
+      <span class="cash" data-ico="cash" title="Dinero ganado"><span id="hudCash">$0</span></span>
+      <span class="stars" data-ico="star" title="Estrellas"><span id="hudStars">0</span></span>
+      <button id="btnSound" class="btn-ghost small" aria-pressed="true">Sonido: sí</button>
+    </div>
+    <div class="hud-net" id="hudNet" hidden>
+      <span class="netchip" id="netChip">Solo en este navegador</span>
+      <button class="btn-ghost small helpbtn" id="btnHelp" aria-pressed="false" hidden>🙋 Pedir ayuda</button>
+      <div class="reacts" id="reacts" hidden>
+        <span>A la pantalla:</span>
+        <button class="react" data-e="🔥" aria-label="Enviar fuego a la pantalla">🔥</button>
+        <button class="react" data-e="💪" aria-label="Enviar fuerza a la pantalla">💪</button>
+        <button class="react" data-e="😱" aria-label="Enviar susto a la pantalla">😱</button>
+        <button class="react" data-e="🎉" aria-label="Enviar fiesta a la pantalla">🎉</button>
+        <button class="react" data-e="🤯" aria-label="Enviar cabeza explotando a la pantalla">🤯</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div id="announce" class="announce" role="status" hidden>
+  <p class="eyebrow">Mensaje del profesor</p>
+  <p class="txt" id="annText"></p>
+  <button class="btn-ghost small" id="annClose">Entendido</button>
+</div>
+
+<section id="scr-title">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="hero">
+  <div class="poster-wrap">
+    <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span><span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+    <figure class="poster">
+      <img src="portada.png" width="1672" height="941" alt="Cartel de Flex &amp; Grid City: dos programadores con gafas de sol trabajan con portátiles en una terraza frente a una ciudad de neón al atardecer, con paneles que muestran display: flex y display: grid.">
+      <span class="poster-shine" aria-hidden="true"></span>
+      <figcaption class="poster-tag" data-ico="live">Temporada 2026-27 · En juego</figcaption>
+    </figure>
+    <p class="poster-meta" aria-hidden="true"><span>Distritos 1-5</span><span>CSS3</span><span>Sesión en directo</span></p>
+  </div>
+  <div class="title-card">
+    <p class="eyebrow">Flexbox &amp; CSS Grid · Webquest de maquetación</p>
+    <h1 class="logo"><span class="logo-top">FLEX&amp;GRID</span><span class="logo-script">City</span></h1>
+    <ul class="title-stats"><li data-ico="map"><b>5</b>distritos</li><li data-ico="target"><b>31</b>misiones</li><li data-ico="puzzle"><b>7</b>tipos de prueba</li><li data-ico="code"><b>1</b>editor CSS en vivo</li></ul>
+    <p class="tag">Una ciudad donde cada calle se maqueta con Flexbox y cada torre con Grid. Elegid avatar, aceptad encargos, escribid CSS y ganaos el respeto de la calle, distrito a distrito.</p>
+    <form id="startForm">
+      <label for="agentName">Nombre del equipo</label>
+      <div class="row">
+        <input id="agentName" maxlength="20" placeholder="p. ej. Neon_Grid" autocomplete="off" spellcheck="false">
+        <button class="btn-primary" type="submit" id="btnRegister" data-ico="enter">Empezar partida</button>
+        <button class="btn-primary btn-start" type="button" id="btnStart" data-ico="flag" hidden disabled>Iniciar reto</button>
+      </div>
+      <p class="regstatus" id="regStatus" role="status" aria-live="polite" hidden></p>
+      <p class="continue" id="continueMsg" hidden></p>
+    </form>
+    <div class="avmodal" id="avModal" hidden>
+      <div class="avmodal-card avpick" id="avPick" role="dialog" aria-modal="true" aria-labelledby="avTitle">
+        <p class="eyebrow">Registro del equipo</p>
+        <h2 id="avTitle">Elegid vuestro avatar</h2>
+        <p class="avmodal-sub" id="avSub"></p>
+        <div class="avgrid" id="avGrid" role="radiogroup" aria-labelledby="avTitle"></div>
+        <div class="avmodal-actions">
+          <button class="btn-ghost" type="button" id="avCancel" data-ico="back">Volver</button>
+          <button class="btn-primary" type="button" id="avOk" data-ico="check" disabled>Confirmar avatar</button>
+        </div>
+      </div>
+    </div>
+    <p class="neon-motto" aria-hidden="true">CODE · LEARN · LAYOUT · REPEAT</p>
+    <p class="press">PULSA ENTER</p>
+    <p><a class="link" href="#pantalla" data-ico="live">Abrir la pantalla del aula (para proyectar)</a></p>
+  </div>
+  </div>
+</section>
+
+<section id="scr-screen" hidden>
+  <div class="sc-wrap">
+    <div class="sc-head">
+      <div><p class="sc-logo">FLEXGRID CITY</p><span class="sc-live">En directo · pantalla del aula</span></div>
+      <button class="sc-audio" id="scAudio" type="button" aria-pressed="false" title="Música y efectos de la pantalla (tecla M)"></button>
+      <audio id="scMusic" src="musica.weba" loop preload="none"></audio>
+      <div class="sc-stats">
+        <div class="sc-stat" data-ico="users"><b id="stAgents">0</b><span>Equipos</span></div>
+        <div class="sc-stat" data-ico="live"><b id="stOnline">0</b><span>Jugando ahora</span></div>
+        <div class="sc-stat" data-ico="trophy"><b id="stMissions">0</b><span>Misiones superadas</span></div>
+        <div class="sc-stat" data-ico="cash"><b id="stCash">$0</b><span>Botín total</span></div>
+      </div>
+    </div>
+    <div class="sc-fin" id="scFin" hidden><span class="eyebrow">Reto finalizado</span><span id="scFinText"></span></div>
+    <div class="sc-ann" id="scAnn" hidden><span class="eyebrow">Aviso</span><span id="scAnnText"></span></div>
+    <p class="netnote" id="scLoginNote" hidden style="margin:-4px 0 14px">Entra como profesor (botón de abajo a la derecha) para registrar a los alumnos, mandar avisos y finalizar el reto.</p>
+    <div class="sc-grid">
+      <div class="sc-panel">
+        <h3>Clasificación</h3>
+        <div class="board-scroll"><table class="board"><thead><tr><th>#</th><th>Equipo</th><th>Distritos</th><th>Misiones</th><th>★</th><th>Botín</th><th id="thGrade" hidden>Nota</th><th></th></tr></thead><tbody id="board"></tbody></table></div>
+        <p class="sc-empty" id="boardEmpty">Esperando a los primeros equipos. Cuando un equipo abra el reto, elija avatar y escriba su nombre, aparecerá aquí y quedará registrado.</p>
+      </div>
+      <div class="sc-side">
+        <div class="sc-panel"><h3>Piden ayuda</h3><ul class="helpq" id="helpq"></ul><p class="netnote" id="helpEmpty">Nadie ha levantado la mano.</p></div>
+        <div class="sc-panel"><h3>Últimos movimientos</h3><ul class="feed" id="feed"></ul><p class="netnote" id="feedEmpty">Sin movimientos todavía.</p></div>
+      </div>
+    </div>
+    <div class="sc-panel teacher" id="teacher" hidden>
+      <h3>Panel del profesor</h3>
+      <form class="row" id="annForm">
+        <input id="annInput" maxlength="140" placeholder="Mensaje para todos los equipos (p. ej. ¡Bonus: 5 min para terminar el Distrito 2!)" autocomplete="off">
+        <button class="btn-primary" type="submit">Enviar a todos</button>
+        <button class="btn-ghost" type="button" id="annClear">Quitar aviso</button>
+      </form>
+      <div class="row" style="margin-top:12px">
+        <button class="btn-primary danger" id="scFinish" type="button">Finalizar reto</button>
+        <button class="btn-ghost" id="scReopen" type="button" hidden>Reabrir reto</button>
+        <button class="btn-ghost" id="scCopy" type="button" hidden>Copiar notas</button>
+        <button class="btn-ghost" id="scCsv" type="button" hidden>Descargar notas (CSV)</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn-ghost small" id="scReset" hidden>Nuevo reto: borrar marcador</button>
+        <a class="link" href="#" id="scBack">Volver al juego</a>
+      </div>
+      <p>Solo tú ves este panel. Los alumnos se registran solos al aparecer aquí. Al finalizar el reto nadie puede hacer más misiones y se muestra la nota de 0 a 10 de cada alumno.</p>
+    </div>
+    <p class="netnote" id="scStatus" style="margin-top:14px"></p>
+  </div>
+  <div class="floaters" id="floaters" aria-hidden="true"></div>
+  <div class="sc-toasts" id="scToasts" aria-live="polite"></div>
+  <div class="sc-banner" id="scBanner" hidden><div class="band"><div class="pass-badge" data-ico="trophy"></div><p class="pass-kicker" id="sbKicker"></p><p class="pass-title" id="sbTitle">GOLPE COMPLETADO</p><p class="pass-note" id="sbNote"></p></div></div>
+</section>
+
+<section id="scr-wait" hidden>
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wait-card" id="waitCard" role="status" aria-live="polite">
+    <div class="wait-icon" id="waitIcon"></div>
+    <img class="av lg" id="waitAv" alt="" hidden>
+    <p class="eyebrow">Registro en la pantalla del aula</p>
+    <h2 id="waitTitle">Conectando con el aula…</h2>
+    <span class="wait-alias" id="waitAlias"></span>
+    <p id="waitText"></p>
+    <div class="spinner" id="waitSpin" aria-hidden="true"></div>
+    <div class="wait-actions">
+      <button class="btn-primary" id="waitGo" type="button" hidden>Empezar el reto ▶</button>
+      <button class="btn-ghost" id="waitRetry" type="button" hidden>Reintentar</button>
+      <button class="link" id="waitChange" type="button">Cambiar nombre o avatar</button>
+    </div>
+  </div>
+</section>
+
+<section id="scr-map" hidden>
+  <div class="wrap">
+    <div class="map-head">
+      <div><p class="eyebrow">Mapa de la ciudad</p><h2>Elige tu próximo trabajo</h2></div>
+      <div class="prog"><p><b id="progTxt">0/0</b> misiones superadas</p><div class="bar"><i id="progBar" style="width:0"></i></div></div>
+    </div>
+    <div id="zones" class="zones"></div>
+    <div class="map-foot">
+      <button id="btnReset" class="link">Reiniciar progreso</button>
+    </div>
+  </div>
+</section>
+
+<section id="scr-mission" hidden>
+  <div class="wrap">
+    <div class="mbar">
+      <button id="btnQuit" class="btn-ghost" data-ico="back">Mapa</button>
+      <div class="mtitle"><p class="eyebrow" id="mZone"></p><h2 id="mName"></h2></div>
+      <div id="mDots" class="dots" aria-label="Progreso de la misión"></div>
+      <span class="failchip" id="mFails" title="Al llegar al máximo de fallos, la misión se da por fallida y puedes reintentarla">Fallos 0/6</span>
+    </div>
+    <div class="objective">
+      <span class="obj-label" data-ico="flag">Objetivo</span>
+      <p id="mObj"></p>
+      <span class="typechip" id="mType"></span>
+      <button id="btnHint" class="btn-ghost small" data-ico="bulb" hidden>Pista (cuesta 1 fallo)</button>
+    </div>
+    <div id="mHintText" class="hinttext" hidden></div>
+    <div id="mStage" class="stage"></div>
+    <div id="mFb" class="fb" hidden></div>
+  </div>
+</section>
+
+<div id="ov-brief" class="overlay" hidden>
+  <div class="phone" role="dialog" aria-modal="true" aria-labelledby="bContact">
+    <div class="phone-top"><span class="avatar" id="bAvatar">A</span><div><p id="bContact" class="b-contact"></p><p class="b-sub">en línea · mensaje cifrado</p></div></div>
+    <div class="msgs" id="bMsgs"></div>
+    <div class="b-meta" id="bMeta"></div>
+    <div class="b-btns"><button class="btn-ghost" id="bNo">Ahora no</button><button class="btn-primary" id="bYes">Aceptar misión</button></div>
+  </div>
+</div>
+
+<div id="ov-end" class="overlay" hidden>
+  <div class="dialog end-card" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <img class="av lg" id="endAv" alt="" hidden>
+    <p class="eyebrow">FlexGrid City</p>
+    <h2 id="endTitle">Reto finalizado</h2>
+    <p class="end-grade"><span id="endGrade">0,0</span><small>/10</small></p>
+    <p class="end-stats" id="endStats"></p>
+    <p class="netnote">El profesor ha cerrado el reto: ya no se pueden hacer más misiones.</p>
+    <div class="b-btns" style="justify-content:center;margin-top:14px"><button class="btn-ghost" id="endMap" type="button">Ver mis misiones</button></div>
+  </div>
+</div>
+
+<div id="ov-pass" class="overlay pass" hidden>
+  <div class="band">
+    <div class="pass-badge" id="passBadge"></div>
+    <p class="pass-kicker" id="passKicker"></p>
+    <h2 class="pass-title" id="passTitle">MISIÓN SUPERADA</h2>
+    <div class="pass-stars" id="passStars"></div>
+    <p class="pass-cash" id="passCash">+$0</p>
+    <p class="pass-note" id="passNote"></p>
+    <div class="pass-btns"><button class="btn-ghost" id="passMap">Volver al mapa</button><button class="btn-primary" id="passNext">Siguiente misión ▶</button></div>
+  </div>
+</div>
+
+<div id="ov-confirm" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true"><p id="cText"></p><div class="b-btns"><button class="btn-ghost" id="cNo">Cancelar</button><button class="btn-primary" id="cYes">Sí</button></div></div>
+</div>
+
+<script>window.FLEXGRID_MODE='pantalla';</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="firebase-adapter.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   DATOS: DISTRITOS, MISIONES Y PRUEBAS
+   Tipos: quiz, fill, order, pick, match, bug, css
+   css  -> editor CSS en vivo: el alumno escribe CSS y su maqueta debe
+           coincidir con las siluetas discontinuas (generadas con "sol").
+   pick -> se muestra un CSS y hay que elegir cómo se verá.
+   ===================================================================== */
+const ZONES = [
+/* ------------------------------------------------------------------ */
+{ name:'Avenida Flex', contact:'LA MAQUETADORA', color:'var(--pink)', topics:['display:flex','Contenedor e ítems','flex-direction','flex-wrap','flex-flow'],
+  missions:[
+  { title:'Bienvenida a FlexGrid City', reward:500,
+    brief:['Así que tú eres el equipo nuevo. Aquí nadie maqueta con `float` ni con tablas.','En esta ciudad mandan dos valores de `display`: **flex** y **grid**.','Demuestra que sabes de qué va cada uno y os doy trabajo.'],
+    steps:[
+      {t:'quiz', q:'¿Qué declaración convierte un elemento en un **contenedor flex**?', opts:['`display: flex;`','`flex: 1;`','`position: flex;`','`float: flex;`'], a:0,
+       exp:'`flex` y `grid` son dos valores de la propiedad `display`. El elemento que lo recibe pasa a ser el **contenedor**.'},
+      {t:'quiz', q:'Flexbox es un modelo…', opts:['**unidimensional**: trabaja en una fila o en una columna','**bidimensional**: filas y columnas a la vez','solo para centrar texto','solo para imágenes'], a:0,
+       exp:'Flex reparte los ítems en **una sola dimensión** (fila o columna). Para filas y columnas a la vez está Grid.'},
+      {t:'quiz', q:'¿Y Grid?', opts:['Es unidimensional, como Flex','Es **bidimensional**: filas y columnas al mismo tiempo','Solo sirve para tablas de datos','Necesita JavaScript'], a:1,
+       exp:'Grid es el sistema de maquetación más potente: define una cuadrícula de filas y columnas.'},
+      {t:'match', q:'Empareja cada concepto con su definición.', pairs:[['Contenedor flex','Elemento con display: flex'],['Ítem flex','Hijo directo del contenedor'],['Eje principal','El que marca flex-direction'],['Eje secundario','El perpendicular al principal'],['Contenedor grid','Elemento con display: grid']],
+       exp:'El contenedor controla las propiedades de los ítems que contiene: alinearlos, darles tamaño y repartir el espacio sobrante.'},
+      {t:'quiz', q:'Con Flex, ¿qué podemos hacer con los ítems desde el contenedor?', opts:['Alinearlos, darles tamaño y repartir el espacio sobrante','Solo cambiarles el color','Solo ocultarlos','Nada: cada ítem va por libre'], a:0,
+       exp:'Esas son las tres ideas de Flexbox según la unidad: **alinear**, **dar tamaño** y **distribuir el espacio sobrante**.'}
+    ]},
+  { title:'Primera fila', reward:700,
+    brief:['Tengo tres cajas apiladas una encima de otra. Las quiero en fila.','Te paso el editor: lo que escribas se ve al momento. Las **siluetas discontinuas** marcan dónde tienen que acabar.'],
+    steps:[
+      {t:'css', q:'Pon las tres cajas **en fila** convirtiendo `.zona` en contenedor flex.', n:3,
+       starter:'.zona {\n  \n}\n', sol:'.zona{display:flex}',
+       need:[[/display\s*:\s*flex/i,'Usa `display: flex`']], hint:'Dentro de `.zona` escribe `display: flex;`',
+       exp:'Por defecto los ítems flex se colocan en **fila** (`flex-direction: row`), de izquierda a derecha.'},
+      {t:'fill', q:'Completa el hueco para que `.menu` sea un contenedor flex.', code:'.menu {\n  display: {{0}};\n}', ans:[['flex']],
+       exp:'Así de fácil: los hijos directos de `.menu` pasan a ser ítems flex.'},
+      {t:'quiz', q:'Con `display: flex` y nada más, ¿cómo se colocan los ítems?', opts:['Uno debajo de otro','En fila, de izquierda a derecha','En fila, de derecha a izquierda','En una cuadrícula de 3 columnas'], a:1,
+       exp:'La orientación principal por defecto es la horizontal: `row`.'}
+    ]},
+  { title:'Cambio de sentido', reward:900,
+    brief:['La avenida es de doble sentido. Y a veces es vertical.','La propiedad que manda aquí es **flex-direction**. Tiene cuatro valores. Apréndetelos.'],
+    steps:[
+      {t:'match', q:'Empareja cada valor de `flex-direction` con su efecto.', codeL:true, pairs:[['row','Fila, de izquierda a derecha (por defecto)'],['row-reverse','Fila, de derecha a izquierda'],['column','Columna, de arriba abajo'],['column-reverse','Columna, de abajo arriba']],
+       exp:'Dos orientaciones (fila y columna) y cada una en sus dos sentidos.'},
+      {t:'css', q:'Coloca los ítems **en columna**, de arriba abajo.', n:3,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;flex-direction:column}',
+       need:[[/flex-direction\s*:\s*column\b/i,'Usa `flex-direction`']], hint:'`flex-direction: column;`', exp:'Ahora el **eje principal** es el vertical.'},
+      {t:'css', q:'Ahora en fila pero **empezando por la derecha** (el 1 pegado al borde derecho).', n:4,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;flex-direction:row-reverse}',
+       hint:'Es el sentido inverso de `row`.', exp:'`row-reverse` invierte el sentido: el ítem 1 queda a la derecha.'},
+      {t:'quiz', q:'¿Cuál es el valor por defecto de `flex-direction`?', opts:['`column`','`row`','`row-reverse`','`wrap`'], a:1, exp:'`row`: por eso al activar flex los ítems se ponen en fila.'},
+      {t:'pick', q:'¿Cómo se verá este contenedor?', code:'.zona {\n  display: flex;\n  flex-direction: column-reverse;\n}', n:3,
+       opts:['.zona{display:flex;flex-direction:column-reverse}','.zona{display:flex;flex-direction:column}','.zona{display:flex;flex-direction:row-reverse}','.zona{display:flex}'], a:0,
+       exp:'`column-reverse`: en columna y de abajo arriba. El 1 queda **abajo**.'}
+    ]},
+  { title:'Atasco en la avenida', reward:900,
+    brief:['Hora punta: hay más coches de los que caben en un carril.','Si no caben en una línea, que se repartan en varias. Eso es **flex-wrap**.'],
+    steps:[
+      {t:'quiz', q:'Por defecto (`flex-wrap: nowrap`), si los ítems no caben en el contenedor…', opts:['Saltan a una segunda línea','Se quedan todos en **una sola línea**','Desaparecen los que sobran','Se ponen en columna'], a:1,
+       exp:'`nowrap` es el valor por defecto: todo en una línea, aunque tengan que encogerse.'},
+      {t:'css', q:'Hay 8 ítems de 90 px y no caben. Haz que **salten de línea** (de arriba abajo).', n:8,
+       base:'.zona{width:440px;max-width:100%;height:auto;min-height:150px}.i{width:90px;height:48px;flex-shrink:0}',
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;flex-wrap:wrap}', hint:'`flex-wrap: wrap;`',
+       exp:'Con `wrap` los ítems que no caben pasan a la línea siguiente.'},
+      {t:'css', q:'Lo mismo, pero que las líneas se apilen **en sentido inverso** (la primera línea abajo).', n:8,
+       base:'.zona{width:440px;max-width:100%;height:150px}.i{width:90px;height:48px;flex-shrink:0}',
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;flex-wrap:wrap-reverse}', hint:'Hay un valor de `flex-wrap` que acaba en `-reverse`.',
+       exp:'`wrap-reverse` reparte en varias líneas pero empezando por abajo.'},
+      {t:'bug', q:'Este CSS no hace que los ítems salten de línea. **Toca la línea con el error.**', lines:['.zona {','  display: flex;','  flex-wrap: multiline;','}'], bug:2,
+       exp:'`multiline` no existe. Los valores válidos son `nowrap`, `wrap` y `wrap-reverse`.'}
+    ]},
+  { title:'Atajo flex-flow', reward:1000,
+    brief:['Los profesionales escriben menos.','`flex-direction` y `flex-wrap` se pueden juntar en **una sola propiedad**.'],
+    steps:[
+      {t:'quiz', q:'¿Qué hace la propiedad abreviada `flex-flow`?', opts:['Une `flex-direction` y `flex-wrap` (en ese orden)','Une `justify-content` y `align-items`','Hace que los ítems fluyan con animación','Es lo mismo que `flex: 1`'], a:0,
+       exp:'Primer valor: `flex-direction`. Segundo valor: `flex-wrap`.'},
+      {t:'fill', q:'Escribe con `flex-flow` lo mismo que `flex-direction: column;` + `flex-wrap: wrap;`', code:'.zona {\n  display: flex;\n  flex-flow: {{0}} {{1}};\n}', ans:[['column'],['wrap']],
+       exp:'`flex-flow: column wrap;`'},
+      {t:'css', q:'Usando **solo** `flex-flow`: ítems en columna y que salten a otra columna cuando no quepan.', n:6,
+       base:'.zona{height:190px}.i{height:52px;flex-shrink:0}',
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;flex-flow:column wrap}',
+       need:[[/flex-flow\s*:/i,'Usa `flex-flow`'],[s=>!/flex-(direction|wrap)\s*:/i.test(s),'Sin `flex-direction` ni `flex-wrap` sueltos']],
+       hint:'`flex-flow: column wrap;`', exp:'Una sola línea de CSS para dos propiedades.'},
+      {t:'order', q:'Ordena las líneas para crear un contenedor en fila invertida y multilínea.', lines:['.zona {','  display: flex;','  flex-flow: row-reverse wrap;','}'], alts:[[0,2,1,3]],
+       exp:'El selector, las declaraciones (en cualquier orden) y la llave de cierre.'}
+    ]},
+  { title:'El desfile de la avenida', reward:2500, boss:true,
+    brief:['Esta noche desfila toda la avenida y quiero cada carroza en su sitio.','Dirección, varias líneas y el atajo `flex-flow`. Todo lo del distrito.'],
+    steps:[
+      {t:'css', q:'Primera fila del desfile: en **columna de abajo arriba**.', n:4,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;flex-direction:column-reverse}', exp:'`column-reverse`.'},
+      {t:'css', q:'Ahora con `flex-flow`: en **fila de derecha a izquierda** y saltando de línea.', n:9,
+       base:'.zona{width:440px;max-width:100%;height:170px}.i{width:90px;height:48px;flex-shrink:0}',
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;flex-flow:row-reverse wrap}',
+       need:[[/flex-flow\s*:/i,'Usa `flex-flow`']], exp:'`flex-flow: row-reverse wrap;`'},
+      {t:'pick', q:'¿Qué verás con este CSS?', code:'.zona {\n  display: flex;\n  flex-flow: column wrap;\n}', n:5,
+       base:'.zona{height:120px}.i{height:44px;flex-shrink:0}',
+       opts:['.zona{display:flex;flex-flow:column wrap}','.zona{display:flex;flex-flow:row wrap}','.zona{display:flex;flex-flow:column nowrap}','.zona{display:flex;flex-flow:column-reverse wrap}'], a:0,
+       exp:'En columna y, cuando no caben, una nueva columna a la derecha.'},
+      {t:'match', q:'¿Dónde se escribe cada propiedad?', pairs:[['display: flex','En el contenedor'],['flex-direction','En el contenedor'],['flex-wrap','También en el contenedor'],['flex-flow','Atajo del contenedor']],
+       exp:'Todas las de este distrito son propiedades del **contenedor**.'},
+      {t:'quiz', q:'`flex-flow: column-reverse wrap-reverse;` ¿qué valor tiene `flex-wrap`?', opts:['`column-reverse`','`wrap-reverse`','`nowrap`','`wrap`'], a:1, exp:'El segundo valor de `flex-flow` siempre es el de `flex-wrap`.'}
+    ]}
+  ]},
+/* ------------------------------------------------------------------ */
+{ name:'Bulevar Alineación', contact:'DON JUSTIFY', color:'var(--cyan)', topics:['justify-content','align-items','align-content','align-self'],
+  missions:[
+  { title:'El eje principal', reward:700,
+    brief:['En mi bulevar todo está perfectamente alineado. Todo.','Empezamos por el **eje principal**: el que marca `flex-direction`. Aquí manda **justify-content**.'],
+    steps:[
+      {t:'quiz', q:'Con `flex-direction: row`, ¿qué propiedad reparte los ítems **en horizontal**?', opts:['`align-items`','`justify-content`','`align-content`','`text-align`'], a:1,
+       exp:'`justify-content` coloca los ítems a lo largo del **eje principal**.'},
+      {t:'match', q:'Empareja cada valor de `justify-content`.', codeL:true, pairs:[['flex-start','Todos al principio (por defecto)'],['flex-end','Todos al final'],['center','Todos en el centro'],['space-between','El espacio solo entre ítems'],['space-around','Cada ítem con el mismo margen a ambos lados'],['space-evenly','Todos los huecos exactamente iguales']],
+       exp:'Seis valores. `space-around` deja en los bordes la mitad de hueco que entre ítems; `space-evenly`, el mismo.'},
+      {t:'css', q:'Agrupa los ítems **en el centro** del eje principal.', n:3,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;justify-content:center}', exp:'`justify-content: center;`'},
+      {t:'css', q:'Ahora el primero pegado a la izquierda, el último a la derecha y **el espacio repartido entre ellos**.', n:4,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;justify-content:space-between}', exp:'`space-between`: sin hueco en los bordes.'}
+    ]},
+  { title:'Repartir el espacio', reward:800,
+    brief:['Tres formas de repartir el espacio sobrante. La gente las confunde todo el rato.','Tú no.'],
+    steps:[
+      {t:'pick', q:'¿Cuál es `justify-content: space-around`?', n:3, base:'.zona{height:70px}.i{height:40px}',
+       opts:['.zona{display:flex;justify-content:space-between}','.zona{display:flex;justify-content:space-around}','.zona{display:flex;justify-content:space-evenly}','.zona{display:flex;justify-content:center}'], a:1,
+       exp:'En `space-around` el hueco de los bordes es la **mitad** que el hueco entre ítems.'},
+      {t:'css', q:'Deja **todos los huecos iguales**, también los de los bordes.', n:4,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;justify-content:space-evenly}', exp:'`space-evenly`.'},
+      {t:'css', q:'El contenedor está **en columna**. Lleva los ítems **al final** del eje principal (abajo).', n:3,
+       starter:'.zona {\n  display: flex;\n  flex-direction: column;\n  \n}\n', sol:'.zona{display:flex;flex-direction:column;justify-content:flex-end}',
+       hint:'En columna, el eje principal es el vertical: sigue siendo `justify-content`.', exp:'Si cambias `flex-direction`, `justify-content` pasa a trabajar en vertical.'}
+    ]},
+  { title:'El eje secundario', reward:900,
+    brief:['Ahora el otro eje. El perpendicular.','Para eso está **align-items**.'],
+    steps:[
+      {t:'quiz', q:'¿Cuál es el valor por defecto de `align-items`?', opts:['`center`','`flex-start`','`stretch`','`baseline`'], a:2,
+       exp:'`stretch`: los ítems sin altura fija se estiran para ocupar todo el alto de la línea.'},
+      {t:'css', q:'Centra los ítems en el **eje secundario** (en vertical).', n:3,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;align-items:center}', exp:'`align-items: center;`'},
+      {t:'css', q:'Pégalos **abajo**.', n:3,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;align-items:flex-end}', exp:'`align-items: flex-end;`'},
+      {t:'css', q:'Los textos tienen tamaños distintos. Alinea los ítems por la **línea base** del texto.', n:3,
+       items:[{t:'Aa',c:'big'},{t:'Aa'},{t:'Aa',c:'mid'}],
+       base:'.i{height:auto;padding:6px 10px}.big{font-size:42px}.mid{font-size:26px}',
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;align-items:baseline}', exp:'`baseline` alinea la línea sobre la que se apoya el texto.'},
+      {t:'css', q:'El clásico de los clásicos: el ítem **centrado en los dos ejes**.', n:1,
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;justify-content:center;align-items:center}',
+       hint:'Necesitas una propiedad para cada eje.', exp:'`justify-content: center` + `align-items: center`. Centrado perfecto.'}
+    ]},
+  { title:'Varias líneas', reward:1000,
+    brief:['Cuando hay **varias líneas** (con `flex-wrap`), ¿cómo se reparten las líneas entre sí?','Eso no lo hace `align-items`. Lo hace **align-content**.'],
+    steps:[
+      {t:'quiz', q:'Pones `align-content: center;` en un contenedor **sin** `flex-wrap` y no cambia nada. ¿Por qué?', opts:['Porque `align-content` solo funciona en Grid','Porque solo actúa cuando hay **varias líneas**','Porque hay que poner `!important`','Porque falta `justify-content`'], a:1,
+       exp:'`align-content` reparte las **líneas**. Con una sola línea no hay nada que repartir.'},
+      {t:'css', q:'Hay dos líneas de ítems. Reparte las líneas: la primera **arriba**, la última **abajo**.', n:8,
+       base:'.zona{width:440px;max-width:100%;height:240px}.i{width:90px;height:52px;flex-shrink:0}',
+       starter:'.zona {\n  display: flex;\n  flex-wrap: wrap;\n  \n}\n', sol:'.zona{display:flex;flex-wrap:wrap;align-content:space-between}', exp:'`align-content: space-between`.'},
+      {t:'css', q:'Ahora junta las líneas **en el centro** vertical del contenedor.', n:8,
+       base:'.zona{width:440px;max-width:100%;height:240px}.i{width:90px;height:52px;flex-shrink:0}',
+       starter:'.zona {\n  display: flex;\n  flex-wrap: wrap;\n  \n}\n', sol:'.zona{display:flex;flex-wrap:wrap;align-content:center}', exp:'`align-content: center`.'},
+      {t:'match', q:'¿Qué reparte cada propiedad?', pairs:[['justify-content','Ítems en el eje principal'],['align-items','Ítems en el eje secundario'],['align-content','Líneas (con wrap) en el eje secundario']],
+       exp:'Tres propiedades del contenedor, tres trabajos distintos.'}
+    ]},
+  { title:'A su aire', reward:1100,
+    brief:['Siempre hay uno que no quiere ir con el grupo.','Para un ítem rebelde: **align-self**. Se pone en el ítem, no en el contenedor.'],
+    steps:[
+      {t:'css', q:'El contenedor pone todo arriba. Haz que **solo el ítem 3** se pegue abajo.', n:4,
+       starter:'.zona {\n  display: flex;\n  align-items: flex-start;\n}\n.i3 {\n  \n}\n', sol:'.zona{display:flex;align-items:flex-start}.i3{align-self:flex-end}',
+       need:[[/align-self\s*:/i,'Usa `align-self` en el ítem']], exp:'`align-self` sobrescribe el `align-items` del contenedor para un ítem.'},
+      {t:'quiz', q:'`align-self: auto;` hace que el ítem…', opts:['Se centre','Tome el valor de `align-items` del contenedor','Se estire siempre','Desaparezca'], a:1, exp:'`auto` es "lo que diga el contenedor".'},
+      {t:'css', q:'Ítems sin altura fija. Todo **centrado**, salvo el **1** que se **estira** a todo el alto y el **4** que va **abajo**.', n:4,
+       base:'.i{height:auto;padding:14px 10px}',
+       starter:'.zona {\n  display: flex;\n  align-items: center;\n}\n', sol:'.zona{display:flex;align-items:center}.i1{align-self:stretch}.i4{align-self:flex-end}',
+       hint:'Crea reglas para `.i1` y `.i4`.', exp:'Cada ítem puede llevar su propio `align-self`.'}
+    ]},
+  { title:'Golpe en el bulevar', reward:2000, boss:true,
+    brief:['El bulevar se engalana para la gala. Una alineación mal puesta y nos echan.','Todo lo que has aprendido de alineación en Flex. Sin pistas gratis.'],
+    steps:[
+      {t:'css', q:'Barra de navegación: ítems **centrados en vertical** y repartidos con el espacio **solo entre ellos**.', n:4, base:'.zona{height:120px}.i{height:44px}',
+       starter:'.zona {\n  display: flex;\n  \n}\n', sol:'.zona{display:flex;justify-content:space-between;align-items:center}', exp:'Una barra de menú clásica.'},
+      {t:'css', q:'Columna lateral: ítems en **columna**, **centrados en vertical** y pegados a la **derecha**.', n:3,
+       starter:'.zona {\n  display: flex;\n  flex-direction: column;\n  \n}\n', sol:'.zona{display:flex;flex-direction:column;justify-content:center;align-items:flex-end}',
+       exp:'En columna los ejes se intercambian: `justify-content` vertical, `align-items` horizontal.'},
+      {t:'css', q:'Galería en varias líneas: ítems **centrados** en cada línea y líneas con **el mismo espacio alrededor**.', n:7,
+       base:'.zona{width:440px;max-width:100%;height:240px}.i{width:90px;height:52px;flex-shrink:0}',
+       starter:'.zona {\n  display: flex;\n  flex-wrap: wrap;\n  \n}\n', sol:'.zona{display:flex;flex-wrap:wrap;justify-content:center;align-content:space-around}', exp:'`justify-content` para los ítems, `align-content` para las líneas.'},
+      {t:'bug', q:'Querían el ítem 2 abajo y no funciona. **Toca la línea con el error.**', lines:['.zona {','  display: flex;','  align-items: flex-start;','}','.i2 {','  align-items: flex-end;','}'], bug:5,
+       exp:'En el ítem va `align-self`, no `align-items`.'}
+    ]}
+  ]},
+/* ------------------------------------------------------------------ */
+{ name:'Cruce Elástico', contact:'LA ELÁSTICA', color:'var(--sun)', topics:['order','flex-grow','flex-shrink','flex-basis','flex'],
+  missions:[
+  { title:'Cambio de turno', reward:800,
+    brief:['En mi cruce el orden de llegada no importa: pasa quien yo diga.','La propiedad **order** cambia el orden en que se muestran los ítems, sin tocar el HTML.'],
+    steps:[
+      {t:'quiz', q:'¿Cuál es el valor por defecto de `order`?', opts:['`1`','`0`','`auto`','`-1`'], a:1, exp:'Todos los ítems empiezan con `order: 0`.'},
+      {t:'css', q:'Manda el ítem **1** al **final** de la fila.', n:4,
+       starter:'.zona {\n  display: flex;\n}\n.i1 {\n  \n}\n', sol:'.zona{display:flex}.i1{order:1}',
+       need:[[/order\s*:/i,'Usa `order`']], exp:'Con `order: 1` (mayor que el 0 de los demás) pasa al final.'},
+      {t:'order', q:'Ordena estas reglas tal y como **se verán** los ítems en pantalla (de izquierda a derecha).', lines:['.b { order: -1; }','.c { order: 0; }','.d { order: 1; }','.a { order: 2; }'],
+       exp:'Primero los números más pequeños (incluso negativos), después los más altos.'},
+      {t:'css', q:'Pon el ítem **3** el **primero** sin tocar los demás.', n:4,
+       starter:'.zona {\n  display: flex;\n}\n', sol:'.zona{display:flex}.i3{order:-1}',
+       need:[[/order\s*:/i,'Usa `order`'],[s=>!/flex-direction/i.test(s),'Sin cambiar `flex-direction`']], hint:'Un `order` negativo va antes que el 0.', exp:'`order: -1` lo coloca delante de todos.'}
+    ]},
+  { title:'Crecer', reward:900,
+    brief:['Sobra calle. Alguien tiene que ocuparla.','**flex-grow** dice cuánto crece cada ítem cuando se reparte el espacio sobrante.'],
+    steps:[
+      {t:'quiz', q:'¿Qué reparte `flex-grow`?', opts:['El espacio **sobrante** del contenedor','El ancho total del contenedor','Las líneas cuando hay wrap','El texto de los ítems'], a:0, exp:'Solo el espacio que sobra después de colocar los ítems con su tamaño base.'},
+      {t:'css', q:'Que el ítem **2** ocupe **todo el espacio sobrante**.', n:3,
+       starter:'.zona {\n  display: flex;\n}\n', sol:'.zona{display:flex}.i2{flex-grow:1}', need:[[/flex-grow\s*:|flex\s*:/i,'Usa `flex-grow`']],
+       exp:'Si solo un ítem tiene `flex-grow`, se queda todo el sobrante.'},
+      {t:'css', q:'Que el ítem 1 crezca **el doble** que el ítem 3. El 2 no crece.', n:3, base:'.zona{width:460px;max-width:100%}',
+       starter:'.zona {\n  display: flex;\n}\n', sol:'.zona{display:flex}.i1{flex-grow:2}.i3{flex-grow:1}',
+       hint:'`flex-grow: 2` frente a `flex-grow: 1`.', exp:'El sobrante se reparte en proporción: 2 partes para el 1, 1 parte para el 3.'},
+      {t:'quiz', q:'Contenedor de **600px** con 3 ítems de **100px** y `flex-grow: 1` en todos. ¿Cuánto mide cada uno?', opts:['100px','200px','300px','600px'], a:1,
+       exp:'Sobran 300px, que se reparten a partes iguales: 100 + 100 = **200px** cada uno.'}
+    ]},
+  { title:'Encoger', reward:900,
+    brief:['Ahora al revés: no caben. Alguien tiene que apretarse.','**flex-shrink** es el factor de contracción. Hace justo lo contrario que `flex-grow`.'],
+    steps:[
+      {t:'quiz', q:'¿Cuándo actúa `flex-shrink`?', opts:['Cuando sobra espacio','Cuando los ítems **sobrepasan** el tamaño del contenedor','Solo con `flex-wrap: wrap`','Solo en Grid'], a:1, exp:'Si los ítems no caben, se encogen según su `flex-shrink`.'},
+      {t:'css', q:'Tres ítems de 200px no caben y se encogen. Haz que el **1 no se encoja nada**.', n:3,
+       base:'.zona{width:420px;max-width:100%}.i{width:200px}',
+       starter:'.zona {\n  display: flex;\n}\n.i1 {\n  \n}\n', sol:'.zona{display:flex}.i1{flex-shrink:0}', need:[[/flex-shrink\s*:\s*0|flex\s*:/i,'Usa `flex-shrink`']],
+       exp:'`flex-shrink: 0` = "a mí no me encojas".'},
+      {t:'css', q:'Ahora que el ítem **3** se encoja **el triple** que los demás.', n:3,
+       base:'.zona{width:420px;max-width:100%}.i{width:200px}',
+       starter:'.zona {\n  display: flex;\n}\n', sol:'.zona{display:flex}.i3{flex-shrink:3}', exp:'Los demás tienen 1 por defecto; el 3 cede tres veces más.'}
+    ]},
+  { title:'Tamaño base', reward:1000,
+    brief:['Antes de repartir, cada ítem parte de un tamaño. Su **base**.','**flex-basis**: el tamaño por defecto antes de distribuir el espacio.'],
+    steps:[
+      {t:'quiz', q:'`flex-basis: auto` (valor por defecto) hace que el navegador use…', opts:['Siempre 0','`width` si es `row`, o `height` si es `column`','El tamaño del contenedor','100px'], a:1,
+       exp:'En `auto` se usa el `width` (fila) o el `height` (columna) del ítem.'},
+      {t:'css', q:'Da a **todos** los ítems un tamaño base de **120px**.', n:3,
+       starter:'.zona {\n  display: flex;\n}\n.i {\n  \n}\n', sol:'.zona{display:flex}.i{flex-basis:120px}', need:[[/flex-basis\s*:/i,'Usa `flex-basis`']],
+       exp:'Todos los ítems tienen la clase `i`, así que la regla `.i` les afecta a todos.'},
+      {t:'quiz', q:'Con `flex-direction: column`, `flex-basis` controla…', opts:['El ancho','El **alto**','El margen','El orden'], a:1, exp:'flex-basis trabaja siempre en el eje principal.'},
+      {t:'fill', q:'Completa: el valor que ajusta la base **al contenido** del ítem.', code:'.i {\n  flex-basis: {{0}};\n}', ans:[['content']],
+       exp:'`content` ajusta automáticamente el tamaño al contenido.'}
+    ]},
+  { title:'Todo en uno: flex', reward:1100,
+    brief:['La propiedad `flex` resume tres en una: **grow**, **shrink** y **basis**.','Si la dominas, escribes la mitad.'],
+    steps:[
+      {t:'fill', q:'Escribe con `flex` lo mismo que `flex-grow: 1; flex-shrink: 0; flex-basis: 100px;`', code:'.i {\n  flex: {{0}} {{1}} {{2}};\n}', ans:[['1'],['0'],['100px']],
+       exp:'Orden: `flex-grow`, `flex-shrink`, `flex-basis`.'},
+      {t:'match', q:'Empareja cada declaración con lo que hace.', codeL:true, pairs:[['flex: 0 0 200px','Mide 200px y ni crece ni encoge'],['flex: 1 1 0','Todos crecen a partes iguales'],['flex: 2 1 0','Crece el doble que uno con flex: 1 1 0'],['flex: 0 1 auto','No crece, puede encoger (valores iniciales)']],
+       exp:'Con base 0, el reparto es exactamente proporcional al `flex-grow`.'},
+      {t:'css', q:'Diseño con barra lateral: el **1** mide **150px fijos** y el **2** ocupa **el resto**. Usa la propiedad `flex`.', n:2,
+       items:['lateral','contenido'], base:'.i{height:120px;width:auto}',
+       starter:'.zona {\n  display: flex;\n}\n', sol:'.zona{display:flex}.i1{flex:0 0 150px}.i2{flex:1}', need:[[/(^|[^-])flex\s*:/i,'Usa la propiedad abreviada `flex`']],
+       exp:'Un patrón que verás en muchas webs.'}
+    ]},
+  { title:'Hora punta', reward:2500, boss:true,
+    brief:['Hora punta en el cruce. Orden, crecer, encoger y base, todo a la vez.','Si sales de esta, eres de las nuestras.'],
+    steps:[
+      {t:'css', q:'Tres columnas: lateral izquierda de **100px**, contenido que **ocupa el resto** y lateral derecha de **100px**.', n:3,
+       items:['izq','contenido','der'], base:'.i{height:120px;width:auto}',
+       starter:'.zona {\n  display: flex;\n}\n', sol:'.zona{display:flex}.i1{flex:0 0 100px}.i2{flex:1}.i3{flex:0 0 100px}', exp:'El famoso "santo grial" con Flexbox.'},
+      {t:'css', q:'Mismo HTML, pero en pantalla el **contenido** debe salir **primero** y las dos laterales después (izq y der, en ese orden). Todos crecen igual.', n:3,
+       items:['izq','contenido','der'], base:'.i{height:120px;width:auto}',
+       starter:'.zona {\n  display: flex;\n}\n.i {\n  flex: 1;\n}\n', sol:'.zona{display:flex}.i{flex:1}.i2{order:-1}', need:[[/order\s*:/i,'Usa `order`']], exp:'`order` cambia lo que se ve, no el HTML.'},
+      {t:'pick', q:'¿Qué verás?', code:'.zona { display: flex; }\n.i1 { flex-grow: 3; }\n.i2 { flex-grow: 1; }\n.i3 { order: -1; }', n:3, base:'.zona{height:70px}.i{height:40px;width:20px}',
+       opts:['.zona{display:flex}.i1{flex-grow:3}.i2{flex-grow:1}.i3{order:-1}','.zona{display:flex}.i1{flex-grow:1}.i2{flex-grow:3}.i3{order:-1}','.zona{display:flex}.i1{flex-grow:3}.i2{flex-grow:1}','.zona{display:flex}.i3{flex-grow:3}.i2{flex-grow:1}.i1{order:-1}'], a:0,
+       exp:'El 3 va primero (order -1) y del sobrante el 1 se lleva 3 partes y el 2 una.'},
+      {t:'bug', q:'El lateral debía medir 200px fijos y no crecer. **Toca la línea con el error.**', lines:['.lateral {','  flex: 200px 0 0;','}','.contenido {','  flex: 1;','}'], bug:1,
+       exp:'El orden es `flex-grow flex-shrink flex-basis`: lo correcto es `flex: 0 0 200px;`'}
+    ]}
+  ]},
+/* ------------------------------------------------------------------ */
+{ name:'Circuito Grid', contact:'EL ARQUITECTO', color:'var(--lime)', topics:['display:grid','grid-template-*','repeat()','fr','gap','place-items','place-content'],
+  missions:[
+  { title:'La cuadrícula', reward:900,
+    brief:['Bienvenida al circuito. Aquí no corremos en una dimensión: **filas y columnas a la vez**.','Primero, la estructura: `grid-template-columns`.'],
+    steps:[
+      {t:'quiz', q:'¿Qué dos valores de `display` crean un contenedor grid?', opts:['`grid` e `inline-grid`','`grid` y `flex`','`table` y `grid`','`block` y `grid`'], a:0, exp:'`display: grid` (bloque) o `display: inline-grid` (en línea).'},
+      {t:'css', q:'Crea una cuadrícula de **3 columnas** iguales.', n:6, base:'.i{width:auto;height:auto;min-height:48px}',
+       starter:'.zona {\n  display: grid;\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:1fr 1fr 1fr}', need:[[/grid-template-columns\s*:/i,'Usa `grid-template-columns`']],
+       hint:'Pon tantos valores como columnas: `auto auto auto` o `1fr 1fr 1fr`.', exp:'Los ítems se van colocando solos, fila a fila.'},
+      {t:'quiz', q:'`grid-template-columns: 100px auto 100px;` ¿Qué ancho tiene la columna del medio?', opts:['100px','El **resto** del ancho del contenedor','0','Lo que mida su texto'], a:1, exp:'`auto` se queda con el espacio que dejan las otras.'},
+      {t:'css', q:'Columnas como en el ejemplo de clase: **20% 50% 30%**.', n:3, base:'.i{width:auto;height:auto;min-height:60px}',
+       starter:'.zona {\n  display: grid;\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:20% 50% 30%}', exp:'Porcentajes del ancho del contenedor.'}
+    ]},
+  { title:'Filas a medida', reward:900,
+    brief:['Las columnas ya las tienes. Ahora las **filas**.','`grid-template-rows` funciona igual: un valor por fila.'],
+    steps:[
+      {t:'css', q:'Una sola columna y **3 filas**: la primera de **40px**, la del medio con **el resto** y la última de **40px**.', n:3, base:'.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  \n}\n', sol:'.zona{display:grid;grid-template-rows:40px auto 40px}', need:[[/grid-template-rows\s*:/i,'Usa `grid-template-rows`']], exp:'Cabecera, contenido y pie en tres líneas de CSS.'},
+      {t:'fill', q:'Completa: 2 columnas de 150px y 2 filas de 80px.', code:'.zona {\n  display: grid;\n  grid-template-{{0}}: 150px 150px;\n  grid-template-{{1}}: 80px 80px;\n}', ans:[['columns'],['rows']], exp:'`columns` para el ancho de las columnas, `rows` para el alto de las filas.'},
+      {t:'quiz', q:'En `grid-template-columns: [id] 100px [nombre] 300px [apellidos] auto;` ¿qué son `[id]`, `[nombre]`…?', opts:['Comentarios','**Nombres de líneas** de la cuadrícula','Clases de los ítems','Errores de sintaxis'], a:1, exp:'Se pueden poner nombres a las líneas para usarlos después al colocar ítems.'}
+    ]},
+  { title:'Fracciones y repeticiones', reward:1000,
+    brief:['Dos herramientas que me encantan: la unidad **fr** y la función **repeat()**.','Escribe menos, reparte mejor.'],
+    steps:[
+      {t:'quiz', q:'¿Qué significa la unidad `fr`?', opts:['Frame (fotograma)','Una **fracción del espacio restante** del grid','Font ratio','Un píxel francés'], a:1, exp:'`fr` reparte lo que queda después de las medidas fijas.'},
+      {t:'quiz', q:'Contenedor de **700px** con `grid-template-columns: 100px 1fr 2fr;` ¿Cuánto mide la columna de `2fr`?', opts:['200px','300px','400px','466px'], a:2, exp:'Quedan 600px y se reparten en 3 partes de 200px: `2fr` = **400px**.'},
+      {t:'css', q:'Tres columnas: la del **medio el doble** de ancha que las de los lados.', n:3, base:'.i{width:auto;height:auto;min-height:70px}',
+       starter:'.zona {\n  display: grid;\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:1fr 2fr 1fr}', exp:'`1fr 2fr 1fr`.'},
+      {t:'css', q:'Usando **repeat()**: **4 columnas** iguales.', n:8, base:'.i{width:auto;height:auto;min-height:48px}',
+       starter:'.zona {\n  display: grid;\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(4,1fr)}', need:[[/repeat\s*\(/i,'Usa `repeat()`']], exp:'`repeat(4, 1fr)` = `1fr 1fr 1fr 1fr`.'},
+      {t:'match', q:'¿Qué columnas crea cada expresión?', codeL:true, pairs:[['repeat(3, 1fr)','Tres columnas iguales'],['100px repeat(2, 50px) 200px','100, 50, 50 y 200 px'],['repeat(2, 1fr 2fr)','Cuatro: 1fr 2fr 1fr 2fr'],['auto 1fr','Una al contenido y otra con el resto']],
+       exp:'`repeat` puede repetir patrones de varios valores.'}
+    ]},
+  { title:'Separación entre carriles', reward:1000,
+    brief:['Los coches no pueden ir pegados. Necesitamos **separación**.','`grid-row-gap` y `grid-column-gap`. Hoy en día también `row-gap`, `column-gap` y el atajo `gap`.'],
+    steps:[
+      {t:'css', q:'Rejilla de 3 columnas: separa **20px** entre columnas y **10px** entre filas.', n:6, base:'.i{width:auto;height:auto;min-height:48px}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(3,1fr);column-gap:20px;row-gap:10px}',
+       hint:'`grid-column-gap: 20px;` y `grid-row-gap: 10px;`', exp:'El hueco solo aparece **entre** celdas, nunca en los bordes.'},
+      {t:'quiz', q:'¿Qué hace `gap: 10px 20px;`?', opts:['10px entre filas y 20px entre columnas','10px entre columnas y 20px entre filas','10px de margen exterior','Nada, `gap` solo existe en Flex'], a:0, exp:'Primero las filas, luego las columnas.'},
+      {t:'bug', q:'Querían 15px entre columnas. **Toca la línea con el error.**', lines:['.zona {','  display: grid;','  grid-template-columns: 1fr 1fr;','  grid-column-gap 15px;','}'], bug:3, exp:'Faltan los dos puntos: `grid-column-gap: 15px;`'}
+    ]},
+  { title:'Dentro de la celda', reward:1100,
+    brief:['Cada coche tiene su carril, pero ¿en qué parte del carril va?','`justify-items` (horizontal), `align-items` (vertical) y el atajo `place-items`.'],
+    steps:[
+      {t:'quiz', q:'En Grid, ¿qué propiedad alinea **horizontalmente** el contenido de cada celda?', opts:['`justify-items`','`align-items`','`justify-content`','`text-align`'], a:0, exp:'`justify-items`: start, end, center o stretch (por defecto).'},
+      {t:'css', q:'Centra **en horizontal** cada ítem dentro de su celda.', n:6,
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  grid-template-rows: repeat(2, 1fr);\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);justify-items:center}',
+       exp:'Cada ítem centrado en el ancho de su celda.'},
+      {t:'css', q:'Ahora con **place-items**: abajo (vertical) y a la derecha (horizontal).', n:6,
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  grid-template-rows: repeat(2, 1fr);\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);place-items:end}',
+       need:[[/place-items\s*:/i,'Usa `place-items`']], hint:'`place-items: end;` (o `end end`)', exp:'`place-items` = `align-items` + `justify-items`.'},
+      {t:'quiz', q:'En `place-items: start center;` ¿qué valor es el vertical?', opts:['`start`: primero va `align-items`','`center`: primero va `justify-items`','Los dos son horizontales','Depende del navegador'], a:0, exp:'Primero `align-items` (vertical), después `justify-items` (horizontal).'}
+    ]},
+  { title:'Repartir las celdas', reward:1200,
+    brief:['A veces las celdas no ocupan todo el contenedor. Sobra pista.','Entonces se reparten con `justify-content`, `align-content` y `place-content`, igual que en Flex.'],
+    steps:[
+      {t:'css', q:'Las 3 columnas miden 80px. Repártelas con **el espacio solo entre ellas**.', n:3, base:'.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 80px);\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(3,80px);justify-content:space-between}', exp:'`justify-content: space-between`.'},
+      {t:'css', q:'Rejilla de 2×2 celdas de 80×60. Colócala **en el centro** del contenedor con **una sola propiedad**.', n:4, base:'.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(2, 80px);\n  grid-template-rows: repeat(2, 60px);\n  \n}\n',
+       sol:'.zona{display:grid;grid-template-columns:repeat(2,80px);grid-template-rows:repeat(2,60px);place-content:center}', need:[[/place-content\s*:/i,'Usa `place-content`']], exp:'`place-content` = `align-content` + `justify-content`.'},
+      {t:'match', q:'¿Qué alinea cada propiedad en Grid?', pairs:[['justify-items','El contenido en horizontal dentro de cada celda'],['align-items','El contenido en vertical dentro de cada celda'],['justify-content','Las columnas dentro del contenedor'],['align-content','Las filas dentro del contenedor']],
+       exp:'`-items`: dentro de la celda. `-content`: las pistas dentro del contenedor.'}
+    ]},
+  { title:'Gran premio de la cuadrícula', reward:2500, boss:true,
+    brief:['El gran premio. Estructura, fr, repeat, gap y alineaciones.','Que la cuadrícula quede perfecta.'],
+    steps:[
+      {t:'css', q:'Galería: columnas de **100px, 1fr y 100px**, filas de **60px**, y **10px** de separación en todo.', n:6, base:'.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:100px 1fr 100px;grid-template-rows:60px 60px;gap:10px}', exp:'Bien medido.'},
+      {t:'css', q:'**4 columnas** iguales con `repeat`, cada ítem **centrado** en su celda en los dos ejes.', n:8,
+       starter:'.zona {\n  display: grid;\n  grid-template-rows: repeat(2, 1fr);\n  \n}\n', sol:'.zona{display:grid;grid-template-rows:repeat(2,1fr);grid-template-columns:repeat(4,1fr);place-items:center}', need:[[/repeat\s*\(\s*4/i,'Usa `repeat(4, …)`']], exp:'Estructura + `place-items`.'},
+      {t:'pick', q:'¿Cuál es el resultado?', code:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 50px);\n  justify-content: end;\n}', n:3, base:'.zona{height:60px}.i{width:auto;height:40px}',
+       opts:['.zona{display:grid;grid-template-columns:repeat(3,50px);justify-content:end}','.zona{display:grid;grid-template-columns:repeat(3,50px);justify-content:start}','.zona{display:grid;grid-template-columns:repeat(3,1fr)}','.zona{display:grid;grid-template-columns:repeat(3,50px);justify-content:center}'], a:0,
+       exp:'Las columnas de 50px se van al final del contenedor.'},
+      {t:'order', q:'Ordena las líneas para crear un grid de 3 columnas iguales con 20px de separación.', lines:['.zona {','  display: grid;','  grid-template-columns: repeat(3, 1fr);','  gap: 20px;','}'], alts:[[0,1,3,2,4],[0,2,1,3,4],[0,2,3,1,4],[0,3,1,2,4],[0,3,2,1,4]],
+       exp:'Las declaraciones pueden ir en cualquier orden dentro de la regla.'}
+    ]}
+  ]},
+/* ------------------------------------------------------------------ */
+{ name:'Torre de las Áreas', contact:'LA JEFA', color:'var(--violet)', topics:['grid-column / grid-row','justify-self','place-self','grid-auto-*','dense','grid-template-areas'],
+  missions:[
+  { title:'Las líneas de la torre', reward:1200,
+    brief:['Bienvenida a la torre. Aquí cada pieza va **exactamente** donde yo digo.','Las celdas se cuentan por **líneas**: la 1 es el borde izquierdo (o el de arriba).'],
+    steps:[
+      {t:'quiz', q:'Un grid de **4 columnas** tiene… ¿cuántas líneas verticales?', opts:['3','4','5','8'], a:2, exp:'Siempre una más que columnas: de la línea 1 a la 5.'},
+      {t:'css', q:'Haz que el ítem **1** ocupe de la **línea 1 a la línea 3** de columnas (dos columnas).', n:5,
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  grid-template-rows: repeat(2, 1fr);\n}\n.i1 {\n  \n}\n',
+       sol:'.zona{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)}.i1{grid-column-start:1;grid-column-end:3}', base:'.i{width:auto;height:auto}',
+       hint:'`grid-column-start: 1;` y `grid-column-end: 3;`', exp:'El ítem empieza en la línea 1 y termina en la 3.'},
+      {t:'css', q:'Ahora el ítem **1** ocupa la **columna 1** y las **dos filas** (de la línea 1 a la 3 de filas).', n:5,
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  grid-template-rows: repeat(2, 1fr);\n}\n.i1 {\n  \n}\n',
+       sol:'.zona{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)}.i1{grid-row-start:1;grid-row-end:3}', base:'.i{width:auto;height:auto}',
+       exp:'`grid-row-start` y `grid-row-end` para las filas.'},
+      {t:'match', q:'Empareja cada propiedad.', codeL:true, pairs:[['grid-column-start','Columna donde empieza el ítem'],['grid-column-end','Columna donde termina'],['grid-row-start','Fila donde empieza'],['grid-row-end','Fila donde termina']], exp:'Cuatro propiedades para delimitar el área del ítem.'}
+    ]},
+  { title:'Atajos de la torre', reward:1300,
+    brief:['Cuatro propiedades son muchas. Se pueden unir de dos en dos.','`grid-column: inicio / fin;` y `grid-row: inicio / fin;`'],
+    steps:[
+      {t:'fill', q:'Escribe con el atajo: empieza en la línea 2 y termina en la 4 de columnas.', code:'.i1 {\n  grid-column: {{0}} / {{1}};\n}', ans:[['2'],['4']], exp:'`grid-column: 2 / 4;`'},
+      {t:'css', q:'Recrea **grid1.html**: 4 columnas del 25% y 3 filas de 60px. Cabecera arriba entera; menú a la izquierda en las filas 2 y 3; contenido a la derecha en la fila 2; pie a la derecha en la fila 3. **Usa los atajos.**', n:4,
+       items:['cabecera','menú','contenido','pie'], base:'.zona{height:auto;min-height:190px}.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: 25% 25% 25% 25%;\n  grid-template-rows: 60px 60px 60px;\n}\n.i1 {  }\n.i2 {  }\n.i3 {  }\n.i4 {  }\n',
+       sol:'.zona{display:grid;grid-template-columns:25% 25% 25% 25%;grid-template-rows:60px 60px 60px}.i1{grid-column:1/5;grid-row:1/2}.i2{grid-column:1/2;grid-row:2/4}.i3{grid-column:2/5;grid-row:2/3}.i4{grid-column:2/5;grid-row:3/4}',
+       need:[[/grid-(column|row)\s*:/i,'Usa `grid-column` / `grid-row`']], hint:'Cabecera: `grid-column: 1 / 5;`. Menú: `grid-row: 2 / 4;`', exp:'El diseño de grid1.html de la unidad.'},
+      {t:'quiz', q:'`grid-column: 1 / 3;` equivale a…', opts:['`grid-column-start: 1; grid-column-end: 3;`','`grid-column-start: 3; grid-column-end: 1;`','`grid-row: 1 / 3;`','Ocupar 3 columnas'], a:0, exp:'Inicio / fin.'}
+    ]},
+  { title:'Cada uno en su celda', reward:1300,
+    brief:['Una pieza puede alinearse por su cuenta dentro de su celda o área.','`justify-self`, `align-self` y el atajo `place-self`.'],
+    steps:[
+      {t:'css', q:'Todos estirados. Pon el ítem **2** a la **derecha** de su celda (solo en horizontal).', n:3,
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n}\n.i2 {\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(3,1fr)}.i2{justify-self:end}',
+       base:'.i{height:60px}', need:[[/justify-self\s*:|place-self\s*:/i,'Usa `justify-self`']], exp:'`justify-self: end;`'},
+      {t:'css', q:'Centra el ítem **1** en los **dos ejes** de su celda con **una propiedad**.', n:3,
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n}\n.i1 {\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(3,1fr)}.i1{place-self:center}',
+       need:[[/place-self\s*:/i,'Usa `place-self`']], exp:'`place-self` = `align-self` + `justify-self`.'},
+      {t:'match', q:'¿Dónde se pone cada propiedad?', pairs:[['justify-items','En el contenedor grid'],['justify-self','En un ítem'],['place-items','Atajo del contenedor'],['place-self','Atajo del ítem']], exp:'`-items` en el contenedor; `-self` en un ítem.'}
+    ]},
+  { title:'Colocación automática', reward:1500,
+    brief:['¿Y los ítems a los que no les dices dónde ir? Se colocan solos: **colocación implícita**.','Controla el tamaño de las pistas automáticas y el flujo.'],
+    steps:[
+      {t:'quiz', q:'¿Para qué sirve `grid-auto-rows`?', opts:['Para dar alto a las filas que se crean **automáticamente**','Para crear filas con nombre','Para repetir columnas','Para ordenar los ítems'], a:0, exp:'Las filas que no definiste con `grid-template-rows` toman ese alto.'},
+      {t:'css', q:'3 columnas y ninguna fila definida. Haz que las filas automáticas midan **50px**.', n:7, base:'.zona{height:auto;min-height:180px}.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:50px}', need:[[/grid-auto-rows\s*:/i,'Usa `grid-auto-rows`']], exp:'Da igual cuántos ítems lleguen: todas las filas nuevas medirán 50px.'},
+      {t:'css', q:'2 filas de 70px. Haz que los ítems **rellenen primero las columnas** y que las columnas automáticas midan **90px**.', n:6, base:'.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  grid-template-rows: repeat(2, 70px);\n  \n}\n', sol:'.zona{display:grid;grid-template-rows:repeat(2,70px);grid-auto-flow:column;grid-auto-columns:90px}',
+       hint:'`grid-auto-flow: column;` y `grid-auto-columns: 90px;`', exp:'Con `column` el grid se rellena por columnas.'},
+      {t:'css', q:'Los ítems 1, 2 y 5 ocupan 2 columnas y dejan huecos. Usa **dense** para que los pequeños rellenen los huecos.', n:7, base:'.zona{height:auto;min-height:220px}.i{width:auto;height:auto}.i1,.i2,.i5{grid-column:span 2}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  grid-auto-rows: 50px;\n  \n}\n', sol:'.zona{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:50px;grid-auto-flow:dense}',
+       need:[[/dense/i,'Usa `dense`']], exp:'`dense` rellena huecos, aunque cambie el orden visual. Cuidado con eso.'},
+      {t:'quiz', q:'¿Qué riesgo tiene `grid-auto-flow: dense`?', opts:['Ninguno','Puede **cambiar el orden** en que se ven los elementos','Borra ítems','Solo funciona en móviles'], a:1, exp:'El orden visual puede no coincidir con el del HTML.'}
+    ]},
+  { title:'El plano de la torre', reward:1800,
+    brief:['Mi forma favorita de maquetar: **dibujar el plano con nombres**.','Cada ítem recibe un nombre con `grid-area` y el contenedor dibuja el plano con `grid-template-areas`.'],
+    steps:[
+      {t:'quiz', q:'Para usar `grid-template-areas`, ¿qué hay que poner en cada ítem?', opts:['`grid-area: nombre;`','`class="nombre"`','`id="nombre"`','`area: nombre;`'], a:0, exp:'El nombre que des con `grid-area` es el que usas en el plano.'},
+      {t:'css', q:'Los ítems ya tienen nombre. **Dibuja el plano**: cabecera arriba ocupando las 3 columnas; menú y contenido (que ocupa 2 columnas) en medio; pie abajo entero.', n:4,
+       items:['cab','menu','main','pie'], base:'.zona{height:auto;min-height:200px}.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  grid-template-rows: 50px 80px 50px;\n  grid-template-areas:\n    "  "\n    "  "\n    "  ";\n}\n.i1 { grid-area: cab; }\n.i2 { grid-area: menu; }\n.i3 { grid-area: main; }\n.i4 { grid-area: pie; }\n',
+       sol:'.zona{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:50px 80px 50px;grid-template-areas:"cab cab cab" "menu main main" "pie pie pie"}.i1{grid-area:cab}.i2{grid-area:menu}.i3{grid-area:main}.i4{grid-area:pie}',
+       need:[[/grid-template-areas\s*:/i,'Usa `grid-template-areas`']], hint:'`"cab cab cab"` `"menu main main"` `"pie pie pie"`', exp:'Repetir el nombre hace que el área ocupe varias celdas.'},
+      {t:'bug', q:'Este plano no funciona. **Toca la línea con el error.**', lines:['.zona {','  display: grid;','  grid-template-columns: 1fr 1fr;','  grid-template-areas:','    "cab cab"','    "menu main"','    "pie";','}'], bug:6,
+       exp:'Todas las filas del plano deben tener **el mismo número de celdas**: `"pie pie"`.'}
+    ]},
+  { title:'La cima', reward:3000, boss:true,
+    brief:['Última planta. Una web completa con áreas, colocación y alineación.','Llega arriba y la ciudad es tuya.'],
+    steps:[
+      {t:'css', q:'Escribe tú **todo**: pon nombre a cada ítem y dibuja el plano. Cabecera arriba; lateral a la **derecha** ocupando las dos filas de en medio; contenido en la fila 2 y publicidad en la fila 3 (los dos a la izquierda); pie abajo.', n:5,
+       items:['cab','contenido','lateral','publi','pie'], base:'.zona{height:auto;min-height:230px}.i{width:auto;height:auto}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: 2fr 1fr;\n  grid-template-rows: 40px 70px 50px 40px;\n  \n}\n',
+       sol:'.zona{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:40px 70px 50px 40px;grid-template-areas:"cab cab" "cont lat" "publi lat" "pie pie"}.i1{grid-area:cab}.i2{grid-area:cont}.i3{grid-area:lat}.i4{grid-area:publi}.i5{grid-area:pie}',
+       need:[[/grid-template-areas\s*:/i,'Usa `grid-template-areas`'],[/grid-area\s*:/i,'Usa `grid-area` en los ítems']], exp:'Una maqueta de página completa con áreas.'},
+      {t:'css', q:'Mismo plano, pero ahora con **líneas**: la cabecera ocupa las 4 columnas, el ítem 2 va en la columna 2-4 de la fila 2 y el 3 **centrado** en su celda (fila 3, columna 4).', n:3,
+       items:['cab','2','3'], base:'.zona{height:auto;min-height:200px}.i{width:auto;height:auto}.i3{width:60px;height:40px}',
+       starter:'.zona {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  grid-template-rows: repeat(3, 60px);\n}\n',
+       sol:'.zona{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,60px)}.i1{grid-column:1/5}.i2{grid-column:2/4;grid-row:2}.i3{grid-column:4;grid-row:3;place-self:center}',
+       exp:'Líneas + `place-self`. Ya dominas la torre.'},
+      {t:'pick', q:'¿Qué plano dibuja este CSS?', code:'.zona {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  grid-template-areas:\n    "a b"\n    "a c";\n}\n.i1 { grid-area: a; }\n.i2 { grid-area: b; }\n.i3 { grid-area: c; }', n:3, base:'.zona{height:110px}.i{width:auto;height:auto}',
+       opts:['.zona{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a b" "a c"}.i1{grid-area:a}.i2{grid-area:b}.i3{grid-area:c}','.zona{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"a a" "b c"}.i1{grid-area:a}.i2{grid-area:b}.i3{grid-area:c}','.zona{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"b a" "c a"}.i1{grid-area:a}.i2{grid-area:b}.i3{grid-area:c}','.zona{display:grid;grid-template-columns:1fr 1fr 1fr}'], a:0,
+       exp:'El área `a` ocupa la columna izquierda entera.'},
+      {t:'match', q:'Repaso final: empareja.', codeL:true, pairs:[['grid-template-areas','Dibuja el plano con nombres'],['grid-area','Da nombre a un ítem'],['grid-auto-flow','Cómo se colocan los ítems sin posición'],['place-self','Alinea un ítem en su celda'],['grid-column','Atajo de inicio / fin de columnas']], exp:'Has llegado a la cima de FlexGrid City.'}
+    ]}
+  ]}
+];
+
+const TYPE_LABEL = {quiz:'Test',fill:'Rellena huecos',order:'Ordena',pick:'Elige el resultado',match:'Empareja',bug:'Caza el error',css:'Editor CSS'};
+const RANKS = [[0,'Becario'],[3000,'Maquetador junior'],[8000,'Maquetador'],[15000,'Diseñador de layouts'],[24000,'Arquitecto CSS'],[34000,'Leyenda de FlexGrid City']];
+const AVATARS = [
+  {f:'avatares/avatar-1.webp',n:'Maverick'},{f:'avatares/avatar-2.webp',n:'Malibú'},{f:'avatares/avatar-3.webp',n:'Neón'},{f:'avatares/avatar-4.webp',n:'Turbo'},
+  {f:'avatares/avatar-5.webp',n:'Beat'},{f:'avatares/avatar-6.webp',n:'Ace'},{f:'avatares/avatar-7.webp',n:'Nova'},{f:'avatares/avatar-8.webp',n:'Boss'}
+];
+
+/* =====================================================================
+   UTILIDADES
+   ===================================================================== */
+const $ = (s,el=document)=>el.querySelector(s);
+function h(tag, attrs, ...kids){
+  const e=document.createElement(tag);
+  for(const k in (attrs||{})){
+    const v=attrs[k];
+    if(v===false||v==null) continue;
+    if(k==='class') e.className=v;
+    else if(k==='html') e.innerHTML=v;
+    else if(k==='style') e.setAttribute('style',v);
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k, v===true?'':v);
+  }
+  for(const c of kids.flat()){ if(c==null||c===false) continue; e.append(c.nodeType?c:document.createTextNode(c)); }
+  return e;
+}
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+
+/* ---------- iconos SVG temáticos (24×24, trazo) ---------- */
+const ICONS={
+  terminal:'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M6 9l4 3-4 3M12 15h6"/>',
+  cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
+  star:'<path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="currentColor"/>',
+  shield:'<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
+  check:'<path d="M4 12.5l5 5L20 6.5"/>',
+  map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  puzzle:'<path d="M10 3h4v2.5a2 2 0 1 0 4 0V3h3v7h-2.5a2 2 0 1 0 0 4H21v7h-7v-2.5a2 2 0 1 0-4 0V21H3v-7h2.5a2 2 0 1 0 0-4H3V3z"/>',
+  quiz:'<path d="M3 6l2 2 3-3M3 16l2 2 3-3M11 7h10M11 17h10"/>',
+  fill:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h4M14 9.5v5M12.5 9.5h3M12.5 14.5h3"/>',
+  order:'<path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 4.5h1.5V9M3.5 9h3M3.5 14.5a1.5 1.5 0 0 1 3 0c0 1.2-3 2-3 4h3"/>',
+  output:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 8l3 2-3 2M11 12h4"/>',
+  match:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  bug:'<rect x="8" y="6" width="8" height="14" rx="4"/><path d="M12 20v-9M8 11h8M3 13h5M16 13h5M4 7.5l4 2M20 7.5l-4 2M4 19l4-2M20 19l-4-2M9.5 6.5a2.5 2.5 0 0 1 5 0"/>',
+  code:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M10 12.5l-2 2.5 2 2.5M14 12.5l2 2.5-2 2.5"/>',
+  bulb:'<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-4 11.6V16h8v-1.9a6.5 6.5 0 0 0-4-11.6z"/>',
+  back:'<path d="M19 12H5M11 18l-6-6 6-6"/>',
+  volume:'<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/>',
+  mute:'<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>',
+  phone:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
+  trophy:'<path d="M8 21h8M12 16.5V21M7 3.5h10V9a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  hand:'<path d="M18 11.5V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-2.5a2 2 0 0 0-4 0"/>',
+  users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>',
+  live:'<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>',
+  enter:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+  crate:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
+  signpost:'<path d="M12 2v20M5 5h11l3 3-3 3H5zM19 13H8l-3 3 3 3h11"/>',
+  loop:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  tower:'<path d="M8 22V9l4-5 4 5v13M4 22h16M12 1.5V4M10.5 12h3M10.5 16h3"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
+  flag:'<path d="M4 22V3M4 3h14l-3 4.5 3 4.5H4"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  flexrow:'<rect x="2" y="6" width="5.5" height="12" rx="1.5"/><rect x="9.25" y="6" width="5.5" height="12" rx="1.5"/><rect x="16.5" y="6" width="5.5" height="12" rx="1.5"/>',
+  align:'<path d="M12 2v20"/><rect x="4" y="6" width="16" height="4" rx="1.5"/><rect x="7" y="14" width="10" height="4" rx="1.5"/>',
+  stretch:'<path d="M2 12h20M5 9l-3 3 3 3M19 9l3 3-3 3"/><rect x="8" y="5" width="8" height="14" rx="2"/>',
+  areas:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 8h18M9 8v13M3 16h6"/>',
+  pick:'<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M14 17l2 2 4-4"/>',
+  css:'<path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 2.5-2.5 3 1.5.5 2.5 1.5 2.5 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 2.5 2.5 3-1.5.5-2.5 1.5-2.5 3v2c0 2-1 3-3 3"/>'
+};
+const ico=(n,c='')=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[n]||''}</svg>`;
+const TYPE_ICO={quiz:'quiz',fill:'fill',order:'order',pick:'pick',match:'match',bug:'bug',css:'css'};
+const DIST_ICO=['flexrow','align','stretch','grid','areas'];
+function paintIcons(root=document){ root.querySelectorAll('[data-ico]').forEach(el=>{ if(!el.dataset.icoDone){ el.insertAdjacentHTML('afterbegin',ico(el.dataset.ico)); el.dataset.icoDone='1'; } }); }
+const shuffle = a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const money = n=>'$'+n.toLocaleString('es-ES');
+
+function hlLine(line){
+  if(/^\s*(\/\*|\/\/)/.test(line)) return `<span class="cm">${esc(line)}</span>`;
+  if(/^\s*</.test(line)) return esc(line).replace(/(&lt;\/?)([\w-]+)/g,'$1<span class="kw">$2</span>').replace(/(class=)(&quot;[^&]*&quot;)/g,'$1<span class="st">$2</span>');
+  let out='', rest=line;
+  const bi=rest.indexOf('{');
+  if(bi>=0){ out+=`<span class="cmd">${esc(rest.slice(0,bi))}</span>{`; rest=rest.slice(bi+1); }
+  else if(!/:/.test(rest)) return /^\s*"/.test(rest)?`<span class="st">${esc(rest)}</span>`:esc(rest);
+  return out+esc(rest).replace(/([\w-]+)(\s*:\s*)([^;}]*)/g,'<span class="pa">$1</span>$2<span class="st">$3</span>');
+}
+function hl(code){ return String(code).split('\n').map(hlLine).join('\n'); }
+const codeBlock = code=>h('pre',{class:'code',html:hl(code)});
+
+/* ---------- sonido ---------- */
+let AC=null;
+function snd(type){
+  if(!S.sound) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const t=AC.currentTime;
+    const seq={ok:[[660,0],[880,.08],[1320,.16]],bad:[[190,0],[140,.12]],click:[[620,0]],cash:[[988,0],[1319,.07],[1568,.14],[2093,.21],[2637,.32]],key:[[340,0]],msg:[[880,0],[1175,.06]]}[type]||[[440,0]];
+    seq.forEach(([f,d])=>{
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.type=type==='bad'?'sawtooth':'square'; o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t+d); g.gain.exponentialRampToValueAtTime(type==='key'?.02:.05,t+d+.01); g.gain.exponentialRampToValueAtTime(.0001,t+d+.13);
+      o.connect(g).connect(AC.destination); o.start(t+d); o.stop(t+d+.15);
+    });
+  }catch(e){}
+}
+
+/* ---------- estado ---------- */
+// MODE: 'alumno' (reto en GitHub), 'pantalla' (proyector en GitHub) o 'combined' (todo en una página)
+const MODE=window.FLEXGRID_MODE||'combined';
+const MAX_FAILS=6;               // fallos (pistas incluidas) con los que una misión se da por fallida
+const KEY='flexgridcity.v1';
+let S={name:'',avatar:0,done:{},fails:{},sound:true};
+try{ const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
+if(!S.fails||typeof S.fails!=='object') S.fails={};
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+const mid=(z,m)=>`z${z}m${m}`;
+const totalCash=()=>Object.values(S.done).reduce((a,d)=>a+d.cash,0);
+const totalStars=()=>Object.values(S.done).reduce((a,d)=>a+d.stars,0);
+const rankOf=c=>{let r=RANKS[0][1];for(const [min,n] of RANKS) if(c>=min) r=n;return r;};
+// Nota de 0 a 10: puntos conseguidos / puntos máximos posibles × 10 (un decimal)
+const MAX_CASH=ZONES.reduce((a,z)=>a+z.missions.reduce((b,m)=>b+m.reward,0),0);
+const gradeOf=c=>Math.max(0,Math.min(10,Math.round(c/MAX_CASH*100)/10));
+const fmtGrade=g=>g.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+function unlocked(){ return true; } // en el reto todas las misiones están abiertas
+
+/* =====================================================================
+   PANTALLAS
+   ===================================================================== */
+const scr={title:$('#scr-title'),wait:$('#scr-wait'),map:$('#scr-map'),mission:$('#scr-mission'),screen:$('#scr-screen')};
+function show(name){ for(const k in scr) scr[k].hidden=k!==name; if(typeof City!=='undefined'){ if(name==='title') City.start(); else City.stop(); } $('#hud').hidden=name==='title'||name==='screen'||name==='wait'; if(name!=='screen') $('#announce').hidden=true; window.scrollTo(0,0); }
+const avSrc=i=>AVATARS[(Number(i)||1)-1]?AVATARS[(Number(i)||1)-1].f:'';
+const avImg=(i,cls='')=>{ const n=Number(i)||0; if(!AVATARS[n-1]) return null; return h('img',{class:'av '+cls,src:AVATARS[n-1].f,alt:'',loading:'lazy'}); };
+function setAvEl(el,i){ if(!el) return; const n=Number(i)||0; el.hidden=!AVATARS[n-1]; if(AVATARS[n-1]){ el.src=AVATARS[n-1].f; el.alt='Avatar '+AVATARS[n-1].n; } }
+function updHud(bump){
+  $('#hudName').textContent=S.name||'Equipo';
+  setAvEl($('#hudAv'),S.avatar);
+  $('#hudRank').textContent=rankOf(totalCash());
+  $('#hudCash').textContent=money(totalCash());
+  $('#hudStars').textContent=totalStars();
+  $('#btnSound').innerHTML=ico(S.sound?'volume':'mute')+' Sonido: '+(S.sound?'sí':'no');
+  $('#btnSound').setAttribute('aria-pressed',String(S.sound));
+  if(bump){ const c=$('#hudCash'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+}
+
+/* --- ilustraciones de los distritos: un panel de cada collage ---
+   Cada distritos-N.webp es un collage con los 5 distritos. Por distrito guardamos
+   [x, y, ancho, alto] de su panel (con un pequeño margen para no coger los bordes). */
+const COLLAGES=[
+  {src:'distritos-1.webp',W:1536,H:1024,p:[[0,0,505,520],[515,0,510,520],[1035,0,501,520],[0,532,805,492],[815,532,721,492]]},
+  {src:'distritos-2.webp',W:1672,H:941,p:[[0,0,850,462],[860,0,812,455],[0,472,555,469],[565,472,515,469],[1090,472,582,469]]},
+  {src:'distritos-3.webp',W:1536,H:1024,p:[[0,0,765,510],[775,0,761,510],[0,518,510,506],[518,518,500,506],[1025,518,511,506]]},
+  {src:'distritos-4.webp',W:1536,H:1024,p:[[0,0,505,510],[515,0,505,510],[1030,0,506,510],[0,518,765,506],[775,518,761,506]]},
+  {src:'distritos-5.webp',W:1536,H:1024,p:[[0,0,765,505],[775,0,761,505],[0,515,510,509],[518,515,492,509],[1015,515,521,509]]}
+];
+function zonePhoto(zi){
+  const M=10;
+  return h('div',{class:'zone-photo','aria-hidden':'true'},COLLAGES.map((c,k)=>{
+    let [x,y,w,hh]=c.p[zi]; x+=M; y+=M; w-=2*M; hh-=2*M;
+    const px=c.W===w?0:x/(c.W-w)*100, py=c.H===hh?0:y/(c.H-hh)*100;
+    const off=(k+zi*2)%5;
+    return h('i',{style:`background-image:url(${c.src});aspect-ratio:${w}/${hh};--ar:${(w/hh).toFixed(4)};background-size:${(c.W/w*100).toFixed(3)}% auto;background-position:${px.toFixed(3)}% ${py.toFixed(3)}%;--dl:${off*6-1.5}s`});
+  }),h('span',{class:'tint'}));
+}
+
+/* --- portada: ciudad animada en canvas --- */
+const City=(()=>{
+  const cv=$('#cityCanvas'); if(!cv) return {start(){},stop(){}};
+  const ctx=cv.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W=0,H=0,HZ=0,dpr=1,layers=[],stars=[],rain=[],signs=[],cars=[],sun=null,raf=0,running=false,mx=0,my=0,px=0,py=0;
+  const RNG=seed=>()=>((seed=(seed*16807)%2147483647)-1)/2147483646;
+  const LAYERS=[
+    {depth:.15,fill:'#1d1140',edge:'rgba(180,140,255,.18)',h:[.25,.55],w:[26,60],gap:6,cell:7,lit:.18,win:'rgba(180,140,255,.45)',win2:'rgba(255,62,142,.5)'},
+    {depth:.4,fill:'#130a2b',edge:'rgba(51,225,234,.22)',h:[.3,.72],w:[34,80],gap:10,cell:8,lit:.28,win:'rgba(51,225,234,.6)',win2:'rgba(255,210,63,.7)'},
+    {depth:1,fill:'#0a0617',edge:'rgba(255,62,142,.35)',h:[.2,.62],w:[46,110],gap:22,cell:10,lit:.34,win:'rgba(255,210,63,.9)',win2:'rgba(255,140,90,.85)'}
+  ];
+  const SIGNS=['FLEX','GRID','1fr','GAP','ORDER','CENTER','AREAS'];
+  const SIGNCOL=['#ff3e8e','#33e1ea','#ffd23f','#a4f55a','#b48cff'];
+  function makeSun(r){
+    const c=document.createElement('canvas'); c.width=c.height=Math.ceil(r*2*dpr); const g=c.getContext('2d'); g.scale(dpr,dpr);
+    const gr=g.createLinearGradient(0,0,0,r*2); gr.addColorStop(0,'#ffe066'); gr.addColorStop(.45,'#ffb12b'); gr.addColorStop(.9,'#ff3e8e');
+    g.fillStyle=gr; g.beginPath(); g.arc(r,r,r,0,Math.PI*2); g.fill();
+    g.globalCompositeOperation='destination-out';
+    for(let i=0;i<8;i++){ const y=r*1.02+i*r*.12; g.fillRect(0,y,r*2,1.5+i*1.4); }
+    return {c,r};
+  }
+  function makeLayer(L,seed){
+    const r=RNG(seed), pad=Math.ceil(W*.06)+40, lw=W+pad*2;
+    const c=document.createElement('canvas'); c.width=Math.ceil(lw*dpr); c.height=Math.ceil(HZ*dpr);
+    const g=c.getContext('2d'); g.scale(dpr,dpr);
+    const blds=[], tops=[];
+    let x=r()*-20;
+    while(x<lw){
+      const w=L.w[0]+r()*(L.w[1]-L.w[0]), hh=HZ*(L.h[0]+r()*(L.h[1]-L.h[0])), y=HZ-hh;
+      g.fillStyle=L.fill; g.fillRect(x,y,w,hh);
+      const k=r(); let roof=y;
+      if(k<.22){ g.fillRect(x+w*.25,y-hh*.07,w*.5,hh*.07); roof=y-hh*.07; }
+      else if(k<.32){ g.beginPath(); g.moveTo(x,y); g.lineTo(x+w/2,y-w*.3); g.lineTo(x+w,y); g.fill(); roof=y-w*.3; }
+      if(r()<.3){ g.fillRect(x+w/2-1,roof-16,2,16); tops.push({x:x+w/2,y:roof-17,p:r()*6}); }
+      g.fillStyle=L.edge; g.fillRect(x,y,1.2,hh);
+      const cw=L.cell, ch=L.cell*1.4;
+      for(let yy=y+6; yy<HZ-6; yy+=ch) for(let xx=x+4; xx<x+w-cw*.6; xx+=cw){ if(r()<L.lit){ g.fillStyle=r()<.82?L.win:L.win2; g.fillRect(xx,yy,cw*.5,ch*.45); } }
+      blds.push({x,y,w,h:hh});
+      x+=w+r()*L.gap;
+    }
+    return {...L,c,pad,blds,tops};
+  }
+  function build(){
+    dpr=Math.min(2,window.devicePixelRatio||1);
+    W=cv.clientWidth; H=cv.clientHeight; if(!W||!H) return;
+    cv.width=Math.ceil(W*dpr); cv.height=Math.ceil(H*dpr);
+    HZ=Math.round(H*.66);
+    const r=RNG(99);
+    stars=Array.from({length:Math.round(W*H/7000)},()=>({x:r()*W,y:r()*HZ*.75,s:r()*1.3+.3,p:r()*6.3}));
+    sun=makeSun(Math.min(W*.2,H*.26));
+    layers=LAYERS.map((L,i)=>makeLayer(L,13+i*7919));
+    const front=layers[2];
+    const tall=front.blds.filter(b=>b.h>HZ*.32&&b.w>54).sort((a,b)=>b.h-a.h).slice(0,6);
+    signs=tall.map((b,i)=>{ const vert=i%2===1; return {b,text:SIGNS[i%SIGNS.length],col:SIGNCOL[i%SIGNCOL.length],vert,fy:.12+r()*.25,flick:r()*10}; });
+    rain=Array.from({length:Math.round(W/9)},()=>({x:r()*W,y:r()*H,l:8+r()*14,v:7+r()*6}));
+    cars=Array.from({length:14},(_,i)=>({x:r()*W,lane:i%2,v:(i%2?-1:1)*(40+r()*70)}));
+  }
+  function draw(now){
+    const t=now/1000;
+    px+=(mx-px)*.04; py+=(my-py)*.04;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    // cielo
+    const sg=ctx.createLinearGradient(0,0,0,HZ); sg.addColorStop(0,'#06041a'); sg.addColorStop(.55,'#2a0f4a'); sg.addColorStop(1,'#7a1d5c');
+    ctx.fillStyle=sg; ctx.fillRect(0,0,W,HZ);
+    for(const s of stars){ ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*.8+s.p)); ctx.fillStyle='#fff'; ctx.fillRect(s.x-px*6,s.y,s.s,s.s); }
+    ctx.globalAlpha=1;
+    // sol
+    const sx=W*.62-sun.r-px*14, sy=HZ*.36-sun.r-py*6;
+    ctx.save(); ctx.shadowColor='rgba(255,62,142,.7)'; ctx.shadowBlur=60; ctx.drawImage(sun.c,sx,sy,sun.r*2,sun.r*2); ctx.restore();
+    // focos
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    [[W*.18,.0],[W*.86,2.1],[W*.5,4.2]].forEach(([bx,ph])=>{
+      const a=-Math.PI/2+Math.sin(t*.35+ph)*.55, len=HZ*1.1, sp=.07;
+      const gr=ctx.createLinearGradient(bx,HZ,bx+Math.cos(a)*len,HZ+Math.sin(a)*len); gr.addColorStop(0,'rgba(180,230,255,.22)'); gr.addColorStop(1,'rgba(180,230,255,0)');
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.moveTo(bx,HZ); ctx.lineTo(bx+Math.cos(a-sp)*len,HZ+Math.sin(a-sp)*len); ctx.lineTo(bx+Math.cos(a+sp)*len,HZ+Math.sin(a+sp)*len); ctx.fill();
+    });
+    ctx.restore();
+    // capas de edificios
+    layers.forEach((L,i)=>{
+      const ox=-L.pad-px*40*L.depth, oy=-py*8*L.depth;
+      ctx.drawImage(L.c,ox,oy,L.c.width/dpr,L.c.height/dpr);
+      for(const tp of L.tops){ if(Math.sin(t*2+tp.p)>.2){ ctx.fillStyle='#ff5468'; ctx.beginPath(); ctx.arc(tp.x+ox,tp.y+oy,i===2?2.2:1.5,0,7); ctx.fill(); } }
+      if(i===1){ // autopista entre capas
+        const yb=HZ-HZ*.06+oy*.5;
+        ctx.fillStyle='#0d0720'; ctx.fillRect(0,yb,W,6); ctx.fillStyle='rgba(255,62,142,.35)'; ctx.fillRect(0,yb,W,1);
+        for(const c of cars){ c.x=((c.x+c.v*(1/60))%(W+60)+W+60)%(W+60); const cy=yb+(c.lane?4.5:1.8);
+          ctx.fillStyle=c.lane?'rgba(255,84,104,.95)':'rgba(255,250,220,.95)'; ctx.fillRect(c.x-30,cy,3,1.6);
+          const tg=ctx.createLinearGradient(c.x-30,0,c.x-30-(c.v>0?-1:1)*-26,0); tg.addColorStop(0,c.lane?'rgba(255,84,104,.5)':'rgba(255,250,220,.4)'); tg.addColorStop(1,'rgba(0,0,0,0)');
+          ctx.fillStyle=tg; ctx.fillRect(c.v>0?c.x-56:c.x-27,cy,26,1.6); }
+      }
+      if(i===2){ // rótulos de neón
+        ctx.save(); ctx.font='700 13px Bungee, Impact, sans-serif'; ctx.textBaseline='middle'; ctx.textAlign='center';
+        for(const s of signs){
+          const on=Math.sin(t*3+s.flick)>-.92||Math.random()>.5;
+          const bx=s.b.x+ox+s.b.w/2, by=s.b.y+oy+s.b.h*s.fy;
+          ctx.shadowColor=s.col; ctx.shadowBlur=on?18:0; ctx.fillStyle=on?s.col:'rgba(120,100,140,.5)'; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=1.5;
+          if(s.vert){ const letters=s.text.replace(/\s/g,'').slice(0,6).split(''); const hh=letters.length*15+8;
+            ctx.strokeRect(bx-11,by-4,22,hh); letters.forEach((ch,k)=>ctx.fillText(ch,bx,by+8+k*15)); }
+          else { const w=ctx.measureText(s.text).width+16; ctx.strokeRect(bx-w/2,by-11,w,22); ctx.fillText(s.text,bx,by+1); }
+        }
+        ctx.restore();
+      }
+    });
+    // suelo: agua con rejilla en perspectiva
+    const fg=ctx.createLinearGradient(0,HZ,0,H); fg.addColorStop(0,'#2a0b3c'); fg.addColorStop(1,'#05030c');
+    ctx.fillStyle=fg; ctx.fillRect(0,HZ,W,H-HZ);
+    ctx.save(); ctx.globalAlpha=.55; ctx.strokeStyle='#ff3e8e'; ctx.lineWidth=1;
+    const vx=W*.62-px*14;
+    for(let k=-24;k<=24;k++){ ctx.beginPath(); ctx.moveTo(vx+k*12,HZ); ctx.lineTo(vx+k*W*.12,H); ctx.stroke(); }
+    const N=14, off=(t*.35)%1;
+    for(let i=0;i<N;i++){ const p=(i+off)/N, y=HZ+(H-HZ)*p*p; ctx.globalAlpha=.15+.5*p; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    ctx.restore();
+    // reflejo del sol
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<9;i++){ const y=HZ+6+i*i*2.2, w=sun.r*(1.5-i*.13)*(1+.06*Math.sin(t*2+i)); ctx.fillStyle=`rgba(255,${120+i*8},90,${.28-i*.025})`; ctx.fillRect(vx-w/2,y,w,2); }
+    ctx.restore();
+    // lluvia
+    ctx.strokeStyle='rgba(190,210,255,.18)'; ctx.lineWidth=1; ctx.beginPath();
+    for(const d of rain){ d.y+=d.v; d.x-=d.v*.25; if(d.y>H){ d.y=-20; d.x=Math.random()*W*1.2; } ctx.moveTo(d.x,d.y); ctx.lineTo(d.x+d.l*.25,d.y-d.l); }
+    ctx.stroke();
+  }
+  function loop(now){ if(!running) return; draw(now); raf=requestAnimationFrame(loop); }
+  let rT=0;
+  window.addEventListener('resize',()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if(running||reduce){ build(); if(W) draw(performance.now()); } },150); });
+  $('#scr-title').addEventListener('pointermove',e=>{ mx=e.clientX/window.innerWidth-.5; my=e.clientY/window.innerHeight-.5; });
+  return {
+    start(){ if(running) return; build(); if(!W) return; if(reduce){ draw(performance.now()); return; } running=true; raf=requestAnimationFrame(loop); },
+    stop(){ running=false; cancelAnimationFrame(raf); }
+  };
+})();
+if(S.name){ $('#agentName').value=S.name; const c=$('#continueMsg'); c.hidden=false; c.textContent=`Partida guardada: ${S.name} · ${Object.keys(S.done).length} misiones · ${money(totalCash())}`; }
+// La portada del alumno tiene siempre dos botones: Registrarse e Iniciar reto.
+// Iniciar reto solo se activa cuando la pantalla del aula ha registrado al alumno.
+// (en la versión de práctica no hay registro: se juega directamente)
+const REG_UI=MODE!=='pantalla'&&MODE!=='practica';
+if(REG_UI){
+  $('#btnRegister').lastChild.textContent='Registrarse';
+  $('#btnStart').hidden=false;
+  $('#regStatus').hidden=false;
+  $('.press').hidden=true;
+}
+let avPending=0;
+function renderAvPick(){
+  const g=$('#avGrid'); if(!g) return; g.innerHTML='';
+  AVATARS.forEach((a,k)=>{
+    const b=h('button',{type:'button',class:'avbtn',role:'radio','aria-checked':String(avPending===k+1),'aria-label':'Avatar '+a.n,onclick:()=>{
+      avPending=k+1; snd('click'); renderAvPick(); $('#avOk').disabled=false; $('#avOk').focus();
+    }},h('img',{src:a.f,alt:'',loading:'lazy'}),h('span',{},a.n));
+    g.append(b);
+  });
+}
+function openAvModal(){
+  avPending=Number(S.avatar)||0; renderAvPick();
+  $('#avSub').innerHTML='Equipo <b>'+esc(S.name||'')+'</b>: tocad un personaje y confirmad.';
+  $('#avOk').disabled=!avPending;
+  $('#avModal').hidden=false; document.body.classList.add('avmodal-open');
+  setTimeout(()=>{ const c=$('#avGrid [aria-checked="true"]')||$('#avGrid .avbtn'); c&&c.focus(); },30);
+}
+function closeAvModal(){ $('#avModal').hidden=true; document.body.classList.remove('avmodal-open'); $('#agentName').focus(); }
+$('#avCancel').addEventListener('click',()=>{ snd('click'); closeAvModal(); });
+$('#avModal').addEventListener('click',e=>{ if(e.target.id==='avModal') closeAvModal(); });
+$('#avModal').addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.stopPropagation(); closeAvModal(); } });
+$('#avOk').addEventListener('click',()=>{
+  if(!avPending) return;
+  S.avatar=avPending; save(); updHud();
+  $('#avModal').hidden=true; document.body.classList.remove('avmodal-open');
+  doRegister();
+});
+$('#startForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const n=$('#agentName').value.trim();
+  if(!n){ $('#agentName').focus(); $('#agentName').placeholder='Escribe el nombre del equipo'; return; }
+  S.name=n.slice(0,20); save(); snd('click');
+  openAvModal();
+});
+function doRegister(){
+  snd('ok');
+  if(REG_UI){
+    NET.wantReg=true;
+    pushNet(NET.created?null:'join');
+    updTitleReg();
+    return;
+  }
+  if(needsRegistration()) showGate(); else openMap();
+  pushNet('join');
+}
+$('#btnStart').addEventListener('click',()=>{ if($('#btnStart').disabled) return; snd('ok'); openMap(); });
+function updTitleReg(){
+  if(!REG_UI) return;
+  const st=!hasClaude()?'noconf':!NET.ready?'conn':!NET.ok?'err':NET.finished?'fin':NET.registered?'ok':(NET.created||NET.creating||NET.wantReg)?'wait':'idle';
+  const alias=esc(S.name||'');
+  const T={
+    noconf:[ico('lock'),'Esta página no está conectada con la pantalla del aula, así que no puedes registrarte ni iniciar el reto. Abre el enlace que te ha dado el profesor.'],
+    conn:['<span class="mini-spin"></span>','Conectando con el aula…'],
+    err:[ico('lock'),'No se puede conectar con el aula. Revisa tu conexión y recarga la página; si sigue igual, avisa al profesor.'],
+    idle:[ico('enter'),'Elegid avatar, escribid el nombre del equipo y pulsad <b>Registrarse</b>. Cuando aparezcáis en la pantalla del aula podréis iniciar el reto.'],
+    wait:['<span class="mini-spin"></span>',`Registro de <b>${alias}</b> enviado. Esperando a que aparezcas en la pantalla del aula…`],
+    ok:[ico('check'),`¡Registrado como <b>${alias}</b>! Ya apareces en la pantalla del aula. Pulsa <b>Iniciar reto</b>.`],
+    fin:[ico('flag'),'El reto ha terminado: ya no se pueden hacer más misiones.']
+  }[st];
+  const el=$('#regStatus'); el.className='regstatus '+st; el.innerHTML=T[0]+'<span>'+T[1]+'</span>';
+  const go=$('#btnStart'); go.disabled=st!=='ok';
+  go.title=st==='ok'?'Empezar el reto':'Disponible cuando la pantalla del aula te registre';
+  $('#btnRegister').lastChild.textContent=NET.created?'Actualizar equipo':'Registrarse';
+}
+$('#hudLogo').addEventListener('click',()=>{ if(!scr.mission.hidden) confirmBox('¿Abandonar la misión? Perderás el progreso de esta misión.','Abandonar',openMap); else openMap(); });
+$('#btnSound').addEventListener('click',()=>{ S.sound=!S.sound; save(); updHud(); snd('click'); });
+
+/* --- mapa --- */
+function openMap(){
+  if(MODE==='pantalla') return;
+  if(needsRegistration()) return showGate();
+  if(MODE==='combined'&&location.hash==='#pantalla') history.replaceState(null,'',location.pathname+location.search);
+  show('map'); renderMap(); updHud();
+  if(NET.current){ NET.current=''; pushNet(null); }
+  setPresence();
+}
+function renderMap(){
+  const box=$('#zones'); box.innerHTML='';
+  let total=0,done=0;
+  ZONES.forEach((z,zi)=>{
+    const n=z.missions.length, dz=z.missions.filter((m,mi)=>S.done[mid(zi,mi)]).length;
+    total+=n; done+=dz;
+    const locked=!unlocked(zi,0);
+    const panel=h('article',{class:'zone'+(locked?' locked':''),style:`--zc:${z.color}`},
+      h('div',{class:'zone-map'},
+        zonePhoto(zi),
+        h('span',{class:'zone-num',html:ico(DIST_ICO[zi])+'Distrito '+(zi+1)}),
+        h('h3',{},z.name),
+        h('p',{class:'zone-contact'},'Contacto: ',h('b',{},z.contact),` · ${dz}/${n} misiones`),
+        h('div',{class:'chips'},z.topics.map(t=>h('span',{class:'chip'},t))),
+        h('div',{class:'zbar'},h('i',{style:`width:${dz/n*100}%`})),
+      ),
+      h('ol',{class:'mlist'},z.missions.map((m,mi)=>{
+        const d=S.done[mid(zi,mi)], ok=unlocked(zi,mi), failed=!d&&S.fails[mid(zi,mi)];
+        const st=d?'done':ok?'avail':'locked';
+        return h('li',{},h('button',{class:`mrow ${st}${m.boss?' boss':''}`,disabled:!ok,onclick:()=>openBrief(zi,mi),'aria-label':`${m.title}${d?', superada':ok?', disponible':', bloqueada'}`},
+          h('span',{class:'blip'},h('span',{html:!ok?ico('lock'):d?ico('check'):m.boss?ico('target'):String(mi+1)})),
+          h('span',{class:'mt'},h('strong',{},m.title,m.boss?h('span',{class:'bosstag'},'Final'):null),
+            h('small',{},h('span',{html:ico('cash')+' '+money(m.reward)}),`${m.steps.length} pruebas`,
+              h('span',{class:'tyicons',html:[...new Set(m.steps.map(s=>s.t))].map(t=>`<span title="${TYPE_LABEL[t]}">${ico(TYPE_ICO[t])}</span>`).join('')}))),
+          d?h('span',{class:'mstate'},'★'.repeat(d.stars)+'☆'.repeat(3-d.stars)):failed?h('span',{class:'mstate fail'},'Reintentar'):h('span',{class:'mstate new'},'Nueva')
+        ));
+      }))
+    );
+    box.append(panel);
+  });
+  $('#progTxt').textContent=`${done}/${total}`;
+  $('#progBar').style.width=(done/total*100)+'%';
+}
+$('#btnReset').addEventListener('click',()=>confirmBox('¿Borrar todo el progreso, el dinero y las estrellas de este navegador?','Borrar progreso',()=>{ S.done={}; S.fails={}; save(); renderMap(); updHud(); }));
+
+function confirmBox(text,okLabel,fn){
+  const ov=$('#ov-confirm'); $('#cText').textContent=text; $('#cYes').textContent=okLabel; ov.hidden=false; $('#cNo').focus();
+  $('#cYes').onclick=()=>{ ov.hidden=true; fn(); };
+  $('#cNo').onclick=()=>{ ov.hidden=true; };
+}
+
+/* --- briefing tipo móvil --- */
+let briefTimer=[];
+function openBrief(zi,mi){
+  if(needsRegistration()) return showGate();
+  if(NET.finished) return showEnd();
+  const z=ZONES[zi], m=z.missions[mi];
+  const ov=$('#ov-brief'); ov.hidden=false; ov.style.setProperty('--zc',z.color);
+  $('#bAvatar').innerHTML=ico(DIST_ICO[zi]);
+  $('#bAvatar').style.background=z.color;
+  $('#bContact').textContent=z.contact;
+  const msgs=$('#bMsgs'); msgs.innerHTML='';
+  const types=[...new Set(m.steps.map(s=>TYPE_LABEL[s.t]))].join(' · ');
+  const d=S.done[mid(zi,mi)];
+  $('#bMeta').innerHTML='';
+  $('#bMeta').append(h('h3',{},m.title),
+    h('p',{},h('span',{html:ico('cash')}),h('span',{class:'rw'},money(m.reward)),' · ',h('span',{html:ico('flag')}),`${m.steps.length} pruebas`),
+    h('p',{html:[...new Set(m.steps.map(s=>s.t))].map(t=>ico(TYPE_ICO[t])+' '+esc(TYPE_LABEL[t])).join(' &nbsp;')}));
+  if(d) $('#bMeta').append(h('p',{},h('span',{html:ico('trophy')}),`Tu récord: ${'★'.repeat(d.stars)}${'☆'.repeat(3-d.stars)} · ${money(d.cash)}`));
+  briefTimer.forEach(clearTimeout); briefTimer=[];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  m.brief.forEach((txt,i)=>{
+    const add=()=>{ msgs.querySelector('.typing')?.remove(); msgs.append(h('div',{class:'msg',html:fmt(txt)})); snd('msg'); if(i<m.brief.length-1) msgs.append(h('div',{class:'typing'},h('i'),h('i'),h('i'))); };
+    if(reduce) add(); else briefTimer.push(setTimeout(add,350+i*900));
+  });
+  if(!reduce) msgs.append(h('div',{class:'typing'},h('i'),h('i'),h('i')));
+  $('#bYes').onclick=()=>{ ov.hidden=true; briefTimer.forEach(clearTimeout); startMission(zi,mi); };
+  $('#bNo').onclick=()=>{ ov.hidden=true; briefTimer.forEach(clearTimeout); };
+  $('#bYes').focus();
+}
+
+/* --- misión --- */
+let run=null;
+function startMission(zi,mi){
+  if(needsRegistration()) return showGate();
+  if(NET.finished) return showEnd();
+  run={z:zi,m:mi,i:0,mist:0}; show('mission'); updHud(); renderStep(); updFails(); snd('ok');
+  NET.current=ZONES[zi].missions[mi].title; pushNet(null); setPresence();
+}
+$('#btnQuit').addEventListener('click',()=>confirmBox('¿Abandonar la misión? Perderás el progreso de esta misión.','Abandonar',openMap));
+
+function renderStep(){
+  const z=ZONES[run.z], M=z.missions[run.m], s=M.steps[run.i];
+  scr.mission.style.setProperty('--zc',z.color);
+  $('#mZone').textContent=`${z.name} · ${z.contact} · Prueba ${run.i+1} de ${M.steps.length}`;
+  $('#mName').textContent=M.title;
+  $('#mDots').innerHTML=''; M.steps.forEach((x,i)=>$('#mDots').append(h('i',{class:i<run.i?'ok':i===run.i?'on':''})));
+  $('#mObj').innerHTML=fmt(s.q);
+  $('#mType').innerHTML=ico(TYPE_ICO[s.t])+esc(TYPE_LABEL[s.t]);
+  const hb=$('#btnHint'), ht=$('#mHintText');
+  ht.hidden=true; hb.hidden=!s.hint;
+  hb.onclick=()=>{ ht.innerHTML='<b>Pista:</b> '+fmt(s.hint); ht.hidden=false; hb.hidden=true; run.mist++; updFails(); checkFail(); snd('click'); };
+  const fb=$('#mFb'); fb.hidden=true; fb.innerHTML='';
+  const st=$('#mStage'); st.innerHTML='';
+  let solved=false;
+  const api={
+    ok(exp){ if(solved) return; solved=true; snd('ok');
+      fb.className='fb good'; fb.innerHTML=''; fb.hidden=false;
+      const last=run.i===M.steps.length-1;
+      const nb=h('button',{class:'btn-primary',onclick:next},last?'Completar misión ▶':'Siguiente ▶');
+      fb.append(h('div',{class:'fbt'},h('strong',{},'¡Correcto!'),exp?h('p',{html:fmt(exp)}):null),nb);
+      $('#mDots').children[run.i].className='ok';
+      setTimeout(()=>nb.focus({preventScroll:true}),50);
+      fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+    },
+    bad(msg){ if(!run||solved||run.failed) return; run.mist++; snd('bad'); updFails();
+      st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+      fb.className='fb badf'; fb.innerHTML=''; fb.hidden=false;
+      const left=MAX_FAILS-run.mist;
+      fb.append(h('div',{class:'fbt'},h('strong',{},'Fallo'),h('p',{html:fmt(msg||'Prueba otra vez.')+(left>0&&left<=2?` <b>Te ${left===1?'queda 1 fallo':'quedan '+left+' fallos'} en esta misión.</b>`:'')})));
+      checkFail();
+    },
+    extra(n){ if(!run) return; run.mist+=n; updFails(); checkFail(); }
+  };
+  R[s.t](s,st,api);
+}
+function updFails(){
+  const el=$('#mFails'); if(!el||!run) return;
+  el.textContent=`Fallos ${Math.min(run.mist,MAX_FAILS)}/${MAX_FAILS}`;
+  el.className='failchip'+(run.mist>=MAX_FAILS-1?' danger':run.mist>=MAX_FAILS-3?' warn':'');
+}
+function checkFail(){ if(run&&!run.failed&&run.mist>=MAX_FAILS){ run.failed=true; setTimeout(failMission,700); } }
+function failMission(){
+  if(!run) return;
+  const zi=run.z, mi=run.m, z=ZONES[zi], M=z.missions[mi], id=mid(zi,mi);
+  S.fails[id]=(S.fails[id]||0)+1; save();
+  const ov=$('#ov-pass'); ov.classList.add('is-fail'); ov.hidden=false; snd('bad');
+  $('#passKicker').textContent=`${z.name} · ${M.title}`;
+  $('#passTitle').textContent='MISIÓN FALLIDA';
+  const pb=$('#passBadge'); pb.innerHTML=ico('target'); pb.style.animation='none'; void pb.offsetWidth; pb.style.animation='';
+  $('#passStars').innerHTML='';
+  $('#passCash').textContent=S.done[id]?`Conservas tu récord: ${money(S.done[id].cash)}`:'+$0';
+  $('#passNote').innerHTML=`Has llegado a ${MAX_FAILS} fallos. Puedes <b>reintentarla</b> cuando quieras o seguir con otras misiones: todas están abiertas.`;
+  NET.current=''; pushNet('fail',M.title); setPresence();
+  const close=()=>{ ov.hidden=true; ov.classList.remove('is-fail'); };
+  const nb=$('#passNext'); nb.hidden=false; nb.textContent='Reintentar misión';
+  nb.onclick=()=>{ close(); startMission(zi,mi); };
+  $('#passMap').onclick=()=>{ close(); openMap(); };
+  run=null;
+  setTimeout(()=>$('#passMap').focus(),100);
+}
+function next(){ run.i++; const M=ZONES[run.z].missions[run.m]; if(run.i>=M.steps.length) finish(); else { renderStep(); window.scrollTo({top:0,behavior:'smooth'}); } }
+
+function finish(){
+  const z=ZONES[run.z], M=z.missions[run.m], id=mid(run.z,run.m);
+  const stars=run.mist===0?3:run.mist<=2?2:1;
+  const cash=Math.round(M.reward*[0,.5,.75,1][stars]/50)*50;
+  const prevRank=rankOf(totalCash()), old=S.done[id];
+  let gained=0;
+  if(!old||cash>old.cash){ gained=cash-(old?old.cash:0); S.done[id]={stars:Math.max(stars,old?old.stars:0),cash}; }
+  else if(stars>old.stars) S.done[id].stars=stars;
+  save();
+  const newRank=rankOf(totalCash());
+  const ov=$('#ov-pass'); ov.classList.remove('is-fail'); ov.hidden=false;
+  $('#passNext').textContent='Siguiente misión ▶';
+  $('#passKicker').textContent=`${z.name} · ${M.title}`;
+  $('#passTitle').textContent=M.boss?'GOLPE COMPLETADO':'MISIÓN SUPERADA';
+  const pb=$('#passBadge'); pb.innerHTML=ico(M.boss?'trophy':'shield'); pb.style.animation='none'; void pb.offsetWidth; pb.style.animation='';
+  const ps=$('#passStars'); ps.innerHTML='';
+  for(let i=0;i<3;i++) ps.append(h('span',{class:i<stars?'on':'',style:`animation-delay:${.55+i*.18}s`},'★'));
+  const cashEl=$('#passCash');
+  const target=gained; let t0=null;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick=ts=>{ if(!t0) t0=ts; const p=Math.min(1,(ts-t0)/900); cashEl.textContent='+'+money(Math.round(target*p)); if(p<1) requestAnimationFrame(tick); };
+  cashEl.textContent='+$0';
+  if(reduce||!target) cashEl.textContent='+'+money(target); else setTimeout(()=>requestAnimationFrame(tick),700);
+  const allDone=ZONES.every((zz,zi)=>zz.missions.every((mm,mi)=>S.done[mid(zi,mi)]));
+  const note=$('#passNote');
+  let msg=run.mist===0?'Sin un solo fallo. Limpio.':`${run.mist} ${run.mist===1?'fallo':'fallos'} (las pistas cuentan como fallo).`;
+  if(old&&!gained) msg+=' No mejoras tu récord, pero la práctica cuenta.';
+  if(newRank!==prevRank) msg+=` Nuevo rango: <b>${esc(newRank)}</b>.`;
+  if(allDone) msg+=' <b>Habéis completado FlexGrid City entera.</b>';
+  note.innerHTML=msg;
+  setTimeout(()=>{ snd('cash'); updHud(true); },700);
+  NET.current='';
+  pushNet(M.boss?'boss':'done',M.title,stars);
+  setPresence();
+  const nxt=nextMission(run.z,run.m);
+  const nb=$('#passNext'); nb.hidden=!nxt;
+  nb.onclick=()=>{ ov.hidden=true; openMap(); openBrief(nxt[0],nxt[1]); };
+  $('#passMap').onclick=()=>{ ov.hidden=true; openMap(); };
+  setTimeout(()=>(nxt?nb:$('#passMap')).focus(),100);
+}
+function nextMission(zi,mi){ if(mi+1<ZONES[zi].missions.length) return [zi,mi+1]; if(zi+1<ZONES.length) return [zi+1,0]; return null; }
+
+/* =====================================================================
+   RENDERIZADORES DE PRUEBAS
+   ===================================================================== */
+const norm=v=>String(v).toLowerCase().replace(/\s+/g,'');
+const normOut=v=>String(v).replace(/[¡¿]/g,'').split(/\r?\n/).map(l=>l.trim().replace(/\s+/g,' ').toLowerCase()).filter(Boolean).join('\n');
+const R={};
+
+R.quiz=(s,box,api)=>{
+  if(s.code) box.append(codeBlock(s.code));
+  const g=h('div',{class:'opts'});
+  s.opts.forEach((o,i)=>{
+    const b=h('button',{class:'opt',onclick:()=>{
+      if(i===s.a){ b.classList.add('right'); g.querySelectorAll('button').forEach(x=>x.disabled=true); api.ok(s.exp); }
+      else { b.classList.add('wrong'); b.disabled=true; api.bad('Esa no es. Descartada: piensa en las que quedan.'); }
+    }},h('span',{class:'key'},'ABCD'[i]),h('span',{html:fmt(o)}));
+    g.append(b);
+  });
+  box.append(g);
+};
+
+R.fill=(s,box,api)=>{
+  const parts=s.code.split(/\{\{(\d+)\}\}/), pre=h('pre',{class:'code'}), inputs=[];
+  parts.forEach((p,i)=>{
+    if(i%2===0) pre.insertAdjacentHTML('beforeend',hl(p));
+    else { const k=+p; const w=Math.max(...s.ans[k].map(a=>a.length));
+      const inp=h('input',{class:'blank',id:`blank-${run.z}-${run.m}-${run.i}-${k}`,size:Math.max(3,w+1),spellcheck:'false',autocomplete:'off',autocapitalize:'off','aria-label':'Hueco '+(k+1)});
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); check(); } });
+      inputs[k]=inp; pre.append(inp); }
+  });
+  const btn=h('button',{class:'btn-primary',onclick:()=>check()},'Comprobar');
+  function check(){
+    let all=true;
+    inputs.forEach((inp,k)=>{ const good=s.ans[k].some(a=>norm(a)===norm(inp.value)); inp.classList.toggle('good',good); inp.classList.toggle('badin',!good); all=all&&good; });
+    if(all){ inputs.forEach(i=>i.readOnly=true); btn.disabled=true; api.ok(s.exp); }
+    else api.bad('Los huecos en rojo no son correctos. Revísalos.');
+  }
+  box.append(pre,h('div',{class:'actions'},btn));
+  setTimeout(()=>inputs[0]&&inputs[0].focus({preventScroll:true}),60);
+};
+
+R.order=(s,box,api)=>{
+  let pool=s.lines.map((t,i)=>({t,i}));
+  do{ pool=shuffle(pool); }while(pool.every((x,k)=>x.t.trim()===s.lines[k].trim()));
+  let pick=[], locked=false;
+  const poolEl=h('div',{class:'ordlist'}), pickEl=h('div',{class:'ordlist mine'});
+  const draw=()=>{
+    poolEl.innerHTML=''; pickEl.innerHTML='';
+    if(!pool.length) poolEl.append(h('p',{class:'empty'},'No quedan bloques.'));
+    if(!pick.length) pickEl.append(h('p',{class:'empty'},'Toca los bloques de la izquierda en el orden correcto.'));
+    pool.forEach(x=>poolEl.append(h('button',{class:'oline',disabled:locked,onclick:()=>{ pool=pool.filter(y=>y!==x); pick.push(x); snd('key'); draw(); },html:hl(x.t)})));
+    pick.forEach((x,k)=>{ const b=h('button',{class:'oline',disabled:locked,title:'Devolver',onclick:()=>{ pick=pick.filter(y=>y!==x); pool.push(x); snd('key'); draw(); }}); b.innerHTML=`<span class="n">${k+1}</span><span>${hl(x.t)}</span>`; pickEl.append(b); });
+  };
+  const btn=h('button',{class:'btn-primary',onclick:()=>{
+    if(pick.length<s.lines.length) return api.bad('Todavía quedan bloques por colocar.');
+    const seq=pick.map(x=>x.t.trim());
+    const ok=[s.lines.map((x,i)=>i),...(s.alts||[])].some(ord=>ord.every((li,k)=>s.lines[li].trim()===seq[k]));
+    if(ok){ locked=true; draw(); btn.disabled=true; api.ok(s.exp); }
+    else api.bad('El orden no es correcto. Toca un bloque de tu script para devolverlo.');
+  }},'Comprobar');
+  const reset=h('button',{class:'btn-ghost',onclick:()=>{ if(locked) return; pool=shuffle(pool.concat(pick)); pick=[]; draw(); }},'Empezar de nuevo');
+  box.append(h('div',{class:'ordgrid'},h('div',{class:'ordcol'},h('h4',{},'Bloques disponibles'),poolEl),h('div',{class:'ordcol'},h('h4',{},'Tu script'),pickEl)),h('div',{class:'actions'},btn,reset));
+  draw();
+};
+
+R.match=(s,box,api)=>{
+  const L=s.pairs.map((p,i)=>({t:p[0],i})), Rr=shuffle(s.pairs.map((p,i)=>({t:p[1],i})));
+  const colors=['var(--pink)','var(--cyan)','var(--sun)','var(--lime)','var(--violet)','#ff9f7a','#7ab8ff'];
+  let sel={L:null,R:null}, done=0;
+  const mk=(item,side)=>{ const b=h('button',{class:'mitem'+((side==='L'?s.codeL:s.codeR)?' code-i':'')},item.t); b.onclick=()=>{
+    if(b.disabled) return;
+    const other=side==='L'?'R':'L';
+    if(sel[side]) sel[side].el.classList.remove('sel');
+    sel[side]={item,el:b}; b.classList.add('sel'); snd('key');
+    if(sel[other]){
+      const a=sel.L,c=sel.R;
+      if(a.item.i===c.item.i){
+        const col=colors[done%colors.length];
+        [a.el,c.el].forEach(e=>{ e.classList.remove('sel'); e.classList.add('paired'); e.style.setProperty('--pc',col); e.disabled=true; });
+        done++; sel={L:null,R:null};
+        if(done===s.pairs.length) api.ok(s.exp); else snd('click');
+      } else {
+        [a.el,c.el].forEach(e=>{ e.classList.remove('sel'); e.classList.remove('nope'); void e.offsetWidth; e.classList.add('nope'); });
+        sel={L:null,R:null}; api.bad('Esa pareja no casa. Sigue probando.');
+      }
+    }
+  }; return b; };
+  box.append(h('p',{class:'termtips',style:'margin:0 0 10px'},'Toca un elemento de cada columna para unirlos.'),
+    h('div',{class:'mgrid'},h('div',{class:'mcol'},L.map(x=>mk(x,'L'))),h('div',{class:'mcol'},Rr.map(x=>mk(x,'R')))));
+};
+
+R.bug=(s,box,api)=>{
+  const wrap=h('div',{class:'bugcode'});
+  s.lines.forEach((ln,i)=>{
+    const b=h('button',{class:'bline',html:`<span class="n">${i+1}</span><span>${hl(ln)}</span>`,onclick:()=>{
+      if(i===s.bug){ b.classList.add('hit'); wrap.querySelectorAll('button').forEach(x=>x.disabled=true); api.ok(s.exp); }
+      else { b.classList.add('miss'); b.disabled=true; api.bad('Esa línea está bien. El error está en otra.'); }
+    }});
+    wrap.append(b);
+  });
+  box.append(wrap);
+};
+
+/* --- maquetas en vivo (Shadow DOM: el CSS del alumno no sale de la caja) --- */
+const ITEM_COL=['#ff3e8e','#33e1ea','#ffb12b','#a4f55a','#b48cff','#ff8a5c','#5cc8ff','#ffd23f','#ff6ad5','#4cf08f'];
+const LAY_BASE=`:host{display:block}
+*{box-sizing:border-box}
+.zona{width:100%;height:220px;border:2px solid rgba(180,140,255,.4);border-radius:10px;overflow:hidden;
+  background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/20px 20px,#120c24;
+  font:700 15px/1.1 'Chakra Petch','Segoe UI',system-ui,sans-serif;color:#140a22}
+.i{width:64px;height:52px;border-radius:8px;display:grid;place-items:center;text-align:center;background:var(--c);
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.35);overflow:hidden;word-break:break-word}`;
+const LAY_GHOST=`.zona{background:none!important;border-color:transparent!important}
+.i{background:transparent!important;box-shadow:0 0 10px color-mix(in srgb,var(--c) 45%,transparent)!important;outline:3px dashed var(--c)!important;outline-offset:-3px;color:transparent!important}`;
+const PICK_BASE=`.zona{height:120px}.i{width:34px;height:30px;font-size:12px;border-radius:5px}`;
+function layoutHTML(spec){
+  const items=spec.items||Array.from({length:spec.n||3},(_,k)=>String(k+1));
+  return `<div class="zona">${items.map((it,k)=>{ const o=typeof it==='string'?{t:it}:it;
+    return `<div class="i i${k+1}${o.c?' '+o.c:''}" data-k="${k}" style="--c:${ITEM_COL[k%ITEM_COL.length]}">${esc(o.t)}</div>`; }).join('')}</div>`;
+}
+function mountLayout(host,spec,css,opt={}){
+  const root=host.shadowRoot||host.attachShadow({mode:'open'});
+  root.innerHTML=layoutHTML(spec);
+  const add=t=>{ const st=document.createElement('style'); st.textContent=t; root.prepend(st); };
+  // el orden importa: base < extra del paso < CSS del alumno < fantasma
+  if(opt.ghost){ const g=document.createElement('style'); g.textContent=LAY_GHOST; root.append(g); }
+  add(String(css||'').replace(/<\/?style/gi,'').replace(/@import[^;]*;?/gi,''));
+  if(opt.pick) add(PICK_BASE+(spec.pickBase||''));
+  add(LAY_BASE+(spec.base||''));
+  return root;
+}
+function layoutRects(root){
+  const z=root.querySelector('.zona'); if(!z) return [];
+  const zr=z.getBoundingClientRect();
+  return [...root.querySelectorAll('[data-k]')].map(el=>{ const r=el.getBoundingClientRect(); return {x:r.left-zr.left,y:r.top-zr.top,w:r.width,h:r.height}; });
+}
+const sameRect=(a,b,t=3)=>a&&b&&Math.abs(a.x-b.x)<=t&&Math.abs(a.y-b.y)<=t&&Math.abs(a.w-b.w)<=t&&Math.abs(a.h-b.h)<=t;
+// sin trucos de posición: el ejercicio se resuelve con Flex/Grid
+const stripCss=s=>String(s).replace(/\/\*[\s\S]*?\*\//g,'');
+function cssBanned(src){ const s=stripCss(src).replace(/display\s*:\s*(flex|grid|inline-flex|inline-grid)/gi,''); const m=/(^|[;{\s])(position|float|margin(?:-[a-z]+)?|transform|translate|rotate|scale|left|top|right|bottom|inset|width|height|min-width|min-height|max-width|max-height|padding(?:-[a-z]+)?|zoom|border(?:-[a-z]+)?|display)\s*:/i.exec(s); return m?m[2]:null; }
+
+R.css=(s,box,api)=>{
+  const id=`css-${run.z}-${run.m}-${run.i}`;
+  const ta=h('textarea',{class:'editor css-ed',id,spellcheck:'false',autocapitalize:'off',autocomplete:'off','aria-label':'Editor CSS'});
+  ta.value=s.starter||'.zona {\n  \n}\n';
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Tab'&&!e.shiftKey){ e.preventDefault(); const p=ta.selectionStart; ta.setRangeText('  ',p,ta.selectionEnd,'end'); upd(); }
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); check(); }
+  });
+  const me=h('div',{class:'pv-me'}), gh=h('div',{class:'pv-ghost','aria-hidden':'true'});
+  const pv=h('div',{class:'pv'},me,gh);
+  const meter=h('p',{class:'pv-meter'});
+  const html=h('details',{class:'pv-html'},h('summary',{},'Ver el HTML'),codeBlock(layoutHTML(s).replace(/ style="[^"]*"/g,'').replace(/ data-k="\d+"/g,'').replace(/(<div class="i)/g,'\n  $1').replace(/<\/div><\/div>$/,'</div>\n</div>')));
+  const list=h('ul',{class:'checks'});
+  const reqs=[['Cada ítem encaja en su silueta discontinua',null],...(s.need||[]).map(([t,l])=>[l,t]),['Sin trucos: nada de `position`, `margin`, `width`, `padding`…',null]];
+  const drawReqs=st=>{ list.innerHTML=''; reqs.forEach(([l],i)=>list.append(h('li',{class:st?st[i]?'y':'n':'',html:fmt(l)}))); };
+  drawReqs(null);
+  mountLayout(gh,s,s.sol,{ghost:true});
+  let state=null, done=false, t=0;
+  function evaluate(){
+    const src=ta.value;
+    let root; try{ root=mountLayout(me,s,src); }catch(e){ return null; }
+    const a=layoutRects(root), b=layoutRects(gh.shadowRoot);
+    const okItems=a.filter((r,k)=>sameRect(r,b[k])).length;
+    const fit=okItems===b.length&&b.length>0;
+    const clean=stripCss(src);
+    const needs=(s.need||[]).map(([test])=>typeof test==='function'?!!test(clean):test.test(clean));
+    const ban=cssBanned(src);
+    return {okItems,total:b.length,st:[fit,...needs,!ban],ban};
+  }
+  function upd(){ state=evaluate(); if(!state) return;
+    meter.innerHTML=`<b>${state.okItems}/${state.total}</b> ítems en su sitio`;
+    meter.classList.toggle('full',state.okItems===state.total);
+    pv.classList.toggle('match',state.okItems===state.total);
+  }
+  ta.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(upd,120); });
+  function check(){
+    if(done) return; upd(); if(!state) return;
+    drawReqs(state.st);
+    if(state.st.every(Boolean)){ done=true; btn.disabled=true; ta.readOnly=true; api.ok(s.exp); }
+    else if(state.ban) api.bad(`Aquí no vale \`${state.ban}\`: resuélvelo solo con las propiedades de Flex y Grid.`);
+    else if(!state.st[0]) api.bad(`Todavía hay ${state.total-state.okItems} ${state.total-state.okItems===1?'ítem que no encaja':'ítems que no encajan'} con su silueta.`);
+    else api.bad('Las cajas encajan, pero no cumples todos los requisitos de la lista.');
+  }
+  const btn=h('button',{class:'btn-primary',onclick:check},'Comprobar CSS');
+  box.append(h('div',{class:'cssgrid'},
+    h('div',{class:'cssed'},html,ta,h('div',{class:'actions'},btn,h('span',{class:'termtips'},'Ctrl + Enter para comprobar · Tab inserta espacios'))),
+    h('div',{class:'csspv'},h('div',{class:'pv-head'},h('span',{},'Vista previa'),meter),pv,h('p',{class:'termtips'},'Las siluetas discontinuas marcan dónde debe acabar cada ítem.'))),
+    h('p',{class:'eyebrow',style:'margin-top:16px;color:var(--mute)'},'Requisitos'),list);
+  requestAnimationFrame(upd);
+  setTimeout(()=>{ ta.focus({preventScroll:true}); const p=ta.value.search(/\{\s*\n\s*\n/); if(p>=0){ const q=ta.value.indexOf('\n',ta.value.indexOf('{',p))+3; ta.setSelectionRange(q,q); } },80);
+};
+
+R.pick=(s,box,api)=>{
+  if(s.code) box.append(codeBlock(s.code));
+  const g=h('div',{class:'opts picks'});
+  const order=shuffle(s.opts.map((css,i)=>i));
+  order.forEach((i,pos)=>{
+    const host=h('div',{class:'pick-pv'});
+    const b=h('button',{class:'opt pick','aria-label':'Opción '+'ABCD'[pos],onclick:()=>{
+      if(i===s.a){ b.classList.add('right'); g.querySelectorAll('button').forEach(x=>x.disabled=true); api.ok(s.exp); }
+      else { b.classList.add('wrong'); b.disabled=true; api.bad('Ese no es el resultado. Fíjate en cada propiedad.'); }
+    }},h('span',{class:'key'},'ABCD'[pos]),host);
+    g.append(b);
+    mountLayout(host,s,s.opts[i],{pick:true});
+  });
+  box.append(g);
+};
+
+/* =====================================================================
+   CONEXIÓN CON EL AULA (alumno)
+   players/<id>  -> ficha de cada alumno (alias, progreso, ayuda, últimos movimientos)
+   live/state    -> aviso del profesor
+   room "react"  -> reacciones efímeras hacia la pantalla
+   ===================================================================== */
+const NET={db:null,user:null,room:null,uid:null,ok:false,tried:false,ready:false,queue:Promise.resolve(),log:[],help:false,current:'',lastAnn:0,lastReact:0,
+  created:false,creating:false,registered:false,finished:false,round:0};
+const hasClaude=()=>!!(window.claude&&typeof window.claude.use==='function');
+// En el reto (página del alumno) hay que estar registrado en la pantalla del aula antes de jugar
+const needsRegistration=()=>REG_UI&&!isScreen()&&!(NET.ok&&NET.registered);
+
+async function initNet(){
+  if(!hasClaude()||MODE==='pantalla'||MODE==='practica'){ NET.ready=true; updWait(); return; }
+  try{
+    const [db,user,room]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('room')]);
+    NET.db=db; NET.user=user; NET.room=room; NET.tried=true;
+    if(user) NET.uid=await user.id();
+    if(db) await subscribeLive();
+    if(db&&NET.uid){
+      try{
+        const snap=await db.doc('players/'+NET.uid).get();
+        if(snap.exists){
+          const d=snap.data()||{};
+          NET.created=true; NET.registered=d.registered===true;
+          if((Number(d.round)||0)===NET.round) mergeRemote(d);
+        }
+        NET.ok=true;
+        watchSelf();
+      }catch(e){ NET.ok=false; }
+    }
+  }catch(e){}
+  NET.ready=true;
+  updNet(); updWait();
+  if(NET.ok&&S.name){
+    // en el reto la ficha solo se crea al pulsar «Registrarse»
+    if(!NET.created){ if(!REG_UI||NET.wantReg) pushNet('join'); }
+    else if(!scr.map.hidden) pushNet(null);
+  }
+  updTitleReg();
+  setPresence();
+}
+// Escucha la propia ficha: así el alumno se entera de que la pantalla lo ha registrado
+function watchSelf(){
+  let recreateT=0;
+  NET.db.doc('players/'+NET.uid).onSnapshot(s=>{
+    const d=s.exists?s.data():null;
+    NET.created=!!d;
+    const was=NET.registered;
+    NET.registered=!!d&&d.registered===true;
+    if(!d&&REG_UI) NET.wantReg=false;  // reto nuevo: el alumno tiene que volver a pulsar «Registrarse»
+    if(!d&&!REG_UI&&S.name&&NET.ok&&!NET.finished&&!NET.creating){
+      clearTimeout(recreateT);
+      recreateT=setTimeout(()=>{ if(!NET.created&&!NET.creating) pushNet('join'); },1500);
+    }
+    updTitleReg();
+    if(NET.registered!==was){
+      updWait();
+      if(NET.registered&&(!scr.wait.hidden||!scr.title.hidden)) snd('cash');
+      if(!NET.registered&&needsRegistration()&&(!scr.map.hidden||!scr.mission.hidden)) showGate();
+    }
+  },()=>{});
+}
+function showGate(){ if(REG_UI){ show('title'); updTitleReg(); return; } show('wait'); updWait(); }
+function updWait(){
+  updTitleReg();
+  if(!scr.wait||scr.wait.hidden) return;
+  let st=!NET.ready?'conn':!NET.ok?'err':NET.finished?'fin':NET.registered?'ok':'wait';
+  const T={
+    conn:['live','Conectando con el aula…','Un momento: estamos enlazando tu partida con la pantalla del profesor.'],
+    err:['lock','No se puede conectar con el aula','Comprueba tu conexión a internet y vuelve a intentarlo. Si sigue sin funcionar, avisa al profesor.'],
+    wait:['live','Esperando a la pantalla del aula','Vuestro equipo se ha enviado. En cuanto aparezca en la pantalla del profesor quedaréis registrados y podréis empezar.'],
+    ok:['check','¡Registrado!','Ya apareces en la pantalla del aula. Todas las misiones están abiertas: elige por cuál empezar.'],
+    fin:['flag','El reto ha terminado','El profesor ya ha cerrado el reto, así que no se pueden hacer más misiones.']
+  }[st];
+  $('#waitCard').className='wait-card '+st;
+  $('#waitIcon').innerHTML=ico(T[0]);
+  $('#waitTitle').textContent=T[1];
+  $('#waitText').textContent=T[2];
+  $('#waitAlias').textContent=S.name||'';
+  $('#waitAlias').hidden=!S.name;
+  setAvEl($('#waitAv'),S.avatar);
+  $('#waitSpin').hidden=!(st==='conn'||st==='wait');
+  $('#waitGo').hidden=st!=='ok';
+  $('#waitRetry').hidden=st!=='err';
+}
+$('#waitGo').addEventListener('click',()=>{ snd('ok'); openMap(); });
+$('#waitRetry').addEventListener('click',()=>location.reload());
+$('#waitChange').addEventListener('click',()=>{ show('title'); setTimeout(()=>$('#agentName').select(),50); });
+function showEnd(){
+  if(MODE==='pantalla') return;
+  $('#ov-brief').hidden=true; $('#ov-pass').hidden=true; $('#ov-confirm').hidden=true;
+  run=null;
+  $('#endGrade').textContent=fmtGrade(gradeOf(totalCash()));
+  setAvEl($('#endAv'),S.avatar);
+  const n=Object.keys(S.done).length;
+  $('#endStats').textContent=`${n} de ${ZONES.reduce((a,z)=>a+z.missions.length,0)} misiones · ${totalStars()} estrellas · ${money(totalCash())}`;
+  $('#ov-end').hidden=false;
+  if(!scr.mission.hidden){ show('map'); renderMap(); }
+}
+$('#endMap').addEventListener('click',()=>{ $('#ov-end').hidden=true; if(needsRegistration()) showGate(); else { show('map'); renderMap(); updHud(); } });
+function mergeRemote(d){
+  if(!d||typeof d!=='object') return;
+  if(d.done&&typeof d.done==='object'){
+    for(const k in d.done){
+      const r=d.done[k]; if(!/^z\dm\d$/.test(k)||!r) continue;
+      const l=S.done[k];
+      if(!l||Number(r.cash)>l.cash) S.done[k]={stars:Math.min(3,Math.max(1,Number(r.stars)||1)),cash:Math.max(0,Number(r.cash)||0)};
+    }
+  }
+  if(!S.name&&typeof d.alias==='string') S.name=d.alias.slice(0,20);
+  if(!S.avatar&&Number(d.avatar)>=1&&Number(d.avatar)<=AVATARS.length){ S.avatar=Number(d.avatar); renderAvPick(); }
+  if(Array.isArray(d.log)) NET.log=d.log.filter(e=>e&&typeof e.t==='number').slice(-12);
+  NET.help=d.help===true;
+  save(); updHud();
+  if(!scr.map.hidden) renderMap();
+  if(!scr.title.hidden&&S.name){ $('#agentName').value=S.name; const c=$('#continueMsg'); c.hidden=false; c.textContent=`Partida guardada: ${S.name} · ${Object.keys(S.done).length} misiones · ${money(totalCash())}`; }
+}
+function pushNet(kind,x,stars){
+  if(!NET.ok||!S.name||MODE==='pantalla'||NET.finished) return;
+  if(kind){ const e={t:Date.now(),k:kind}; if(x) e.x=String(x).slice(0,80); if(stars) e.s=stars; NET.log=[...NET.log,e].slice(-12); }
+  const body={alias:S.name,avatar:Number(S.avatar)||0,done:S.done,cash:totalCash(),stars:totalStars(),count:Object.keys(S.done).length,current:NET.current,help:NET.help,log:NET.log,round:NET.round,updatedAt:Date.now()};
+  const ref=NET.db.doc('players/'+NET.uid);
+  const create=()=>{ NET.creating=true; return ref.set({...body,registered:false}).then(()=>{ NET.created=true; NET.creating=false; },e=>{ NET.creating=false; throw e; }); };
+  NET.queue=NET.queue.then(()=>NET.created?ref.update(body).catch(e=>{
+      // la ficha ya no existe (por ejemplo, el profesor empezó un reto nuevo): se crea otra vez
+      if(e&&e.code==='invalid_argument'&&!NET.finished){ NET.created=false; return create(); }
+      throw e;
+    }):create())
+    .catch(e=>{
+      if(e&&e.code==='unavailable') return;
+      if(NET.finished) return;
+      NET.ok=false; updNet(); updWait();
+    });
+}
+function setPresence(){
+  if(!NET.room||isScreen()||MODE==='pantalla') return;
+  NET.room.presence({alias:S.name||'',at:NET.current||(scr.map.hidden?'':'Mapa')}).catch(()=>{});
+}
+function updNet(){
+  const box=$('#hudNet');
+  if(!NET.tried){ box.hidden=true; return; }
+  box.hidden=false;
+  const chip=$('#netChip');
+  chip.className='netchip'+(NET.ok?' on':'');
+  chip.innerHTML=NET.ok?ico('live')+' Conectado al aula':'Solo en este navegador';
+  chip.title=NET.ok?'Tu progreso aparece en la pantalla del aula':'Tu progreso no está llegando a la pantalla del aula. Avisa al profesor.';
+  const hb=$('#btnHelp'); hb.hidden=!NET.ok;
+  hb.setAttribute('aria-pressed',String(NET.help));
+  hb.textContent=NET.help?'✋ Ayuda pedida (pulsa para bajar la mano)':'🙋 Pedir ayuda';
+  $('#reacts').hidden=!NET.room;
+}
+$('#btnHelp').addEventListener('click',()=>{
+  NET.help=!NET.help; updNet(); snd('click');
+  pushNet(NET.help?'help':null, NET.help?(NET.current||'el mapa'):null);
+});
+$('#reacts').addEventListener('click',e=>{
+  const b=e.target.closest('.react'); if(!b||!NET.room) return;
+  const now=Date.now(); if(now-NET.lastReact<1500) return; NET.lastReact=now;
+  NET.room.emit('react',{e:b.dataset.e,alias:S.name||''}).catch(()=>{});
+  snd('key');
+  const all=$('#reacts').querySelectorAll('.react'); all.forEach(x=>x.disabled=true); setTimeout(()=>all.forEach(x=>x.disabled=false),1500);
+});
+// live/state: aviso del profesor, ronda del reto (round) y si el reto está finalizado (finished)
+function subscribeLive(){
+  return new Promise(res=>{
+    let first=true;
+    const t=setTimeout(()=>{ if(first){ first=false; res(); } },5000);
+    NET.db.doc('live/state').onSnapshot(s=>{
+      onLive(s.exists?s.data():null);
+      if(first){ first=false; clearTimeout(t); res(); }
+    },()=>{ if(first){ first=false; clearTimeout(t); res(); } });
+  });
+}
+function onLive(d){
+  const round=Number(d&&d.round)||0;
+  if(S.round===undefined){ S.round=round; save(); }
+  else if(S.round!==round){
+    // el profesor ha empezado un reto nuevo: se empieza de cero
+    S.round=round; S.done={}; S.fails={}; NET.log=[]; NET.help=false; save();
+    updHud(); updNet(); if(!scr.map.hidden) renderMap();
+  }
+  NET.round=round;
+  const fin=!!(d&&d.finished===true);
+  if(fin!==NET.finished){
+    NET.finished=fin;
+    if(fin) showEnd(); else $('#ov-end').hidden=true;
+    updWait();
+  }
+  const a=d&&d.announce;
+  if(a&&typeof a.text==='string'&&typeof a.at==='number'&&a.at>NET.lastAnn){
+    const first=NET.lastAnn===0; NET.lastAnn=a.at;
+    if(!(first&&Date.now()-a.at>15*60e3)&&!isScreen()){ $('#annText').textContent=a.text; $('#announce').hidden=false; snd('msg'); }
+  }
+}
+$('#annClose').addEventListener('click',()=>{ $('#announce').hidden=true; });
+
+/* =====================================================================
+   PANTALLA DEL AULA (proyector)
+   ===================================================================== */
+const isScreen=()=>MODE==='pantalla'||(MODE==='combined'&&location.hash==='#pantalla');
+const SC={started:false,players:[],seen:{},first:true,peers:[],canEdit:false,owner:false,sound:false,ann:null,live:{},liveLoaded:false,finished:false,round:0,regBusy:new Set(),db:null};
+const DIST_COL=['var(--pink)','var(--cyan)','var(--sun)','var(--lime)','var(--violet)'];
+const FEED_IC={join:'enter',done:'check',boss:'trophy',help:'hand',fail:'target'};
+const ago=t=>{ const s=Math.max(0,Math.round((Date.now()-t)/1000)); if(s<60) return 'ahora mismo'; const m=Math.round(s/60); if(m<60) return `hace ${m} min`; return `hace ${Math.round(m/60)} h`; };
+const missionTitle=k=>{ const m=/^z(\d)m(\d)$/.exec(k); return m&&ZONES[m[1]]&&ZONES[m[1]].missions[m[2]]?ZONES[m[1]].missions[m[2]]:null; };
+const TOTAL_M=ZONES.reduce((a,z)=>a+z.missions.length,0);
+
+async function openScreen(){
+  show('screen');
+  if(SC.started){ renderScreen(); return; }
+  SC.started=true;
+  const status=$('#scStatus');
+  if(!hasClaude()){ status.textContent='La pantalla del aula necesita conexión: úsala desde la versión publicada en claude.ai o desde la de GitHub Pages con Firebase configurado.'; return; }
+  status.textContent='Conectando con el aula…';
+  const [db,user,room]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('room')]);
+  if(!db){ status.textContent='No se puede leer la clasificación desde esta vista. Abre la página con tu cuenta de claude.ai.'; return; }
+  if(user){ SC.canEdit=await user.canEdit(); SC.owner=await user.isOwner(); }
+  SC.db=db;
+  $('#teacher').hidden=!SC.canEdit;
+  $('#scReset').hidden=!SC.owner;
+  $('#scLoginNote').hidden=SC.canEdit||MODE!=='pantalla';
+  const timer=setTimeout(()=>{ status.textContent='Los datos del aula aún no llegan. Puede que la conexión vaya lenta.'; },10000);
+  db.collection('players').onSnapshot(snap=>{
+    clearTimeout(timer); status.textContent='';
+    const fresh=[], list=[];
+    snap.docs.forEach(doc=>{
+      const d=doc.data()||{};
+      const p={id:doc.id,alias:typeof d.alias==='string'&&d.alias.trim()?d.alias.slice(0,20):'Equipo',cash:Number(d.cash)||0,stars:Number(d.stars)||0,count:Number(d.count)||0,done:d.done&&typeof d.done==='object'?d.done:{},help:d.help===true,current:typeof d.current==='string'?d.current.slice(0,60):'',log:Array.isArray(d.log)?d.log.filter(e=>e&&typeof e.t==='number'&&typeof e.k==='string'):[],
+        registered:d.registered===true,round:Number(d.round)||0,avatar:Math.max(0,Math.min(AVATARS.length,Math.round(Number(d.avatar)||0)))};
+      const prev=SC.seen[p.id]||0;
+      const newest=p.log.reduce((a,e)=>Math.max(a,e.t),0);
+      if(!SC.first){ const nw=p.log.filter(e=>e.t>prev); nw.forEach(e=>fresh.push({p,e})); if(nw.length) p._flash=true; }
+      SC.seen[p.id]=Math.max(prev,newest);
+      list.push(p);
+    });
+    SC.players=list;
+    SC.first=false;
+    autoRegister();
+    renderScreen();
+    fresh.filter(f=>f.p.round===SC.round).sort((a,b)=>a.e.t-b.e.t).forEach(f=>celebrate(f.p,f.e));
+  },e=>{ clearTimeout(timer); status.textContent='Se ha perdido la conexión con la clasificación. Recarga la página.'; });
+  db.doc('live/state').onSnapshot(s=>{
+    const d=(s.exists&&s.data())||{};
+    SC.live=JSON.parse(JSON.stringify(d)); SC.liveLoaded=true;
+    const a=d.announce;
+    SC.ann=a&&typeof a.text==='string'?a:null;
+    $('#scAnn').hidden=!SC.ann; if(SC.ann) $('#scAnnText').textContent=SC.ann.text;
+    SC.finished=d.finished===true; SC.round=Number(d.round)||0;
+    updTeacher(); autoRegister(); renderScreen();
+  },()=>{});
+  if(room){
+    room.onPeers(ch=>{ SC.peers=ch.peers; renderScreen(); },()=>{});
+    room.on('react',msg=>{ const e=msg.data&&typeof msg.data.e==='string'?msg.data.e:''; if(!['🔥','💪','😱','🎉','🤯'].includes(e)) return; const pl=SC.players.find(p=>p.id===msg.by); floatReaction(e,pl?pl.alias:(msg.data&&typeof msg.data.alias==='string'?msg.data.alias.slice(0,20):'')); },()=>{});
+  }
+  setInterval(()=>{ if(!scr.screen.hidden) renderFeed(); },20000);
+  $('#annForm').addEventListener('submit',async e=>{
+    e.preventDefault(); const t=$('#annInput').value.trim(); if(!t) return;
+    try{ await liveSet({announce:{text:t.slice(0,140),at:Date.now()}}); $('#annInput').value=''; }
+    catch(err){ status.textContent='No se ha podido enviar el aviso.'; }
+  });
+  $('#annClear').addEventListener('click',()=>{ liveSet({announce:null}).catch(()=>{ status.textContent='No se ha podido quitar el aviso.'; }); });
+  $('#scFinish').addEventListener('click',()=>confirmBox('¿Finalizar el reto? Los alumnos no podrán hacer más misiones y en esta pantalla aparecerá la nota de 0 a 10 de cada uno.','Finalizar reto',()=>{
+    liveSet({finished:true,finishedAt:Date.now()}).catch(()=>{ status.textContent='No se ha podido finalizar el reto. ¿Has entrado como profesor?'; });
+  }));
+  $('#scReopen').addEventListener('click',()=>confirmBox('¿Reabrir el reto? Los alumnos podrán seguir haciendo misiones.','Reabrir',()=>{
+    liveSet({finished:false}).catch(()=>{ status.textContent='No se ha podido reabrir el reto.'; });
+  }));
+  $('#scCopy').addEventListener('click',async()=>{
+    const txt=gradesTable('\t');
+    try{ await navigator.clipboard.writeText(txt); status.textContent='Notas copiadas: pégalas en una hoja de cálculo.'; }
+    catch(e){ status.textContent='No se han podido copiar automáticamente. Usa «Descargar notas (CSV)».'; }
+  });
+  $('#scCsv').addEventListener('click',async()=>{
+    const text='﻿'+gradesTable(';'), filename=`notas_flexgridcity_${new Date().toISOString().slice(0,10)}.csv`;
+    // En claude.ai la descarga pasa por el permiso de descargas; en GitHub Pages, enlace normal
+    const dl=hasClaude()?await claude.use('downloads'):null;
+    if(dl){ try{ await dl.save({filename,data:text}); }catch(e){ if(e&&e.code!=='declined') status.textContent='No se ha podido descargar. Usa «Copiar notas».'; } return; }
+    const blob=new Blob([text],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename;
+    document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  });
+  $('#scReset').addEventListener('click',()=>confirmBox(`¿Empezar un reto nuevo? Se borra el marcador (${SC.players.length} equipos) y el progreso de todos los alumnos vuelve a cero. Tendrán que registrarse otra vez. No se puede deshacer.`,'Empezar reto nuevo',async()=>{
+    try{ await liveSet({round:Date.now(),finished:false,announce:null}); }catch(e){ status.textContent='No se ha podido empezar el reto nuevo.'; return; }
+    for(const p of SC.players){ try{ await db.doc('players/'+p.id).delete(); }catch(e){} }
+    SC.seen={};
+  }));
+  SC.helpDone=async id=>{ try{ await db.doc('players/'+id).update({help:false}); }catch(e){ status.textContent='Solo el dueño de la página puede bajar manos.'; } };
+}
+// Guarda en live/state conservando lo que ya hubiera (aviso, ronda, finalizado)
+function liveSet(patch){ return SC.db.doc('live/state').set({...SC.live,...patch}); }
+const visiblePlayers=()=>SC.players.filter(p=>p.round===SC.round);
+// La pantalla registra a cada alumno nuevo en cuanto lo ve (solo con la sesión del profesor)
+function autoRegister(){
+  if(!SC.canEdit||!SC.liveLoaded||SC.finished||!SC.db) return;
+  for(const p of visiblePlayers()){
+    if(p.registered||SC.regBusy.has(p.id)) continue;
+    SC.regBusy.add(p.id);
+    SC.db.doc('players/'+p.id).update({registered:true}).catch(()=>{}).finally(()=>setTimeout(()=>SC.regBusy.delete(p.id),3000));
+  }
+}
+function updTeacher(){
+  const f=SC.finished;
+  $('#scFinish').hidden=f; $('#scReopen').hidden=!f; $('#scCopy').hidden=!f; $('#scCsv').hidden=!f;
+  $('#thGrade').hidden=!f;
+  $('#scFin').hidden=!f;
+  $('#scFinText').textContent=`Nota de 0 a 10 según los puntos conseguidos (10 = ${money(MAX_CASH)}, todas las misiones con 3 estrellas).`;
+}
+function gradesTable(sep){
+  const rows=visiblePlayers().slice().sort((a,b)=>b.cash-a.cash||a.alias.localeCompare(b.alias));
+  const q=v=>{ const s=String(v); return sep===';'&&/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  return [['Alias','Misiones','Estrellas','Puntos','Nota'].join(sep),...rows.map(p=>[q(p.alias),p.count,p.stars,p.cash,fmtGrade(gradeOf(p.cash))].join(sep))].join('\r\n');
+}
+/* --- sonido de la pantalla: música de fondo + efectos, con un solo botón para silenciar --- */
+const MUSIC_VOL=.35;
+function updAudioBtn(){
+  const b=$('#scAudio'); if(!b) return;
+  b.setAttribute('aria-pressed',String(SC.sound));
+  b.innerHTML=ico(SC.sound?'volume':'mute')+(SC.sound?'<span>Silenciar</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>':'<span>Activar sonido</span>');
+  b.setAttribute('aria-label',SC.sound?'Silenciar música y efectos':'Activar música y efectos');
+}
+function setScAudio(on){
+  const m=$('#scMusic');
+  SC.sound=on; updAudioBtn();
+  if(!m) return;
+  if(on){
+    m.volume=MUSIC_VOL;
+    m.play().then(()=>scSnd('ok')).catch(()=>{ SC.sound=false; updAudioBtn(); $('#scStatus').textContent='El navegador no ha dejado reproducir la música. Pulsa otra vez «Activar sonido».'; });
+  } else m.pause();
+}
+$('#scAudio').addEventListener('click',()=>setScAudio(!SC.sound));
+document.addEventListener('keydown',e=>{
+  if(scr.screen.hidden||e.ctrlKey||e.metaKey||e.altKey) return;
+  if((e.key==='m'||e.key==='M')&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){ e.preventDefault(); setScAudio(!SC.sound); }
+});
+updAudioBtn();
+function scSnd(t){ if(!SC.sound) return; const prev=S.sound; S.sound=true; snd(t); S.sound=prev; }
+function onlineIds(){ const m={}; for(const p of SC.peers){ if(p.kind==='viewer'&&p.by&&!p.isMe) m[p.by]=p.presence||{}; } return m; }
+
+function renderScreen(){
+  if(scr.screen.hidden) return;
+  const on=onlineIds();
+  const list=visiblePlayers().sort((a,b)=>b.cash-a.cash||b.stars-a.stars||a.alias.localeCompare(b.alias));
+  $('#stAgents').textContent=list.length;
+  $('#stOnline').textContent=list.filter(p=>on[p.id]).length;
+  $('#stMissions').textContent=list.reduce((a,p)=>a+p.count,0);
+  $('#stCash').textContent=money(list.reduce((a,p)=>a+p.cash,0));
+  const tb=$('#board'); tb.innerHTML='';
+  $('#boardEmpty').hidden=list.length>0;
+  list.forEach((p,i)=>{
+    const pres=on[p.id];
+    const where=pres&&typeof pres.at==='string'&&pres.at?pres.at:(p.current||'');
+    const dists=h('div',{class:'dists'},ZONES.map((z,zi)=>{ const n=z.missions.filter((m,mi)=>p.done['z'+zi+'m'+mi]).length; return h('i',{style:`--dc:${DIST_COL[zi]}`,title:`${z.name}: ${n}/${z.missions.length}`},h('b',{style:`width:${n/z.missions.length*100}%`})); }));
+    const tr=h('tr',{class:p._flash?'flash':''},
+      h('td',{class:'pos'},String(i+1)),
+      h('td',{class:'who'},h('div',{class:'whoin'},avImg(p.avatar),h('strong',{},h('span',{class:'dot'+(pres?' on':''),title:pres?'Jugando ahora':'Desconectado'}),p.alias),p.registered?h('small',{},rankOf(p.cash)):h('small',{class:'pend'},'Pendiente de registro'),where?h('span',{class:'where'},(pres?'En: ':'Última: ')+where):null)),
+      h('td',{},dists),
+      h('td',{class:'num'},`${p.count}/${TOTAL_M}`),
+      h('td',{class:'num st'},String(p.stars)),
+      h('td',{class:'num cash'},money(p.cash)),
+      SC.finished?h('td',{class:'num grade'},fmtGrade(gradeOf(p.cash))):null,
+      h('td',{},p.help?h('span',{class:'hand',title:'Pide ayuda',html:ico('hand')}):null));
+    tb.append(tr);
+    p._flash=false;
+  });
+  const hq=$('#helpq'); hq.innerHTML='';
+  const helpers=list.filter(p=>p.help);
+  $('#helpEmpty').hidden=helpers.length>0;
+  helpers.forEach(p=>{
+    const at=(on[p.id]&&on[p.id].at)||p.current||'';
+    hq.append(h('li',{},h('span',{class:'hand',html:ico('hand')}),avImg(p.avatar,'sm'),h('span',{},h('b',{},p.alias),at?` · ${at}`:''),SC.owner?h('button',{class:'btn-ghost small',onclick:()=>SC.helpDone(p.id)},'Atendido'):null));
+  });
+  renderFeed();
+}
+function feedText(p,e){
+  const st=e.s?' '+'★'.repeat(e.s)+'☆'.repeat(3-e.s):'';
+  if(e.k==='join') return [p.alias,' se ha unido al reto'];
+  if(e.k==='fail') return [p.alias,` no ha superado «${e.x||'una misión'}» (puede reintentarla)`];
+  if(e.k==='done') return [p.alias,` ha superado «${e.x||'una misión'}»${st}`];
+  if(e.k==='boss') return [p.alias,` ha completado el golpe «${e.x||'final'}»${st}`];
+  if(e.k==='help') return [p.alias,` pide ayuda en «${e.x||'el mapa'}»`];
+  return [p.alias,' ha hecho algo'];
+}
+function renderFeed(){
+  const all=[];
+  visiblePlayers().forEach(p=>p.log.forEach(e=>all.push({p,e})));
+  all.sort((a,b)=>b.e.t-a.e.t);
+  const ul=$('#feed'); ul.innerHTML='';
+  $('#feedEmpty').hidden=all.length>0;
+  all.slice(0,16).forEach(({p,e})=>{
+    const [who,what]=feedText(p,e);
+    ul.append(h('li',{class:e.k},h('span',{class:'ic',html:ico(FEED_IC[e.k]||'chat')}),h('span',{},avImg(p.avatar,'sm'),h('b',{},who),what,h('time',{},ago(e.t)))));
+  });
+}
+function celebrate(p,e){
+  if(e.k==='boss'){
+    $('#sbKicker').textContent=p.alias;
+    const bk=$('#sbKicker'); const ai=avImg(p.avatar,'lg'); if(ai){ ai.style.display='block'; ai.style.margin='0 auto 8px'; bk.prepend(ai); }
+    $('#sbTitle').textContent='GOLPE COMPLETADO';
+    $('#sbNote').textContent=`${e.x||''} ${e.s?'★'.repeat(e.s):''}`;
+    const b=$('#scBanner'); b.hidden=false; scSnd('cash');
+    const t=$('#sbTitle'); t.style.animation='none'; void t.offsetWidth; t.style.animation='';
+    clearTimeout(SC.bannerT); SC.bannerT=setTimeout(()=>{ b.hidden=true; },4500);
+    return;
+  }
+  if(e.k==='done'||e.k==='help'||e.k==='join'){
+    const [who,what]=feedText(p,e);
+    const el=h('div',{class:'sc-toast'},avImg(p.avatar,'sm'),h('b',{},who),what);
+    if(e.k==='help') el.style.borderColor='var(--sun)';
+    if(e.k==='join') el.style.borderColor='var(--cyan)';
+    $('#scToasts').append(el);
+    while($('#scToasts').children.length>3) $('#scToasts').firstElementChild.remove();
+    setTimeout(()=>el.remove(),5000);
+    scSnd(e.k==='done'?'ok':'msg');
+  }
+}
+function floatReaction(em,alias){
+  const box=$('#floaters'); if(box.children.length>30) return;
+  const f=h('div',{class:'floater',style:`left:${5+Math.random()*88}%`},h('span',{class:'em'},em),alias?h('span',{class:'nm'},alias):null);
+  box.append(f); setTimeout(()=>f.remove(),4600);
+}
+
+/* --- arranque --- */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ for(const id of ['ov-brief','ov-confirm']){ const o=document.getElementById(id); if(!o.hidden){ o.hidden=true; briefTimer.forEach(clearTimeout); } } }
+});
+function route(){
+  if(MODE!=='combined') return;
+  if(!isScreen()&&SC.sound) setScAudio(false);
+  if(isScreen()) openScreen();
+  else if(!scr.screen.hidden) { if(S.name) openMap(); else show('title'); }
+}
+window.addEventListener('hashchange',route);
+// Cada página muestra solo lo suyo
+if(MODE==='alumno'){ const l=$('a[href="#pantalla"]'); if(l) l.parentElement.hidden=true; $('#btnReset').hidden=true; }
+if(MODE==='practica'){
+  const l=$('a[href="#pantalla"]'); if(l) l.parentElement.hidden=true;
+  $('#scr-title .eyebrow').textContent='Flexbox & CSS Grid · Modo práctica';
+  const t=$('#scr-title .tag'); if(t) t.textContent='Versión de práctica: sin registro ni pantalla del aula. Elige avatar, escribe un nombre y juega cuando quieras; tu progreso se guarda en este navegador.';
+}
+if(MODE==='pantalla'){ $('#scBack').hidden=true; document.title='FlexGrid City · Pantalla del aula'; }
+paintIcons();
+updHud();
+updTitleReg();
+if(isScreen()) openScreen();
+else { show('title'); setTimeout(()=>$('#agentName').focus({preventScroll:true}),100); }
+initNet();
+</script>
+
+</body>
+</html>
