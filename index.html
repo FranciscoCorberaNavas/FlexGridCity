@@ -667,6 +667,18 @@ body.avmodal-open{overflow:hidden}
 .sc-toast.over{border-color:#a4f55a!important}
 .sc-toast .bolt{font-size:1.1rem;margin-right:4px}
 @media (prefers-reduced-motion: reduce){.streakchip,.av.fr-arcoiris,.achtoast,.rankup .rk{animation:none!important}}
+/* reglas del juego (pantalla del aula) */
+.sc-rules{padding:.55em 1em;border-radius:10px;border:2px solid rgba(255,210,63,.75);background:rgba(255,210,63,.1);color:#ffe9a6;font:700 .95rem var(--f-display);letter-spacing:.04em;box-shadow:0 0 14px rgba(255,210,63,.3);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.sc-rules:hover{transform:translateY(-2px);box-shadow:0 0 22px rgba(255,210,63,.55)}
+.overlay.rules{z-index:130}
+.rulescard{position:relative;width:min(1400px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:28px 32px;border-radius:22px;background:linear-gradient(160deg,#241449,#130b2c 70%);border:1px solid rgba(255,210,63,.5);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(255,62,142,.25)}
+.rulescard h2{margin:.1em 0 .6em;font-family:var(--f-display);font-size:clamp(1.8rem,3.6vw,3rem);color:#fff;text-shadow:0 0 16px rgba(255,62,142,.8)}
+.rulesgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px}
+.rule{display:flex;gap:14px;padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
+.rule .re{font-size:2.3rem;line-height:1}
+.rule h3{margin:0 0 .3em;font-family:var(--f-display);font-size:clamp(1.1rem,1.6vw,1.45rem);color:var(--sun,#ffb12b);letter-spacing:.03em}
+.rule p{margin:0 0 .35em;font-size:clamp(.95rem,1.25vw,1.2rem);line-height:1.45;color:#e9e2ff}
+.rule p:last-child{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -752,6 +764,7 @@ body.avmodal-open{overflow:hidden}
     <div class="sc-head">
       <div><p class="sc-logo">FLEXGRID CITY</p><span class="sc-live">En directo · pantalla del aula</span></div>
       <button class="sc-audio" id="scAudio" type="button" aria-pressed="false" title="Música y efectos de la pantalla (tecla M)"></button>
+      <button class="sc-rules" id="scRules" type="button" title="Explicar las reglas a la clase (tecla R)">📖 Reglas del juego</button>
       <audio id="scMusic" src="musica.weba" loop preload="none"></audio>
       <div class="sc-stats">
         <div class="sc-stat" data-ico="users"><b id="stAgents">0</b><span>Equipos</span></div>
@@ -874,6 +887,7 @@ body.avmodal-open{overflow:hidden}
   </div>
 </div>
 
+<div id="ov-rules" class="overlay rules" hidden><div class="rulescard" role="dialog" aria-modal="true" aria-labelledby="rulesTitle"><button class="gpclose" id="rulesClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow">Antes de empezar</p><h2 id="rulesTitle">Cómo se juega a FlexGrid City</h2><div id="rulesBody"></div></div></div>
 <div id="ov-gp" class="overlay gp" hidden><div class="gpcard" role="dialog" aria-modal="true" aria-labelledby="gpTitle"><button class="gpclose" id="gpClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow" id="gpKicker"></p><h2 id="gpTitle"></h2><p class="gpsub" id="gpSub"></p><div id="gpBody"></div></div></div>
 <div class="achtoasts" id="achToasts" aria-live="polite"></div>
 <div id="ov-pass" class="overlay pass" hidden>
@@ -2783,6 +2797,30 @@ function overtakeNow(p,q,pos){
   setTimeout(()=>el.remove(),5500);
   scSnd('combo');
 }
+function openRules(){
+  const R=(e,t,...p)=>h('section',{class:'rule'},h('span',{class:'re'},e),h('div',{},h('h3',{},t),...p.map(x=>h('p',{html:fmt(x)}))));
+  const body=$('#rulesBody'); body.innerHTML='';
+  body.append(h('div',{class:'rulesgrid'},
+    R('🎮','1. Registro','Abrid la página del reto, escribid el **nombre del equipo** y pulsad **Registrarse**.','Elegid vuestro **avatar** y confirmad. Cuando aparezcáis en esta pantalla se activa **Iniciar reto**.'),
+    R('🗺️','2. Misiones',`Hay **5 distritos** y **${TOTAL_M} misiones**, todas abiertas desde el principio: id en el orden que queráis.`,'Cada misión tiene varias pruebas: test, huecos, ordenar, emparejar, caza el error, elegir el resultado y el **editor CSS**.'),
+    R('🧩','3. El editor CSS','Escribid CSS hasta que cada caja **encaje en su silueta discontinua**. Lo que escribís se ve al momento.','Solo valen propiedades de Flex y Grid: nada de `position`, `margin`, `width` ni `padding`.'),
+    R('⭐','4. Fallos y estrellas','Sin fallos: **★★★** y el 100 % del dinero. Con 1 o 2 fallos: **★★** (75 %). Con más: **★** (50 %).',`Las **pistas cuentan como fallo**. Con **${MAX_FAILS} fallos** la misión se pierde, pero se puede reintentar. Repetirla solo cuenta si mejoráis el récord.`),
+    R('🔥','5. Rachas','Cada prueba acertada sin fallos ni pistas suma a la racha.','Con **5 seguidas** la misión paga **x1,5**, y con **10**, **x2**. Un fallo o una pista la ponen a cero.'),
+    R('🏅','6. Logros',`Hay **${ACHS.length} logros**: primera misión, misión impecable, rachas, distrito completo, golpe final…`,'Cada logro suma dinero y su medalla aparece junto a vuestro equipo en esta pantalla.'),
+    R('🛒','7. Tienda','Con el dinero podéis comprar **pistas gratis**, **comodines** que perdonan un fallo y **marcos de neón** para el avatar.','Gastar **no baja** vuestro puesto ni vuestra nota.'),
+    R('🕵️','8. Misiones secretas','Cada distrito esconde una. Se abre al conseguir **★★★ en todas** sus misiones.','Dan mucho dinero extra para la clasificación, pero no cuentan para la nota.'),
+    R('🎓','9. Rangos y nota',`Rangos: ${RANKS.map(r=>r[1]).join(' → ')}.`,`La **nota** va de 0 a 10 y sale del dinero de las ${TOTAL_M} misiones normales (10 = todas con ★★★). Cuando el profesor pulse **Finalizar reto**, ya no se podrán hacer más misiones.`),
+    R('🙋','10. Ayuda y reacciones','¿Atascados? Pulsad **Pedir ayuda** y el profesor lo verá en esta pantalla.','También podéis mandar reacciones 🔥💪😱🎉🤯 que salen flotando aquí.')
+  ));
+  $('#ov-rules').hidden=false; setTimeout(()=>$('#rulesClose').focus(),30);
+}
+$('#scRules').addEventListener('click',openRules);
+$('#rulesClose').addEventListener('click',()=>{ $('#ov-rules').hidden=true; });
+$('#ov-rules').addEventListener('click',e=>{ if(e.target.id==='ov-rules') $('#ov-rules').hidden=true; });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('#ov-rules').hidden){ $('#ov-rules').hidden=true; return; }
+  if((e.key==='r'||e.key==='R')&&!scr.screen.hidden&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){ if($('#ov-rules').hidden) openRules(); else $('#ov-rules').hidden=true; }
+});
 function floatReaction(em,alias){
   const box=$('#floaters'); if(box.children.length>30) return;
   const f=h('div',{class:'floater',style:`left:${5+Math.random()*88}%`},h('span',{class:'em'},em),alias?h('span',{class:'nm'},alias):null);
