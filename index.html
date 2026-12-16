@@ -1377,7 +1377,16 @@ function unlocked(){ return true; } // en el reto todas las misiones están abie
    PANTALLAS
    ===================================================================== */
 const scr={title:$('#scr-title'),wait:$('#scr-wait'),map:$('#scr-map'),mission:$('#scr-mission'),screen:$('#scr-screen')};
-function show(name){ for(const k in scr) scr[k].hidden=k!==name; if(typeof City!=='undefined'){ if(name==='title') City.start(); else City.stop(); } $('#hud').hidden=name==='title'||name==='screen'||name==='wait'; if(name!=='screen') $('#announce').hidden=true; window.scrollTo(0,0); }
+// música de la portada: intenta sonar al abrir; si el navegador bloquea el autoplay, arranca con el primer toque o tecla
+const IntroMusic=(()=>{
+  let a=null, want=false, fadeT=0;
+  const el=()=>{ if(!a){ a=new Audio('musica_inicio.weba'); a.loop=true; a.preload='auto'; a.volume=.6; } return a; };
+  function play(){ if(!want||!S.sound||MODE==='pantalla') return; const m=el(); clearInterval(fadeT); m.volume=.6; const p=m.play(); if(p&&p.catch) p.catch(()=>{}); }
+  function stop(){ if(!a) return; clearInterval(fadeT); fadeT=setInterval(()=>{ a.volume=Math.max(0,a.volume-.06); if(a.volume<=0){ clearInterval(fadeT); a.pause(); } },40); }
+  ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{ if(want&&a&&!a.paused) return; play(); },{capture:true,passive:true}));
+  return { on(){ want=true; play(); }, off(){ want=false; stop(); } };
+})();
+function show(name){ if(name==='title') IntroMusic.on(); else IntroMusic.off(); for(const k in scr) scr[k].hidden=k!==name; if(typeof City!=='undefined'){ if(name==='title') City.start(); else City.stop(); } $('#hud').hidden=name==='title'||name==='screen'||name==='wait'; if(name!=='screen') $('#announce').hidden=true; window.scrollTo(0,0); }
 const avSrc=i=>AVATARS[(Number(i)||1)-1]?AVATARS[(Number(i)||1)-1].f:'';
 const avImg=(i,cls='')=>{ const n=Number(i)||0; if(!AVATARS[n-1]) return null; return h('img',{class:'av '+cls,src:AVATARS[n-1].f,alt:'',loading:'lazy'}); };
 function setAvEl(el,i){ if(!el) return; const n=Number(i)||0; el.hidden=!AVATARS[n-1]; if(AVATARS[n-1]){ el.src=AVATARS[n-1].f; el.alt='Avatar '+AVATARS[n-1].n; } }
