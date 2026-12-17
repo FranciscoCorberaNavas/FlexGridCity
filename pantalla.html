@@ -2022,7 +2022,9 @@ function doRegister(){
   if(needsRegistration()) showGate(); else openMap();
   pushNet('join');
 }
-$('#btnStart').addEventListener('click',()=>{ if($('#btnStart').disabled) return; snd('ok'); openMap(); });
+$('#btnStart').addEventListener('click',()=>{ if($('#btnStart').disabled) return; snd('ok'); openMap();
+  // el mapa de la ciudad se abre siempre nada más iniciar el reto
+  setTimeout(()=>{ if(typeof openCityMap==='function'&&$('#ov-city').hidden){ sessionStorage.setItem('fg_cm_intro','1'); openCityMap({intro:true}); } },320); });
 function updTitleReg(){
   if(!REG_UI) return;
   const st=!hasClaude()?'noconf':!NET.ready?'conn':!NET.ok?'err':NET.finished?'fin':NET.registered?'ok':(NET.created||NET.creating||NET.wantReg)?'wait':'idle';
