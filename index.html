@@ -679,6 +679,52 @@ body.avmodal-open{overflow:hidden}
 .rule h3{margin:0 0 .3em;font-family:var(--f-display);font-size:clamp(1.1rem,1.6vw,1.45rem);color:var(--sun,#ffb12b);letter-spacing:.03em}
 .rule p{margin:0 0 .35em;font-size:clamp(.95rem,1.25vw,1.2rem);line-height:1.45;color:#e9e2ff}
 .rule p:last-child{margin-bottom:0}
+/* ---- mapa de distritos ---- */
+.overlay.city{z-index:125}
+.cmcard{position:relative;width:min(1080px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px 20px;border-radius:20px;background:linear-gradient(160deg,#1d1040,#0c0722 70%);border:1px solid rgba(51,225,234,.45);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(51,225,234,.2)}
+.cmcard h2{margin:.1em 0 .15em;font-family:var(--f-display);font-weight:400;font-size:clamp(1.5rem,3.4vw,2.2rem);color:#fff;text-shadow:0 0 16px rgba(51,225,234,.6)}
+.cmcard .eyebrow{color:#33e1ea}
+.cmsub{margin:0 0 12px;color:#cfc3ee}
+.cmmap{border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#0d0820}
+.cm-svg{display:block;width:100%;height:auto}
+.cm-d{cursor:pointer;outline:none}
+.cm-shape{fill:#171030;stroke:none;transition:fill .6s}
+.cm-edge{fill:none;stroke:var(--c);stroke-opacity:.35;stroke-width:2;stroke-dasharray:6 6;transition:stroke-opacity .4s}
+.cm-b{fill:#241a42;stroke:rgba(255,255,255,.05);transition:fill .6s}
+.cm-b.on{fill:var(--c);opacity:.55}
+.cm-d.lit .cm-shape{fill:color-mix(in srgb,var(--c) 16%,#120a2a)}
+.cm-d.lit .cm-b{fill:var(--c);opacity:.9;animation:cmTw 3.2s ease-in-out infinite}
+.cm-d.lit .cm-edge{stroke-opacity:1;stroke-dasharray:none;stroke-width:3;filter:url(#cmGlow)}
+.cm-d:hover .cm-edge,.cm-d:focus-visible .cm-edge{stroke-opacity:1;stroke-width:4}
+.cm-label rect{fill:rgba(8,5,20,.82);stroke:var(--c);stroke-opacity:.6}
+.cm-d.lit .cm-label rect{stroke-opacity:1;fill:rgba(8,5,20,.9)}
+.cm-label text{text-anchor:middle;fill:#fff;pointer-events:none}
+.cm-num{font:400 11px var(--f-display);letter-spacing:.14em;fill:var(--c)!important}
+.cm-name{font:700 14px system-ui,sans-serif}
+.cm-prog{font:600 10px system-ui,sans-serif;fill:#cfc3ee!important}
+.cm-d.lit .cm-prog{fill:var(--c)!important}
+.cm-d.flash .cm-shape{animation:cmFlash 1.6s ease-out 3}
+.cm-d.flash .cm-label{animation:cmPop .8s cubic-bezier(.2,1.6,.4,1)}
+.cm-waves{animation:cmWave 6s linear infinite}
+.cm-car{animation:cmCar 7s linear infinite}
+.cm-car.r{animation-duration:5s;animation-direction:reverse}
+@keyframes cmTw{0%,100%{opacity:.9}50%{opacity:.55}}
+@keyframes cmFlash{0%{fill:#fff}100%{fill:color-mix(in srgb,var(--c) 16%,#120a2a)}}
+@keyframes cmPop{0%{transform-box:fill-box;transform-origin:center;scale:.3}100%{scale:1}}
+@keyframes cmWave{to{transform:translateX(40px)}}
+@keyframes cmCar{to{stroke-dashoffset:-414}}
+.cmlegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.cm-chip{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:rgba(255,255,255,.04);color:#efe6ff}
+.cm-chip b{font-size:.85rem}
+.cm-chip small{color:#bfb3df;font-size:.75rem}
+.cm-chip.lit{background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
+.cm-chip.lit small{color:var(--c);font-weight:700}
+.cm-bar{display:block;width:100%;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.cm-bar i{display:block;height:100%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.cmactions{display:flex;justify-content:flex-end;margin-top:14px}
+.gpbtn.city{border-color:rgba(51,225,234,.7);background:rgba(51,225,234,.1);box-shadow:0 0 12px rgba(51,225,234,.25)}
+.btn-city-title{margin-top:.8em}
+@media (prefers-reduced-motion:reduce){.cm-b,.cm-waves,.cm-car,.cm-d.flash .cm-shape,.cm-d.flash .cm-label,.cm-d.lit .cm-b{animation:none!important}}
 </style>
 </head>
 <body>
@@ -691,6 +737,7 @@ body.avmodal-open{overflow:hidden}
     <div class="hud-stats">
       <span class="cash" data-ico="cash" title="Dinero ganado"><span id="hudCash">$0</span></span>
       <span class="stars" data-ico="star" title="Estrellas"><span id="hudStars">0</span></span>
+      <button id="btnCity" class="btn-ghost small" type="button">🗺️ Mapa</button>
       <button id="btnSound" class="btn-ghost small" aria-pressed="true">Sonido: sí</button>
     </div>
     <div class="hud-net" id="hudNet" hidden>
@@ -752,6 +799,7 @@ body.avmodal-open{overflow:hidden}
         </div>
       </div>
     </div>
+    <button class="btn-ghost btn-city-title" type="button" id="btnCityTitle">🗺️ Ver el mapa de distritos</button>
     <p class="neon-motto" aria-hidden="true">CODE · LEARN · LAYOUT · REPEAT</p>
     <p class="press">PULSA ENTER</p>
     <p><a class="link" href="#pantalla" data-ico="live">Abrir la pantalla del aula (para proyectar)</a></p>
@@ -835,7 +883,7 @@ body.avmodal-open{overflow:hidden}
   <div class="wrap">
     <div class="map-head">
       <div><p class="eyebrow">Mapa de la ciudad</p><h2>Elige tu próximo trabajo</h2></div>
-      <div class="gpbar"><button class="gpbtn" id="btnAch" type="button">🏅 Logros <b id="achCount">0/0</b></button><button class="gpbtn shop" id="btnShop" type="button">🛒 Tienda <b id="shopCash">$0</b></button><span class="gpinv" id="gpInv"></span></div>
+      <div class="gpbar"><button class="gpbtn city" id="btnCityMap" type="button">🗺️ Mapa de distritos</button><button class="gpbtn" id="btnAch" type="button">🏅 Logros <b id="achCount">0/0</b></button><button class="gpbtn shop" id="btnShop" type="button">🛒 Tienda <b id="shopCash">$0</b></button><span class="gpinv" id="gpInv"></span></div>
       <div class="prog"><p><b id="progTxt">0/0</b> misiones superadas</p><div class="bar"><i id="progBar" style="width:0"></i></div></div>
     </div>
     <div id="zones" class="zones"></div>
@@ -888,6 +936,7 @@ body.avmodal-open{overflow:hidden}
 </div>
 
 <div id="ov-rules" class="overlay rules" hidden><div class="rulescard" role="dialog" aria-modal="true" aria-labelledby="rulesTitle"><button class="gpclose" id="rulesClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow">Antes de empezar</p><h2 id="rulesTitle">Cómo se juega a FlexGrid City</h2><div id="rulesBody"></div></div></div>
+<div id="ov-city" class="overlay city" hidden><div class="cmcard" role="dialog" aria-modal="true" aria-labelledby="cmTitle"><button class="gpclose" id="cmClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow" id="cmKicker"></p><h2 id="cmTitle"></h2><p class="cmsub" id="cmSub"></p><div class="cmmap" id="cmMap"></div><div class="cmlegend" id="cmLegend"></div><div class="cmactions"><button class="btn-primary" type="button" id="cmOk">Seguir jugando</button></div></div></div>
 <div id="ov-gp" class="overlay gp" hidden><div class="gpcard" role="dialog" aria-modal="true" aria-labelledby="gpTitle"><button class="gpclose" id="gpClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow" id="gpKicker"></p><h2 id="gpTitle"></h2><p class="gpsub" id="gpSub"></p><div id="gpBody"></div></div></div>
 <div class="achtoasts" id="achToasts" aria-live="polite"></div>
 <div id="ov-pass" class="overlay pass" hidden>
@@ -1935,6 +1984,7 @@ function openMap(){
   if(needsRegistration()) return showGate();
   if(MODE==='combined'&&location.hash==='#pantalla') history.replaceState(null,'',location.pathname+location.search);
   show('map'); renderMap(); updHud();
+  if(window.cmPending!=null&&typeof openCityMap==='function'){ const f=window.cmPending; window.cmPending=null; setTimeout(()=>openCityMap({flash:f}),250); }
   if(NET.current){ NET.current=''; pushNet(null); }
   setPresence();
 }
@@ -2099,7 +2149,7 @@ function finish(){
   const z=ZONES[run.z], M=z.missions[run.m], id=mid(run.z,run.m);
   const stars=run.mist===0?3:run.mist<=2?2:1;
   const cash=Math.round(M.reward*[0,.5,.75,1][stars]/50)*50;
-  const prevRank=rankOf(earned()), old=S.done[id], comeback=!old&&(S.fails[id]||0)>0, wasPerfect=[...ZONES.keys()].filter(zi=>zonePerfect(zi));
+  const prevRank=rankOf(earned()), old=S.done[id], comeback=!old&&(S.fails[id]||0)>0, wasPerfect=[...ZONES.keys()].filter(zi=>zonePerfect(zi)), wasDone=[...ZONES.keys()].filter(zi=>zoneDone(zi));
   let gained=0;
   if(!old||cash>old.cash){ gained=cash-(old?old.cash:0); S.done[id]={stars:Math.max(stars,old?old.stars:0),cash}; }
   else if(stars>old.stars) S.done[id].stars=stars;
@@ -2132,6 +2182,8 @@ function finish(){
   pushNet(M.boss?'boss':'done',M.title,stars);
   const opened=[...ZONES.keys()].filter(zi=>zonePerfect(zi)&&!wasPerfect.includes(zi)&&ZONES[zi].missions.some(m=>m.secret));
   if(opened.length) note.innerHTML+=` <b>🔓 ¡Se ha abierto la misión secreta de ${esc(ZONES[opened[0]].name)}!</b>`;
+  const newDist=[...ZONES.keys()].filter(zi=>zoneDone(zi)&&!wasDone.includes(zi));
+  if(newDist.length){ window.cmPending=newDist[0]; note.innerHTML+=` <b>🌃 ¡${esc(ZONES[newDist[0]].name)} se ilumina en el mapa!</b>`; }
   achCheck({perfect:run.mist===0,comeback,delay:1200});
   const newRank=rankOf(earned());
   if(newRank!==prevRank){ note.innerHTML+=` Nuevo rango: <b>${esc(newRank)}</b>.`; setTimeout(()=>rankUp(newRank),1500); }
@@ -2847,11 +2899,108 @@ if(MODE==='practica'){
   const t=$('#scr-title .tag'); if(t) t.textContent='Versión de práctica: sin registro ni pantalla del aula. Elige avatar, escribe un nombre y juega cuando quieras; tu progreso se guarda en este navegador.';
 }
 if(MODE==='pantalla'){ $('#scBack').hidden=true; document.title='FlexGrid City · Pantalla del aula'; }
+/* =====================================================================
+   MAPA DE DISTRITOS: cada distrito se ilumina al completar sus misiones
+   ===================================================================== */
+const CM_POLY=[
+  [[300,468],[615,503],[800,425],[812,500],[826,590],[290,590]],          // 1 Avenida Flex (paseo marítimo)
+  [[40,282],[298,282],[274,590],[40,590]],                                   // 2 Bulevar Alineación
+  [[332,288],[640,322],[608,470],[302,440]],                                 // 3 Cruce Elástico
+  [[40,40],[468,40],[468,250],[40,250]],                                     // 4 Circuito Grid
+  [[500,40],[788,40],[770,120],[798,200],[788,292],[500,292]]                // 5 Torre de las Áreas
+];
+const CM_COL=['#ff3e8e','#33e1ea','#ffb12b','#a4f55a','#b48cff'];
+const CM_SEA='815,0 1000,0 1000,620 852,620 842,560 830,500 816,420 806,330 802,250 812,160 792,80';
+function cmInside(x,y,p){ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,yi]=p[i],[xj,yj]=p[j]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+function cmRand(seed){ let s=seed; return ()=>(s=(s*16807)%2147483647)/2147483647; }
+const CM_BLD=CM_POLY.map((p,zi)=>{
+  const r=cmRand(97+zi*131), out=[];
+  const xs=p.map(q=>q[0]), ys=p.map(q=>q[1]);
+  const step=zi===3?34:30;
+  for(let y=Math.min(...ys)+14;y<Math.max(...ys)-12;y+=step) for(let x=Math.min(...xs)+14;x<Math.max(...xs)-12;x+=step){
+    const w=12+r()*14, h=12+r()*14, cx=x+w/2, cy=y+h/2;
+    if(cmInside(x,y,p)&&cmInside(x+w,y+h,p)&&cmInside(x+w,y,p)&&cmInside(x,y+h,p)) out.push({x,y,w,h,o:r()});
+  }
+  out.sort((a,b)=>a.o-b.o); out.forEach((b,i)=>b.k=i);
+  return out;
+});
+function cmStats(zi){
+  const z=ZONES[zi]; const ms=z.missions.map((m,mi)=>({m,d:S.done[mid(zi,mi)]}));
+  const norm=ms.filter(x=>!x.m.secret), n=norm.length, d=norm.filter(x=>x.d).length;
+  return {n,d,full:d===n,sec:ms.some(x=>x.m.secret&&x.d),stars:norm.reduce((a,x)=>a+(x.d?x.d.stars:0),0)};
+}
+function cmCentroid(p){ const x=p.reduce((a,q)=>a+q[0],0)/p.length, y=p.reduce((a,q)=>a+q[1],0)/p.length; return [x,y]; }
+function renderCityMap(flash){
+  const st=ZONES.map((z,zi)=>cmStats(zi));
+  const lit=st.filter(s=>s.full).length;
+  let svg=`<svg class="cm-svg" viewBox="0 0 1000 620" role="img" aria-label="Mapa de los 5 distritos de FlexGrid City: ${lit} iluminados de 5">
+  <defs>
+    <linearGradient id="cmSea" x1="0" x2="1"><stop offset="0" stop-color="#1b0f4a"/><stop offset="1" stop-color="#0a0626"/></linearGradient>
+    <pattern id="cmWave" width="40" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 Q10 3 20 9 T40 9" fill="none" stroke="rgba(120,160,255,.18)" stroke-width="1.5"/></pattern>
+    <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1000" height="620" fill="#0d0820"/>
+  <polygon points="${CM_SEA}" fill="url(#cmSea)"/><polygon points="${CM_SEA}" fill="url(#cmWave)" class="cm-waves"/>
+  <polyline points="${CM_SEA.split(' ').slice(3).join(' ')}" fill="none" stroke="#ffcf8a" stroke-opacity=".35" stroke-width="6"/>
+  <g class="cm-roads" stroke="#3a2d5c" stroke-width="2" stroke-dasharray="10 12" fill="none">
+    <path d="M0 266 H800"/><path d="M484 0 V300"/><path d="M286 270 L 300 600"/><path d="M640 310 L 790 300"/><path d="M300 452 L 612 486"/>
+  </g>
+  <path class="cm-car" d="M0 266 H800" fill="none" stroke="#ffe9b8" stroke-width="3" stroke-dasharray="14 400" stroke-linecap="round"/>
+  <path class="cm-car r" d="M484 0 V300" fill="none" stroke="#ff4d6d" stroke-width="3" stroke-dasharray="12 320" stroke-linecap="round"/>`;
+  CM_POLY.forEach((p,zi)=>{
+    const s=st[zi], c=CM_COL[zi], pts=p.map(q=>q.join(',')).join(' '), on=Math.round(CM_BLD[zi].length*s.d/s.n);
+    const [cx,cy]=cmCentroid(p);
+    svg+=`<g class="cm-d${s.full?' lit':''}${flash===zi?' flash':''}" style="--c:${c}" data-z="${zi}" tabindex="0" role="button" aria-label="${esc(ZONES[zi].name)}: ${s.d} de ${s.n} misiones${s.full?', iluminado':''}">
+      <polygon class="cm-shape" points="${pts}"/>
+      ${CM_BLD[zi].map(b=>`<rect class="cm-b${b.k<on?' on':''}" x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" rx="2" style="animation-delay:${(b.o*4).toFixed(2)}s"/>`).join('')}
+      <polygon class="cm-edge" points="${pts}"/>
+      <g class="cm-label" transform="translate(${cx.toFixed(0)},${cy.toFixed(0)})">
+        <rect x="-92" y="-30" width="184" height="60" rx="12"/>
+        <text class="cm-num" y="-8">DISTRITO ${zi+1}${s.sec?' ★':''}</text>
+        <text class="cm-name" y="12">${esc(ZONES[zi].name)}</text>
+        <text class="cm-prog" y="25">${s.full?'✓ ILUMINADO':`${s.d}/${s.n} misiones`}</text>
+      </g>
+    </g>`;
+  });
+  svg+=`</svg>`;
+  $('#cmMap').innerHTML=svg;
+  $('#cmSub').textContent=lit===5?'¡Toda la ciudad brilla! Habéis completado los 5 distritos.':`${lit} de 5 distritos iluminados. Completad todas las misiones de un distrito para encender sus luces.`;
+  $('#cmLegend').innerHTML='';
+  ZONES.forEach((z,zi)=>{ const s=st[zi];
+    $('#cmLegend').append(h('button',{class:'cm-chip'+(s.full?' lit':''),style:`--c:${CM_COL[zi]}`,type:'button',onclick:()=>cmGo(zi)},
+      h('b',{},`${zi+1}. ${z.name}`),h('span',{class:'cm-bar'},h('i',{style:`width:${s.d/s.n*100}%`})),h('small',{},s.full?'Iluminado':`${s.d}/${s.n}`+(s.sec?' · ★ secreta':''))));
+  });
+  $('#cmMap').querySelectorAll('.cm-d').forEach(g=>{ const zi=+g.dataset.z; g.addEventListener('click',()=>cmGo(zi)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cmGo(zi); } }); });
+}
+function cmGo(zi){
+  $('#ov-city').hidden=true;
+  if(scr.title&&!scr.title.hidden) return;   // en la portada solo se consulta
+  if(scr.map.hidden&&scr.mission.hidden) return;
+  if(!scr.mission.hidden) return;
+  const el=$('#zones').children[zi]; if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function openCityMap(opt={}){
+  if(MODE==='pantalla'||isScreen()) return;
+  renderCityMap(opt.flash);
+  $('#cmKicker').textContent=opt.intro?'Bienvenidos a FlexGrid City':opt.flash!==undefined?'¡Distrito completado!':'Vuestro progreso';
+  $('#cmTitle').textContent=opt.flash!==undefined?`${ZONES[opt.flash].name} se ilumina`:'Mapa de los distritos';
+  $('#cmOk').textContent=opt.intro?'¡A por ellos!':'Seguir jugando';
+  $('#ov-city').hidden=false; if(opt.flash!==undefined) snd('rank'); else snd('msg');
+  setTimeout(()=>$('#cmOk').focus({preventScroll:true}),40);
+}
+$('#cmOk').addEventListener('click',()=>{ $('#ov-city').hidden=true; });
+$('#cmClose').addEventListener('click',()=>{ $('#ov-city').hidden=true; });
+$('#ov-city').addEventListener('click',e=>{ if(e.target.id==='ov-city') $('#ov-city').hidden=true; });
+$('#ov-city').addEventListener('keydown',e=>{ if(e.key==='Escape') $('#ov-city').hidden=true; });
+$('#btnCity').addEventListener('click',()=>openCityMap());
+$('#btnCityMap').addEventListener('click',()=>openCityMap());
+$('#btnCityTitle').addEventListener('click',()=>openCityMap());
+
 paintIcons();
 updHud();
 updTitleReg();
 if(isScreen()) openScreen();
-else { show('title'); setTimeout(()=>$('#agentName').focus({preventScroll:true}),100); }
+else { show('title'); setTimeout(()=>$('#agentName').focus({preventScroll:true}),100); setTimeout(()=>openCityMap({intro:true}),350); }
 initNet();
 </script>
 
