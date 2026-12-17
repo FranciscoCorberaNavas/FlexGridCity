@@ -792,6 +792,75 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .cmzoom button:focus-visible{outline:2px solid #ffd21a;outline-offset:2px}
 .cmzoom button:disabled{opacity:.4;cursor:default}
 .cmzhint{margin:.4em 0 0;font-size:.78rem;color:rgba(232,224,255,.7);text-align:center}
+/* ===== Pantalla del aula: capa visual ===== */
+#scr-screen{position:relative;overflow-x:hidden}
+#scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
+.sc-sky{position:fixed;left:0;right:0;bottom:0;height:34vh;z-index:0;pointer-events:none;opacity:.55;-webkit-mask-image:linear-gradient(to top,#000 40%,transparent);mask-image:linear-gradient(to top,#000 40%,transparent)}
+.sc-sky svg{width:100%;height:100%;display:block}
+.sc-sky .tw{animation:scTw 3.2s steps(2) infinite}
+@keyframes scTw{50%{opacity:.15}}
+.sc-scan{position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+.sc-logo{background:linear-gradient(90deg,#ffd21a,#ff3e8e,#33e1ea,#ffd21a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:scLogo 8s linear infinite;filter:drop-shadow(0 0 14px rgba(255,62,142,.45))}
+@keyframes scLogo{to{background-position:300% 0}}
+.sc-stat{position:relative;overflow:hidden;box-shadow:0 0 0 1px rgba(51,225,234,.15),0 10px 24px rgba(0,0,0,.35)}
+.sc-stat::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%);transform:translateX(-100%);animation:scShine 6s ease-in-out infinite}
+.sc-stat:nth-child(2)::after{animation-delay:1.5s}.sc-stat:nth-child(3)::after{animation-delay:3s}.sc-stat:nth-child(4)::after{animation-delay:4.5s}
+@keyframes scShine{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.sc-stat b.bump{animation:scBump .7s ease-out}
+@keyframes scBump{30%{transform:scale(1.25);color:#fff;text-shadow:0 0 18px #33e1ea}}
+/* podio */
+.sc-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:18px;margin:0 auto 18px;max-width:1100px}
+.sc-podium:empty{display:none}
+.pd{--m:#d9d4ec;position:relative;text-align:center;padding:12px 14px 0;border-radius:18px 18px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--m) 22%,transparent),rgba(20,12,44,.6) 70%);border:1px solid color-mix(in srgb,var(--m) 55%,transparent);border-bottom:0;box-shadow:0 0 30px color-mix(in srgb,var(--m) 22%,transparent) inset,0 -6px 30px color-mix(in srgb,var(--m) 18%,transparent)}
+.pd.p1{--m:#ffd21a}.pd.p3{--m:#ff9f7a}
+.pd .av{width:58px;height:58px;border-radius:50%;border:3px solid var(--m);box-shadow:0 0 22px color-mix(in srgb,var(--m) 60%,transparent);background:#1a1030}
+.pd.p1 .av{width:74px;height:74px}
+.pd .crown{position:absolute;left:50%;top:-24px;font-size:1.9rem;transform:translateX(-50%);animation:scFloat 2.6s ease-in-out infinite;filter:drop-shadow(0 0 12px rgba(255,210,26,.7))}
+@keyframes scFloat{50%{transform:translate(-50%,-7px) rotate(-4deg)}}
+.pd .nm{margin:4px 0 0;font-weight:800;font-size:clamp(1rem,1.5vw,1.4rem);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd .rk{margin:2px 0 0;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--m)}
+.pd .cs{margin:2px 0 0;font-family:var(--f-display,inherit);font-size:clamp(1.3rem,2.1vw,1.9rem);color:#a4f55a;text-shadow:0 0 16px rgba(164,245,90,.45)}
+.pd .meta{margin:0 0 8px;font-size:.85rem;color:var(--mute)}
+.pd .step{display:flex;align-items:center;justify-content:center;height:34px;margin:0 -14px;border-radius:0;background:linear-gradient(180deg,var(--m),color-mix(in srgb,var(--m) 45%,#1a1030));color:#1a1030;font-weight:900;font-size:1.6rem;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.pd.p1 .step{height:50px;font-size:2.2rem}.pd.p3 .step{height:22px;font-size:1.2rem}
+.pd.p1::before{content:"";position:absolute;inset:-2px;border-radius:inherit;background:conic-gradient(from var(--a,0deg),transparent 0 70%,rgba(255,210,26,.55),transparent 80% 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:2px;animation:scSpin 4s linear infinite;pointer-events:none}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes scSpin{to{--a:360deg}}
+/* tabla */
+.board tbody tr{transition:background .3s}
+.board tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+.board tbody tr:hover td{background:rgba(51,225,234,.06)}
+.board td.pos{font-weight:900;font-size:1.3em;text-align:center}
+.board tr:nth-child(-n+3) td.pos span.md{display:inline-flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;border-radius:50%;color:#1a1030;font-size:.85em;background:radial-gradient(circle at 35% 30%,#fff8,transparent 45%),var(--mc);box-shadow:0 0 14px color-mix(in srgb,var(--mc) 60%,transparent)}
+.board tr:nth-child(1) td.pos{--mc:#ffd21a}.board tr:nth-child(2) td.pos{--mc:#d9d4ec}.board tr:nth-child(3) td.pos{--mc:#ff9f7a}
+.board tbody tr:nth-child(1){background:linear-gradient(90deg,rgba(255,210,26,.13),transparent 70%)}.board tbody tr:nth-child(1) td{background:none}
+.board .whoin .av{border:2px solid rgba(255,62,142,.7);box-shadow:0 0 10px rgba(255,62,142,.35)}
+.board tr:nth-child(1) .whoin .av{border-color:#ffd21a;box-shadow:0 0 14px rgba(255,210,26,.6)}
+.board td .mbar{display:block;height:6px;margin-top:5px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;min-width:70px}
+.board td .mbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3e8e,#ffd21a,#a4f55a);box-shadow:0 0 8px rgba(255,210,26,.5);transition:width 1s ease}
+.board td.cash{font-size:1.15em;text-shadow:0 0 12px rgba(164,245,90,.35)}
+/* progreso de la clase por distrito */
+.scd{display:grid;gap:10px}
+.scd-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.scd-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:1.05rem;background:color-mix(in srgb,var(--dc) 18%,transparent);border:1px solid color-mix(in srgb,var(--dc) 60%,transparent);color:var(--dc)}
+.scd-ic.lit{background:var(--dc);color:#1a1030;box-shadow:0 0 16px var(--dc);animation:scLit 2s ease-in-out infinite}
+@keyframes scLit{50%{box-shadow:0 0 4px var(--dc)}}
+.scd-nm{font-weight:700;font-size:.92rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scd-nm small{display:block;font-weight:500;font-size:.72rem;color:var(--mute)}
+.scd-bar{grid-column:2/4;height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:-4px}
+.scd-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--dc) 55%,transparent),var(--dc));box-shadow:0 0 10px var(--dc);transition:width 1.2s ease}
+.scd-pc{font-weight:800;color:var(--dc);font-variant-numeric:tabular-nums}
+/* teletipo inferior */
+.sc-ticker{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;height:44px;background:linear-gradient(90deg,rgba(12,7,34,.96),rgba(29,16,64,.96));border-top:1px solid rgba(255,62,142,.5);box-shadow:0 -6px 24px rgba(0,0,0,.45);overflow:hidden}
+.sc-ticker .lbl{flex:none;height:100%;display:flex;align-items:center;gap:8px;padding:0 16px;background:#ff3e8e;color:#fff;font-weight:900;letter-spacing:.14em;font-size:.8rem;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);padding-right:26px}
+.sc-ticker .lbl::before{content:"";width:9px;height:9px;border-radius:50%;background:#fff;animation:scBlink 1s steps(2) infinite}
+@keyframes scBlink{50%{opacity:.2}}
+.sc-ticker .trk{flex:1;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.sc-ticker .run{display:inline-block;padding-left:100%;animation:scRun var(--d,40s) linear infinite;color:#e8e0ff;font-size:1rem}
+.sc-ticker .run span{margin-right:48px}.sc-ticker .run b{color:#ffd21a}
+@keyframes scRun{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.sc-logo,.sc-stat::after,.pd .crown,.pd.p1::before,.scd-ic.lit,.sc-sky .tw,.sc-ticker .run,.sc-ticker .lbl::before{animation:none!important}.sc-ticker .run{padding-left:0}}
+@media (max-width:760px){.sc-podium{grid-template-columns:1fr;gap:10px}.pd .step{display:none}.pd{border-radius:18px;border-bottom:1px solid}}
 </style>
 </head>
 <body>
@@ -891,6 +960,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
     <div class="sc-fin" id="scFin" hidden><span class="eyebrow">Reto finalizado</span><span id="scFinText"></span></div>
     <div class="sc-ann" id="scAnn" hidden><span class="eyebrow">Aviso</span><span id="scAnnText"></span></div>
     <p class="netnote" id="scLoginNote" hidden style="margin:-4px 0 14px">Entra como profesor (botón de abajo a la derecha) para registrar a los alumnos, mandar avisos y finalizar el reto.</p>
+    <div class="sc-podium" id="scPodium" aria-label="Podio"></div>
     <div class="sc-grid">
       <div class="sc-panel">
         <h3>Clasificación</h3>
@@ -898,6 +968,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
         <p class="sc-empty" id="boardEmpty">Esperando a los primeros equipos. Cuando un equipo abra el reto, elija avatar y escriba su nombre, aparecerá aquí y quedará registrado.</p>
       </div>
       <div class="sc-side">
+        <div class="sc-panel"><h3>La ciudad se ilumina</h3><div class="scd" id="scDist"></div></div>
         <div class="sc-panel"><h3>Piden ayuda</h3><ul class="helpq" id="helpq"></ul><p class="netnote" id="helpEmpty">Nadie ha levantado la mano.</p></div>
         <div class="sc-panel"><h3>Últimos movimientos</h3><ul class="feed" id="feed"></ul><p class="netnote" id="feedEmpty">Sin movimientos todavía.</p></div>
       </div>
@@ -923,6 +994,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
     </div>
     <p class="netnote" id="scStatus" style="margin-top:14px"></p>
   </div>
+  <div class="sc-sky" id="scSky" aria-hidden="true"></div><div class="sc-scan" aria-hidden="true"></div><div class="sc-ticker" aria-hidden="true"><span class="lbl">ÚLTIMA HORA</span><div class="trk"><div class="run" id="scTick"></div></div></div>
   <div class="floaters" id="floaters" aria-hidden="true"></div>
   <div class="sc-toasts" id="scToasts" aria-live="polite"></div>
   <div class="sc-banner" id="scBanner" hidden><div class="band"><div class="pass-badge" data-ico="trophy"></div><p class="pass-kicker" id="sbKicker"></p><p class="pass-title" id="sbTitle">GOLPE COMPLETADO</p><p class="pass-note" id="sbNote"></p></div></div>
@@ -2867,6 +2939,7 @@ function renderScreen(){
     hq.append(h('li',{},h('span',{class:'hand',html:ico('hand')}),avImg(p.avatar,'sm'),h('span',{},h('b',{},p.alias),at?` · ${at}`:''),SC.owner?h('button',{class:'btn-ghost small',onclick:()=>SC.helpDone(p.id)},'Atendido'):null));
   });
   renderFeed();
+  if(typeof scExtra==='function') scExtra(list,on);
 }
 function feedText(p,e){
   const st=e.s?' '+'★'.repeat(e.s)+'☆'.repeat(3-e.s):'';
@@ -3746,6 +3819,47 @@ $('#ov-city').addEventListener('keydown',e=>{ if(e.key==='Escape') $('#ov-city')
 $('#btnCity').addEventListener('click',()=>openCityMap());
 $('#btnCityMap').addEventListener('click',()=>openCityMap());
 $('#btnCityTitle').addEventListener('click',()=>openCityMap());
+
+/* ===== Pantalla del aula: podio, progreso por distrito, teletipo y skyline ===== */
+(function(){
+  const sky=document.getElementById('scSky'); if(sky&&!sky.firstChild){
+    let s='<svg viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="scSkyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a5a"/><stop offset="1" stop-color="#0c0722"/></linearGradient></defs>';
+    let x=0, seed=7; const r=()=>(seed=(seed*9301+49297)%233280)/233280;
+    while(x<1600){ const w=40+r()*70, H=60+r()*200, y=300-H; s+=`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${H.toFixed(0)}" fill="url(#scSkyG)" stroke="rgba(255,62,142,.25)"/>`;
+      if(r()>.6) s+=`<rect x="${(x+w/2-1).toFixed(0)}" y="${(y-18).toFixed(0)}" width="2" height="18" fill="#3a2a6a"/><circle cx="${(x+w/2).toFixed(0)}" cy="${(y-19).toFixed(0)}" r="2.5" fill="#ff3e8e" class="tw"/>`;
+      for(let wy=y+10;wy<290;wy+=14) for(let wx=x+7;wx<x+w-9;wx+=12){ const v=r(); if(v<.55) continue; s+=`<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="6" height="7" fill="${v>.9?'#33e1ea':'#ffd88a'}" opacity="${(.35+v*.5).toFixed(2)}"${v>.95?` class="tw" style="animation-delay:${(v*9%3).toFixed(1)}s"`:''}/>`; }
+      x+=w+2+r()*10; }
+    sky.innerHTML=s+'</svg>';
+  }
+  const last={};
+  window.scExtra=function(list,on){
+    // números que "saltan" cuando cambian
+    ['stAgents','stOnline','stMissions','stCash'].forEach(id=>{ const e=document.getElementById(id); if(!e) return; if(last[id]!==undefined&&last[id]!==e.textContent){ e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } last[id]=e.textContent; });
+    // podio de los tres primeros
+    const pod=document.getElementById('scPodium');
+    if(pod){ pod.innerHTML=''; const top=list.slice(0,3);
+      if(top.length){ [1,0,2].forEach(i=>{ const p=top[i]; if(!p){ pod.append(h('div',{})); return; }
+        pod.append(h('div',{class:'pd p'+(i+1)},i===0?h('span',{class:'crown','aria-hidden':'true'},'👑'):null,avImg(p.avatar,'',p.fr)||h('div',{class:'av'}),h('p',{class:'nm'},p.alias),h('p',{class:'rk'},rankOf(p.cash)),h('p',{class:'cs'},money(p.cash)),h('p',{class:'meta'},`${p.count}/${TOTAL_M} misiones · ★ ${p.stars}`),h('div',{class:'step'},String(i+1)))); }); } }
+    // medallas y barra de progreso en la tabla
+    const rows=[...document.querySelectorAll('#board tr')];
+    rows.forEach((tr,i)=>{ const p=list[i]; if(!p) return; const pos=tr.querySelector('td.pos'); if(pos&&i<3) pos.innerHTML=`<span class="md">${i+1}</span>`;
+      const m=tr.querySelectorAll('td.num')[0]; if(m&&!m.querySelector('.mbar')) m.append(h('span',{class:'mbar'},h('i',{style:`width:${Math.round(p.count/TOTAL_M*100)}%`}))); });
+    // la ciudad se ilumina: progreso conjunto de la clase por distrito
+    const dv=document.getElementById('scDist');
+    if(dv){ dv.innerHTML=''; const ICO=['🛣️','🌳','🔀','🏟️','🏛️'];
+      ZONES.forEach((z,zi)=>{ const T=z.missions.filter(m=>!m.secret).length; let got=0, full=0;
+        list.forEach(p=>{ const n=z.missions.filter((m,mi)=>!m.secret&&p.done['z'+zi+'m'+mi]).length; got+=n; if(n===T) full++; });
+        const pc=list.length?Math.round(got/(T*list.length)*100):0;
+        dv.append(h('div',{class:'scd-row',style:`--dc:${DIST_COL[zi]}`},h('span',{class:'scd-ic'+(full?' lit':''),'aria-hidden':'true'},ICO[zi]||'★'),h('span',{class:'scd-nm'},`D${zi+1} · ${z.name}`,h('small',{},full?`${full} equipo${full>1?'s':''} lo ha${full>1?'n':''} iluminado`:'Aún sin iluminar')),h('span',{class:'scd-pc'},pc+'%'),h('span',{class:'scd-bar'},h('i',{style:`width:${pc}%`})))); }); }
+    // teletipo con los últimos movimientos
+    const tk=document.getElementById('scTick');
+    if(tk){ const all=[]; list.forEach(p=>p.log.forEach(e=>all.push({p,e}))); all.sort((a,b)=>b.e.t-a.e.t);
+      const items=all.slice(0,10).map(({p,e})=>{ const [w,t]=feedText(p,e); return `<span>⚡ <b>${esc(w)}</b>${esc(t)}</span>`; });
+      if(list.length) items.push(`<span>🏆 Lidera <b>${esc(list[0].alias)}</b> con ${esc(money(list[0].cash))}</span>`);
+      const html=items.join('')||'<span>Esperando a los primeros equipos…</span>';
+      if(tk.dataset.h!==html){ tk.dataset.h=html; tk.innerHTML=html; tk.style.setProperty('--d',Math.max(25,tk.textContent.length*.22)+'s'); } }
+  };
+})();
 
 paintIcons();
 updHud();
