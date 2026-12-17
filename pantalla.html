@@ -747,6 +747,7 @@ body.avmodal-open{overflow:hidden}
 .cm-skater{pointer-events:none}
 .cm-spark{animation:cmSpark 3s ease-in-out infinite alternate}
 @keyframes cmSpark{from{opacity:.4}to{opacity:1}}
+.cm-foam{animation:cmSpark 2.4s ease-in-out infinite alternate}
 .cm-hit{fill:#fff;fill-opacity:0;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}
 .cm-hit:hover,.cm-hit:focus-visible{stroke:var(--c);fill-opacity:.04}
 .cm-hit.flash{animation:cmHitFlash 1.8s ease-out}
@@ -2967,10 +2968,12 @@ function cmShade(hex,k){ const n=parseInt(hex.slice(1),16); const c=[n>>16,(n>>8
 const cmPts=a=>a.map(q=>f1(q[0])+','+f1(q[1])).join(' ');
 const cmHit=(a,b,m=4)=>a.x<b.x+b.w+m&&a.x+a.w>b.x-m&&a.y<b.y+b.h+m&&a.y+a.h>b.y-m;
 const cmLand=(x,y)=>cmInside(x,y,CM_LAND)&&cmInside(x+8,y,CM_LAND);
+const CM_BEACH=[[776,292],[803,292],[806,330],[816,420],[822,468],[796,468],[788,420],[780,340]];
+const cmBeach=(x,y,m=0)=>cmInside(x,y,CM_BEACH)||(m>0&&[[m,0],[-m,0],[0,m],[0,-m]].some(([a,b])=>cmInside(x+a,y+b,CM_BEACH)));
 const cmZoneAt=(x,y)=>CM_POLY.findIndex(p=>cmInside(x,y,p));
 
 /* --- el río: curva suave (Catmull-Rom) que serpentea entre distritos --- */
-const CM_RIVER_CP=[[-20,352],[55,334],[135,292],[212,252],[300,226],[388,246],[448,292],[502,350],[582,382],[658,358],[712,306],[766,318],[798,370],[850,392]];
+const CM_RIVER_CP=[[-20,352],[55,334],[135,292],[212,252],[300,226],[388,246],[448,292],[502,350],[582,382],[658,358],[712,306],[758,322],[786,354],[850,370]];
 function cmCR(pts,seg){ const out=[]; for(let i=0;i<pts.length-1;i++){ const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
   for(let s=0;s<seg;s++){ const t=s/seg,t2=t*t,t3=t2*t; out.push([0,1].map(k=>.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3))); } }
   out.push(pts[pts.length-1]); return out; }
@@ -3000,13 +3003,13 @@ const CM_NET=(()=>{
   const ys=[20]; while(ys[ys.length-1]<596) ys.push(ys[ys.length-1]+48+r()*20);
   const rw=i=>i%3===1?14:9;           // avenidas cada tres calles
   const SPs=Object.values(CM_SPECIAL);
-  const cls=(x,y)=>{ if(!cmLand(x,y)) return 'x'; if(SPs.some(S=>cmHit({x,y,w:0,h:0},S,3))) return 'x'; return cmRivD(x,y)<CM_RW+2?'w':'l'; };
+  const cls=(x,y)=>{ if(!cmLand(x,y)||cmBeach(x,y,4)) return 'x'; if(SPs.some(S=>cmHit({x,y,w:0,h:0},S,3))) return 'x'; return cmRivD(x,y)<CM_RW+2?'w':'l'; };
   const roads=[];
   const mk=(v,c,a0,a1,w)=>{ const st=2, n=Math.floor((a1-a0)/st); const smp=[];
     for(let i=0;i<=n;i++){ const t=a0+i*st; smp.push(v?cls(c,t):cls(t,c)); }
     // tramos sobre el agua: cortos -> puente, largos -> se corta la calle
     for(let i=0;i<smp.length;){ if(smp[i]!=='w'){ i++; continue; } let j=i; while(j<smp.length&&smp[j]==='w') j++;
-      const ok=i>0&&j<smp.length&&smp[i-1]==='l'&&smp[j]==='l'&&(j-i)*st<=46; for(let k=i;k<j;k++) smp[k]=ok?'b':'x'; i=j; }
+      const ok=w>=14&&i>0&&j<smp.length&&smp[i-1]==='l'&&smp[j]==='l'&&(j-i)*st<=46; const pad=ok?0:3; for(let k=Math.max(0,i-pad);k<Math.min(smp.length,j+pad);k++) smp[k]=ok?'b':'x'; i=j+pad; }
     const pieces=[]; let cur=null;
     smp.forEach((c,i)=>{ const t=a0+i*st; if(c==='x'){ cur=null; return; } const tp=c==='b'?'b':'l';
       if(cur&&cur.t===tp) cur.b=t; else { cur={t:tp,a:t,b:t}; pieces.push(cur); } });
@@ -3029,6 +3032,7 @@ const CM_LOTS=(()=>{
     const B={x:bx,y:by,w:bw,h:bh};
     if(!cmLand(bx+bw/2,by+bh/2)) continue;
     if(SPs.some(S=>cmHit(B,S,1))) continue;
+    if(cmBeach(bx+bw/2,by+bh/2)) continue;
     if(cmRectRiv(B)>CM_RW+4) blocks.push({x:bx-1.5,y:by-1.5,w:bw+3,h:bh+3});
     const vert=bw>bh, k=vert?(bw>56?1+Math.floor(r()*3):1):(bh>50?1+Math.floor(r()*2):1);
     for(let s=0;s<k;s++){
@@ -3036,6 +3040,7 @@ const CM_LOTS=(()=>{
       const L=vert?{x:bx+s*(bw+g)/k,y:by,w:(bw+g)/k-g,h:bh}:{x:bx,y:by+s*(bh+g)/k,w:bw,h:(bh+g)/k-g};
       const cxl=L.x+L.w/2, cyl=L.y+L.h/2;
       if(!cmLand(cxl,cyl)||cmRectRiv(L)<CM_RW+5) continue;
+      if([[L.x,L.y],[L.x+L.w,L.y],[L.x,L.y+L.h],[L.x+L.w,L.y+L.h],[cxl,cyl]].some(q=>cmBeach(q[0],q[1],4))) continue;
       const corners=[[L.x,L.y],[L.x+L.w,L.y],[L.x,L.y+L.h],[L.x+L.w,L.y+L.h]];
       L.z=cmZoneAt(cxl,cyl);
       if(L.z<0){ const zc=corners.map(q=>cmZoneAt(q[0],q[1])).find(z=>z>=0); if(zc!==undefined) L.z=zc; }
@@ -3072,7 +3077,7 @@ const CM_LOTS=(()=>{
   const bank=[];
   for(let i=4;i<CM_RV.length-4;i+=4){ const [x0,y0]=CM_RV[i],[x1,y1]=CM_RV[i+1]; const l=Math.hypot(x1-x0,y1-y0)||1, nx=-(y1-y0)/l, ny=(x1-x0)/l;
     [1,-1].forEach(sg=>{ const x=x0+nx*sg*(CM_RW+7), y=y0+ny*sg*(CM_RW+7);
-      if(!cmLand(x,y)) return; if(CM_NET.roads.some(rd=>Math.abs((rd.v?x:y)-rd.c)<rd.w/2+4)) return; if(Object.values(CM_SPECIAL).some(S=>cmHit({x,y,w:0,h:0},S,4))) return;
+      if(!cmLand(x,y)||cmBeach(x,y,3)) return; if(CM_NET.roads.some(rd=>Math.abs((rd.v?x:y)-rd.c)<rd.w/2+4)) return; if(Object.values(CM_SPECIAL).some(S=>cmHit({x,y,w:0,h:0},S,4))) return;
       bank.push({x,y,s:2.4+((i*7)%5)*.4,z:cmZoneAt(x,y)}); }); }
   return {lots,blocks,lamps,bank,nb};
 })();
@@ -3287,13 +3292,36 @@ function cmHall(L,K,on){
   o+=`<polygon points="${cmPts([[t.T[0][0],t.T[0][1]],[t.T[1][0],t.T[1][1]],[sx+2,sy-16]])}" fill="${cmShade('#3f7f74',K)}"/><polygon points="${cmPts([[t.T[1][0],t.T[1][1]],[t.T[2][0],t.T[2][1]],[sx+2,sy-16]])}" fill="${cmShade('#2f6a60',K)}"/>`;
   return o;
 }
+/* --- desembocadura: el río se ensancha y se abre al mar entre arena --- */
+function cmMouth(kind){
+  const n=CM_RV.length, s0=n-26, L=[], R=[];
+  for(let i=s0;i<n;i++){ const t=(i-s0)/(n-1-s0), [x,y]=CM_RV[i], [x2,y2]=CM_RV[Math.min(n-1,i+1)], [x0,y0]=CM_RV[Math.max(0,i-1)];
+    const dx=x2-x0, dy=y2-y0, l=Math.hypot(dx,dy)||1, nx=-dy/l, ny=dx/l, hw=CM_RW+Math.pow(t,2)*40+(kind==='sand'?14*Math.pow(t,1.3):0);
+    L.push([x+nx*hw,y+ny*hw]); R.push([x-nx*hw,y-ny*hw]); }
+  const pts=[...L,...R.reverse()];
+  if(kind==='sand') return `<polygon points="${cmPts(pts)}" fill="#d9bb84"/><polygon points="${cmPts(pts)}" fill="url(#cmSand)"/>`;
+  return `<polygon points="${cmPts(pts)}" fill="url(#cmMouthG)"/><polygon points="${cmPts(pts)}" fill="url(#cmWave)" opacity=".6"/>`;
+}
+function cmBeachArt(){
+  let o=`<polygon points="${cmPts(CM_BEACH)}" fill="#d9bb84"/><polygon points="${cmPts(CM_BEACH)}" fill="url(#cmSand)"/>`;
+  o+=`<polyline points="${cmPts([[803,292],[806,330],[816,420],[822,468]])}" fill="none" stroke="#f2e2bf" stroke-width="2.4" stroke-opacity=".8"/><polyline points="${cmPts([[809,292],[812,330],[822,420],[828,468]])}" fill="none" stroke="#bfe3ff" stroke-width="1.2" stroke-opacity=".55" class="cm-foam"/>`;
+  // toallas, sombrillas, palmeras y torre del socorrista
+  [[788,312,'#ff3e8e'],[797,438,'#33e1ea'],[806,452,'#ffb12b']].forEach(([x,y,c])=>{ o+=`<rect x="${x-3}" y="${y-1.5}" width="6" height="3" rx=".6" fill="${c}" transform="rotate(20 ${x} ${y})"/>`; });
+  [[795,320,'#ff3e8e'],[790,334,'#33e1ea'],[803,430,'#a4f55a'],[811,456,'#ff3e8e']].forEach(([x,y,c])=>{ o+=`<ellipse cx="${x+3}" cy="${y+2}" rx="4.5" ry="2" fill="rgba(0,0,0,.25)"/><line x1="${x}" y1="${y}" x2="${x+1.5}" y2="${y-4}" stroke="#7a6a58" stroke-width=".7"/><circle cx="${x+1.5}" cy="${y-4.5}" r="4.2" fill="${c}"/><path d="M${x+1.5} ${y-8.7} V${y-.3} M${x-2.7} ${y-4.5} H${x+5.7}" stroke="#fff" stroke-width="1.1" opacity=".8"/>`; });
+  [[784,300],[786,346],[793,424],[799,462]].forEach(([x,y])=>{ o+=`<ellipse cx="${x+5}" cy="${y+1}" rx="6" ry="2" fill="rgba(0,0,0,.25)"/><path d="M${x} ${y} Q ${x+3} ${y-8} ${x+5} ${y-15}" fill="none" stroke="#8a6a44" stroke-width="1.4"/>`;
+    [0,72,144,216,288].forEach(a=>{ const r=a*Math.PI/180; o+=`<path d="M${x+5} ${y-15} q ${f1(Math.cos(r)*4)} ${f1(Math.sin(r)*4-2)} ${f1(Math.cos(r)*7)} ${f1(Math.sin(r)*7+1)}" fill="none" stroke="#3aa45c" stroke-width="1.6" stroke-linecap="round"/>`; }); });
+  const lx=800, ly=346; o+=cmBox(lx,ly,5,4,9,'#e8e0ff',1).o+`<polygon points="${cmPts([[lx+CM_SK*9-1,ly-9],[lx+5+CM_SK*9+1,ly-9],[lx+5+CM_SK*12,ly-12.5],[lx+CM_SK*12,ly-12.5]])}" fill="#ff2d55"/>`;
+  return o;
+}
 /* --- río, puentes y barcos --- */
 function cmRiver(){
   return `<path d="${CM_RIVER}" fill="none" stroke="#4d4668" stroke-width="${2*CM_RW+12}" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="${CM_RIVER}" fill="none" stroke="url(#cmTiles)" stroke-width="${2*CM_RW+12}" stroke-linejoin="round"/>
+  <g clip-path="url(#cmLandClip)">${cmMouth('sand')}</g>
   <path d="${CM_RIVER}" fill="none" stroke="#2c2748" stroke-width="${2*CM_RW+4}" stroke-linejoin="round"/>
   <path d="${CM_RIVER}" fill="none" stroke="#1c3f8e" stroke-width="${2*CM_RW}" stroke-linejoin="round"/>
   <path d="${CM_RIVER}" fill="none" stroke="#3a7ae0" stroke-opacity=".18" stroke-width="${CM_RW}" stroke-linejoin="round"/>
+  ${cmMouth('water')}
   <path d="${CM_RIVER}" fill="none" stroke="url(#cmSpark)" stroke-width="${2*CM_RW-4}" stroke-linejoin="round" class="cm-spark"/>
   <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.38)" stroke-width="1.2" stroke-dasharray="10 26"/>
   <path class="cm-flow b" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="6 30" transform="translate(1 5)"/>
@@ -3393,9 +3421,12 @@ function renderCityMap(flash){
     <pattern id="cmConcrete" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="rgba(0,0,0,.12)" stroke-width=".5"/><circle cx="3" cy="5" r=".4" fill="rgba(0,0,0,.15)"/></pattern>
     <radialGradient id="cmBowl" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#4a4660"/><stop offset=".7" stop-color="#6c6884"/><stop offset="1" stop-color="#c8c4dc"/></radialGradient>
     <linearGradient id="cmPipe" x1="0" x2="1"><stop offset="0" stop-color="#d8d4e8"/><stop offset=".25" stop-color="#7a7690"/><stop offset=".5" stop-color="#5a566e"/><stop offset=".75" stop-color="#7a7690"/><stop offset="1" stop-color="#d8d4e8"/></linearGradient>
+    <pattern id="cmSand" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.5" r=".45" fill="rgba(120,90,40,.25)"/><circle cx="4" cy="4" r=".35" fill="rgba(255,255,255,.35)"/><circle cx="4.6" cy="1" r=".3" fill="rgba(120,90,40,.2)"/></pattern>
+    <linearGradient id="cmMouthG" gradientUnits="userSpaceOnUse" x1="735" y1="0" x2="845" y2="0"><stop offset="0" stop-color="#1c3f8e"/><stop offset=".55" stop-color="#1d3a88"/><stop offset="1" stop-color="#171050"/></linearGradient>
     <pattern id="cmZebra" width="2.4" height="3" patternUnits="userSpaceOnUse"><rect width="1.2" height="3" fill="#e8e0ff"/></pattern>
     <pattern id="cmZebraV" width="3" height="2.4" patternUnits="userSpaceOnUse"><rect width="3" height="1.2" fill="#e8e0ff"/></pattern>
     ${CM_COL.map((c,i)=>`<pattern id="cmAw${i}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="4" fill="${c}"/><rect x="2" width="2" height="4" fill="#f4eaff"/></pattern>`).join('')}
+    <clipPath id="cmRiverClip"><polygon points="${cmPts(CM_LAND.map(([x,y])=>[x>700?x+(y>300&&y<440?12:3):x,y]))}"/></clipPath>
     <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
@@ -3408,7 +3439,8 @@ function renderCityMap(flash){
     ${CM_LOTS.lots.map(L=>cmGround(L,Kz(L.z))).join('')}
     ${cmRoads()}
   </g>
-  ${cmRiver()}
+  ${cmBeachArt()}
+  <g clip-path="url(#cmRiverClip)">${cmRiver()}</g>
   ${cmBridges()}
   <g class="cm-traffic">${cmTraffic()}</g>`;
   // bordes de los distritos (bajo los edificios)
