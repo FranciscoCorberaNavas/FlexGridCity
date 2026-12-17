@@ -781,6 +781,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .gpbtn.city{border-color:rgba(51,225,234,.7);background:rgba(51,225,234,.1);box-shadow:0 0 12px rgba(51,225,234,.25)}
 .btn-city-title{margin-top:.8em}
 @media (prefers-reduced-motion:reduce){.cm-ripple,.cm-swell,.cm-surf,.cm-buoy,.cm-bob,.cm-border,.cm-w,.cm-waves,.cm-car,.cm-flow,.cm-siren,.cm-hit.flash,.cm-beacon,.cm-fount,.cm-crane,.cm-d.flash .cm-flashov,.cm-d.flash .cm-edge,.cm-label.flash{animation:none!important}}
+.cm-heli,.cm-heli-sh,.cm-patrol{pointer-events:none}.cm-heli{filter:drop-shadow(0 0 3px rgba(61,139,255,.5))}
 </style>
 </head>
 <body>
@@ -2980,7 +2981,7 @@ function cmShade(hex,k){ const n=parseInt(hex.slice(1),16); const c=[n>>16,(n>>8
 const cmPts=a=>a.map(q=>f1(q[0])+','+f1(q[1])).join(' ');
 const cmHit=(a,b,m=4)=>a.x<b.x+b.w+m&&a.x+a.w>b.x-m&&a.y<b.y+b.h+m&&a.y+a.h>b.y-m;
 const cmLand=(x,y)=>cmInside(x,y,CM_LAND)&&cmInside(x+8,y,CM_LAND);
-const CM_BEACH=[[776,292],[803,292],[806,330],[816,420],[822,468],[796,468],[788,420],[780,340]];
+const CM_BEACH=[[768,226],[800,226],[802,250],[806,330],[816,420],[822,468],[796,468],[788,420],[764,350],[760,280]];
 const cmBeach=(x,y,m=0)=>cmInside(x,y,CM_BEACH)||(m>0&&[[m,0],[-m,0],[0,m],[0,-m]].some(([a,b])=>cmInside(x+a,y+b,CM_BEACH)));
 const cmZoneAt=(x,y)=>CM_POLY.findIndex(p=>cmInside(x,y,p));
 
@@ -3097,7 +3098,7 @@ const CM_LOTS=(()=>{
 /* --- rutas de los vehículos: vueltas a manzanas por calles transitables --- */
 const CM_ROUTES=(()=>{
   const {xs,ys,V,H,okSeg}=CM_NET, r=cmRand(9091), out=[];
-  const kinds=['car','car','taxi','bus','car','truck','police','car','taxi','car','bus','car','ambulance','car','truck','car'];
+  const kinds=['car','police','taxi','bus','car','truck','police','car','taxi','car','bus','police','ambulance','car','truck','car'];
   for(let tries=0;tries<400&&out.length<kinds.length;tries++){
     const i1=Math.floor(r()*(xs.length-2)), i2=Math.min(xs.length-1,i1+1+Math.floor(r()*4));
     const j1=Math.floor(r()*(ys.length-2)), j2=Math.min(ys.length-1,j1+1+Math.floor(r()*3));
@@ -3312,19 +3313,27 @@ function cmSeaArt(){
   <polyline points="${coast.join(' ')}" fill="none" stroke="#e8c98f" stroke-opacity=".55" stroke-width="9"/>
   <polyline points="${coast.join(' ')}" fill="none" stroke="#dff0ff" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="14 6 4 8" transform="translate(6 0)" class="cm-surf"/>
   <polyline points="${coast.join(' ')}" fill="none" stroke="#bfe3ff" stroke-opacity=".28" stroke-width="1" stroke-dasharray="8 10 3 12" transform="translate(12 0)" class="cm-surf b"/>`;
-  // muelle de madera al sur de la playa
-  const px=829, py=503, H=4;
-  o+=`<rect x="${px+4}" y="${py+5}" width="74" height="8" fill="rgba(0,0,0,.35)"/><rect x="${px+62}" y="${py-14}" width="14" height="40" fill="rgba(0,0,0,.35)" transform="translate(4 5)"/>`;
-  for(let x=px+6;x<px+70;x+=9) o+=`<rect x="${x}" y="${py+6}" width="1.6" height="4" fill="#3a2a1c"/><ellipse cx="${x+.8}" cy="${py+10.5}" rx="2.4" ry=".8" fill="none" stroke="rgba(200,230,255,.35)" stroke-width=".5"/>`;
-  o+=`<polygon points="${cmPts([[px,py+8],[px+70,py+8],[px+70+CM_SK*H,py+8-H],[px+CM_SK*H,py+8-H]])}" fill="#5a4230"/>`;
-  o+=`<rect x="${f1(px+CM_SK*H)}" y="${py-H}" width="70" height="8" fill="url(#cmPlanks)"/>`;
-  o+=`<rect x="${f1(px+60+CM_SK*H)}" y="${py-16-H}" width="16" height="40" fill="url(#cmPlanksV)"/><polygon points="${cmPts([[px+60,py+24],[px+76,py+24],[px+76+CM_SK*H,py+24-H],[px+60+CM_SK*H,py+24-H]])}" fill="#5a4230"/>`;
-  [[px+62,py-18],[px+76,py-18],[px+62,py+22],[px+76,py+22]].forEach(([x,y])=>{ o+=`<line x1="${f1(x+CM_SK*H)}" y1="${y-H}" x2="${f1(x+CM_SK*(H+8))}" y2="${y-H-8}" stroke="#6a6488" stroke-width=".8"/><circle cx="${f1(x+CM_SK*(H+8))}" cy="${y-H-8}" r="1.5" fill="#ffe6a8" class="cm-lamp"/>`; });
-  // barquitos amarrados
-  const dinghy=(x,y,c,r)=>`<g transform="translate(${x} ${y}) rotate(${r})" class="cm-bob"><ellipse cx="1" cy="1.5" rx="7" ry="2.6" fill="rgba(0,0,0,.3)"/><path d="M-7 -2.4 L4 -2.4 Q8 0 4 2.4 L-7 2.4 Z" fill="#f4f0ff"/><path d="M-5.5 -1.4 L3 -1.4 Q5.5 0 3 1.4 L-5.5 1.4 Z" fill="${c}"/><line x1="-1" y1="0" x2="1.5" y2="-11" stroke="#d8d4e8" stroke-width=".7"/><path d="M1.5 -11 L1.6 -2 L7 -2.5 Z" fill="#f4f0ff" opacity=".9"/></g>`;
-  o+=dinghy(px+30,py-10,'#3d8bff',0)+dinghy(px+48,py+16,'#ff3e8e',8)+dinghy(px+88,py+12,'#ffb12b',-80);
+  // puerto deportivo al sur de la playa: muelle principal, pantalanes y barcos amarrados
+  const px=829, py=503, H=4, PL=110;
+  const deck=(x,y,w,h)=>`<rect x="${x+4}" y="${y+5}" width="${w}" height="${h}" fill="rgba(0,0,0,.35)"/>`+
+    `<polygon points="${cmPts([[x,y+h],[x+w,y+h],[x+w+CM_SK*H,y+h-H],[x+CM_SK*H,y+h-H]])}" fill="#5a4230"/>`+
+    `<rect x="${f1(x+CM_SK*H)}" y="${y-H}" width="${w}" height="${h}" fill="url(#${w>h?'cmPlanks':'cmPlanksV'})"/>`;
+  for(let x=px+6;x<px+PL;x+=10) o+=`<ellipse cx="${x+.8}" cy="${py+12}" rx="2.4" ry=".8" fill="none" stroke="rgba(200,230,255,.35)" stroke-width=".5"/>`;
+  o+=deck(px,py,PL,9);
+  [px+30,px+62,px+94].forEach(fx=>{ o+=deck(fx,py-34,7,34)+deck(fx,py+9,7,30); });
+  o+=deck(px+PL-6,py-40,12,80);
+  // espigón de rocas que protege el puerto
+  o+=`<path d="M${px+PL+14} ${py-56} Q ${px+PL+30} ${py} ${px+PL+14} ${py+58}" fill="none" stroke="#5a566e" stroke-width="7" stroke-linecap="round"/><path d="M${px+PL+14} ${py-56} Q ${px+PL+30} ${py} ${px+PL+14} ${py+58}" fill="none" stroke="#8a86a0" stroke-width="3" stroke-dasharray="2 2.6" stroke-linecap="round"/><circle cx="${px+PL+14}" cy="${py-56}" r="2.4" fill="#ff2d55" class="cm-blink"/><circle cx="${px+PL+14}" cy="${py+58}" r="2.4" fill="#a4f55a" class="cm-blink"/>`;
+  [[px+2,py-2],[px+PL-4,py-44],[px+PL+8,py-44],[px+PL-4,py+42],[px+PL+8,py+42],[px+32,py-36],[px+64,py-36],[px+96,py-36]].forEach(([x,y])=>{ o+=`<line x1="${f1(x+CM_SK*H)}" y1="${y-H}" x2="${f1(x+CM_SK*(H+8))}" y2="${y-H-8}" stroke="#6a6488" stroke-width=".8"/><circle cx="${f1(x+CM_SK*(H+8))}" cy="${y-H-8}" r="1.5" fill="#ffe6a8" class="cm-lamp"/>`; });
+  // barcos amarrados (proa hacia el pantalán)
+  const sail=(x,y,c,r,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" class="cm-bob"><ellipse cx="1" cy="1.5" rx="8" ry="2.8" fill="rgba(0,0,0,.3)"/><path d="M-8 -2.6 L4 -2.6 Q9 0 4 2.6 L-8 2.6 Z" fill="#f4f0ff"/><path d="M-6.4 -1.5 L3 -1.5 Q6 0 3 1.5 L-6.4 1.5 Z" fill="${c}"/><line x1="-1" y1="0" x2="1.5" y2="-13" stroke="#d8d4e8" stroke-width=".7"/><line x1="1.5" y1="-13" x2="7" y2="-1" stroke="#d8d4e8" stroke-width=".3"/></g>`;
+  const yacht=(x,y,r,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" class="cm-bob"><ellipse cx="1" cy="2" rx="11" ry="3.6" fill="rgba(0,0,0,.3)"/><path d="M-11 -3.4 L6 -3.4 Q13 0 6 3.4 L-11 3.4 Z" fill="#f4f4ff"/><path d="M-8 -2.2 L3 -2.2 Q6 0 3 2.2 L-8 2.2 Z" fill="#d8d4e8"/><rect x="-6" y="-1.6" width="7" height="3.2" rx="1" fill="#1a2a50"/><rect x="-10.6" y="-3" width="2" height="6" fill="#33e1ea" opacity=".7"/><circle cx="2" cy="0" r=".8" fill="#ffe2a0"/></g>`;
+  const fisher=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})" class="cm-bob"><ellipse cx="1" cy="2" rx="10" ry="3.4" fill="rgba(0,0,0,.3)"/><path d="M-9 -3.4 L5 -3.4 Q11 0 5 3.4 L-9 3.4 Z" fill="#c0392b"/><path d="M-7.6 -2.2 L4 -2.2 Q8 0 4 2.2 L-7.6 2.2 Z" fill="#3a6aa0"/><rect x="-1" y="-1.8" width="4" height="3.6" fill="#f4f0ff"/><line x1="-6" y1="0" x2="-4" y2="-12" stroke="#d8d4e8" stroke-width=".8"/><line x1="-4" y1="-12" x2="-10" y2="-3" stroke="#d8d4e8" stroke-width=".4"/><circle cx="1" cy="-.2" r=".7" fill="#ffe2a0" class="cm-blink"/></g>`;
+  o+=sail(px+24,py-22,'#3d8bff',90)+sail(px+43,py-14,'#ff3e8e',-90)+yacht(px+56,py-26,90,.9)+sail(px+75,py-16,'#ffb12b',-90)+yacht(px+88,py-24,90,.85);
+  o+=fisher(px+24,py+22,90)+sail(px+43,py+28,'#a4f55a',-90)+yacht(px+56,py+24,90,.9)+sail(px+75,py+30,'#33e1ea',-90)+fisher(px+88,py+22,90);
+  o+=yacht(px+PL+1,py-22,0,1.1)+sail(px+PL+1,py+24,'#ff3e8e',0,1.1);
   // boyas
-  [[858,330,'#ff2d55'],[872,412,'#ffd21a'],[902,296,'#ffd21a'],[928,452,'#ff2d55'],[880,580,'#ffd21a'],[958,372,'#ff2d55']].forEach(([x,y,c],i)=>{
+  [[858,330,'#ff2d55'],[872,412,'#ffd21a'],[902,296,'#ffd21a'],[928,452,'#ff2d55'],[900,600,'#ffd21a'],[958,372,'#ff2d55']].forEach(([x,y,c],i)=>{
     o+=`<g class="cm-buoy" style="animation-delay:${(i*.37).toFixed(2)}s"><ellipse cx="${x}" cy="${y+1.5}" rx="5" ry="1.8" fill="none" stroke="rgba(220,240,255,.35)" stroke-width=".6"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/><rect x="${x-2.6}" y="${y-.5}" width="5.2" height="1.2" fill="#fff" opacity=".85"/><line x1="${x}" y1="${y-2.6}" x2="${x+CM_SK*5}" y2="${y-7}" stroke="#d8d4e8" stroke-width=".6"/><circle cx="${f1(x+CM_SK*5)}" cy="${y-7.5}" r="1" fill="${c}" class="cm-blink"/></g>`; });
   // carguero fondeado en mitad de la bahía
   const sx=922, sy=170;
@@ -3334,6 +3343,8 @@ function cmSeaArt(){
   for(let r=0;r<6;r++) for(let c=0;c<3;c++) ship+=`<rect x="${-9+c*6.2}" y="${-24+r*8.4}" width="5.6" height="7.6" fill="${cc[(r*3+c*2)%cc.length]}" opacity=".85"/><rect x="${-9+c*6.2}" y="${-24+r*8.4}" width="5.6" height="1.6" fill="#fff" opacity=".25"/>`;
   ship+=`<rect x="-9" y="28" width="18" height="12" rx="1" fill="#e8e4f4"/><rect x="-8" y="30" width="16" height="2" fill="#1a2a50"/><rect x="-8" y="34" width="16" height="1.6" fill="#ffe2a0" opacity=".9"/><rect x="-2" y="38" width="4" height="5" fill="#ff3e8e"/><circle cx="0" cy="-40" r="1.4" fill="#fff6c8" class="cm-blink"/><circle cx="-11" cy="0" r="1" fill="#ff2d55"/><circle cx="11" cy="0" r="1" fill="#33e1ea"/>`;
   o+=`<g transform="translate(${sx} ${sy}) rotate(-14)" class="cm-ship"><path d="M-12 46 Q-20 80 -30 110 M12 46 Q20 80 30 110" fill="none" stroke="rgba(220,240,255,.18)" stroke-width="1.2"/>${ship}</g>`;
+  // patrullera de aduanas (policía)
+  o+=`<g class="cm-patrol"><path d="M-22 -3 L-12 -1.2 M-22 3 L-12 1.2" stroke="rgba(220,240,255,.55)" stroke-width=".9"/><path d="M-13 -1.8 Q-24 0 -13 1.8" fill="rgba(220,240,255,.35)"/><ellipse cx="0" cy="2.2" rx="13" ry="3.4" fill="rgba(0,0,0,.35)"/><path d="M-12 -4 L6 -4 Q13 -2 14 0 Q13 2 6 4 L-12 4 Z" fill="#1c2c66"/><path d="M-12 -4 L6 -4 Q13 -2 14 0 Q13 2 6 4 L-12 4 Z" fill="none" stroke="#ff8a3d" stroke-width="1"/><path d="M-4 -4 L-1 -4 L-6 4 L-9 4 Z" fill="#ffd21a"/><rect x="-1" y="-2.6" width="8" height="5.2" rx="1.2" fill="#e8ecff"/><rect x="4.4" y="-2.2" width="1.6" height="4.4" rx=".4" fill="#1a2a50"/><rect x="1" y="-1.6" width="1.6" height="1.5" fill="#3d8bff" class="cm-siren"/><rect x="1" y=".1" width="1.6" height="1.5" fill="#ff2d55" class="cm-siren b"/><rect x="-11" y="-2" width="2.4" height="4" rx=".6" fill="#2a3a7a"/><animateMotion dur="58s" begin="-12s" repeatCount="indefinite" rotate="auto" path="M905 540 C 930 470, 960 400, 935 330 S 870 230, 905 150 S 985 60, 975 180 S 990 420, 975 560 S 920 640, 905 540"/></g>`;
   // velero navegando
   o+=`<g class="cm-sail"><ellipse cx="0" cy="2" rx="8" ry="2.4" fill="rgba(0,0,0,.3)"/><path d="M-7 -2.4 L5 -2.4 Q9 0 5 2.4 L-7 2.4 Z" fill="#f4f0ff"/><line x1="-1" y1="0" x2="1" y2="-16" stroke="#d8d4e8" stroke-width=".7"/><path d="M1 -16 L1.4 -2 L9 -3 Z" fill="#fff" opacity=".95"/><path d="M-1 -14 L-1.2 -2 L-7 -2.6 Z" fill="#ff3e8e" opacity=".85"/><path d="M-7 0 L-16 -2 M-7 0 L-16 2" stroke="rgba(220,240,255,.4)" stroke-width=".5"/><animateMotion dur="70s" repeatCount="indefinite" path="M880 610 C 900 480, 960 420, 950 300 S 880 120, 900 -10 S 990 200, 980 420 S 900 620, 880 610"/></g>`;
   return o;
@@ -3350,12 +3361,13 @@ function cmMouth(kind){
 }
 function cmBeachArt(){
   let o=`<polygon points="${cmPts(CM_BEACH)}" fill="#d9bb84"/><polygon points="${cmPts(CM_BEACH)}" fill="url(#cmSand)"/>`;
-  o+=`<polyline points="${cmPts([[803,292],[806,330],[816,420],[822,468]])}" fill="none" stroke="#f2e2bf" stroke-width="2.4" stroke-opacity=".8"/><polyline points="${cmPts([[809,292],[812,330],[822,420],[828,468]])}" fill="none" stroke="#bfe3ff" stroke-width="1.2" stroke-opacity=".55" class="cm-foam"/>`;
+  o+=`<polyline points="${cmPts([[800,226],[802,250],[806,330],[816,420],[822,468]])}" fill="none" stroke="#f2e2bf" stroke-width="2.4" stroke-opacity=".8"/><polyline points="${cmPts([[806,226],[808,250],[812,330],[822,420],[828,468]])}" fill="none" stroke="#bfe3ff" stroke-width="1.2" stroke-opacity=".55" class="cm-foam"/>`;
   // toallas, sombrillas, palmeras y torre del socorrista
-  [[788,312,'#ff3e8e'],[797,438,'#33e1ea'],[806,452,'#ffb12b']].forEach(([x,y,c])=>{ o+=`<rect x="${x-3}" y="${y-1.5}" width="6" height="3" rx=".6" fill="${c}" transform="rotate(20 ${x} ${y})"/>`; });
-  [[795,320,'#ff3e8e'],[790,334,'#33e1ea'],[803,430,'#a4f55a'],[811,456,'#ff3e8e']].forEach(([x,y,c])=>{ o+=`<ellipse cx="${x+3}" cy="${y+2}" rx="4.5" ry="2" fill="rgba(0,0,0,.25)"/><line x1="${x}" y1="${y}" x2="${x+1.5}" y2="${y-4}" stroke="#7a6a58" stroke-width=".7"/><circle cx="${x+1.5}" cy="${y-4.5}" r="4.2" fill="${c}"/><path d="M${x+1.5} ${y-8.7} V${y-.3} M${x-2.7} ${y-4.5} H${x+5.7}" stroke="#fff" stroke-width="1.1" opacity=".8"/>`; });
-  [[784,300],[786,346],[793,424],[799,462]].forEach(([x,y])=>{ o+=`<ellipse cx="${x+5}" cy="${y+1}" rx="6" ry="2" fill="rgba(0,0,0,.25)"/><path d="M${x} ${y} Q ${x+3} ${y-8} ${x+5} ${y-15}" fill="none" stroke="#8a6a44" stroke-width="1.4"/>`;
+  [[788,312,'#ff3e8e'],[797,438,'#33e1ea'],[806,452,'#ffb12b'],[778,262,'#a4f55a'],[791,248,'#ff3e8e'],[772,300,'#3d8bff'],[786,284,'#ffb12b']].forEach(([x,y,c])=>{ o+=`<rect x="${x-3}" y="${y-1.5}" width="6" height="3" rx=".6" fill="${c}" transform="rotate(20 ${x} ${y})"/>`; });
+  [[795,320,'#ff3e8e'],[790,334,'#33e1ea'],[803,430,'#a4f55a'],[811,456,'#ff3e8e'],[784,256,'#ffb12b'],[796,268,'#33e1ea'],[776,282,'#ff3e8e'],[790,296,'#a4f55a'],[770,318,'#ffb12b']].forEach(([x,y,c])=>{ o+=`<ellipse cx="${x+3}" cy="${y+2}" rx="4.5" ry="2" fill="rgba(0,0,0,.25)"/><line x1="${x}" y1="${y}" x2="${x+1.5}" y2="${y-4}" stroke="#7a6a58" stroke-width=".7"/><circle cx="${x+1.5}" cy="${y-4.5}" r="4.2" fill="${c}"/><path d="M${x+1.5} ${y-8.7} V${y-.3} M${x-2.7} ${y-4.5} H${x+5.7}" stroke="#fff" stroke-width="1.1" opacity=".8"/>`; });
+  [[784,300],[786,346],[793,424],[799,462],[766,240],[772,232],[764,290],[768,334]].forEach(([x,y])=>{ o+=`<ellipse cx="${x+5}" cy="${y+1}" rx="6" ry="2" fill="rgba(0,0,0,.25)"/><path d="M${x} ${y} Q ${x+3} ${y-8} ${x+5} ${y-15}" fill="none" stroke="#8a6a44" stroke-width="1.4"/>`;
     [0,72,144,216,288].forEach(a=>{ const r=a*Math.PI/180; o+=`<path d="M${x+5} ${y-15} q ${f1(Math.cos(r)*4)} ${f1(Math.sin(r)*4-2)} ${f1(Math.cos(r)*7)} ${f1(Math.sin(r)*7+1)}" fill="none" stroke="#3aa45c" stroke-width="1.6" stroke-linecap="round"/>`; }); });
+  o+=`<rect x="772" y="270" width="14" height="8" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".5"/><line x1="779" y1="270" x2="779" y2="278" stroke="#fff" stroke-width=".5"/><line x1="779" y1="270" x2="${f1(779+CM_SK*4)}" y2="266" stroke="#d8d4e8" stroke-width=".6"/><line x1="779" y1="278" x2="${f1(779+CM_SK*4)}" y2="274" stroke="#d8d4e8" stroke-width=".6"/><line x1="${f1(779+CM_SK*4)}" y1="266" x2="${f1(779+CM_SK*4)}" y2="274" stroke="#fff" stroke-width=".9" stroke-dasharray=".8 .6"/><circle cx="775" cy="272" r="1" fill="#fff"/>`;
   const lx=800, ly=346; o+=cmBox(lx,ly,5,4,9,'#e8e0ff',1).o+`<polygon points="${cmPts([[lx+CM_SK*9-1,ly-9],[lx+5+CM_SK*9+1,ly-9],[lx+5+CM_SK*12,ly-12.5],[lx+CM_SK*12,ly-12.5]])}" fill="#ff2d55"/>`;
   return o;
 }
@@ -3521,7 +3533,14 @@ function renderCityMap(flash){
         <text class="cm-prog" y="21">${s.full?'✓ ILUMINADO':`${s.d}/${s.n} misiones`}</text>
       </g>`;
   });
-  svg+=`<g class="cm-labels">${labels}</g>
+  svg+=`<g class="cm-labels">${labels}</g>`;
+  // helicóptero de policía sobrevolando la ciudad (sombra en el suelo + aparato en altura)
+  const HP='M140 520 C 260 330, 420 120, 640 110 S 930 260, 780 430 S 480 600, 300 560 S 60 640, 140 520 Z';
+  const heliBody=`<path d="M-4 -.6 L-17 -.4 L-17 .4 L-4 .6 Z" fill="#20306e"/><rect x="-19" y="-3" width="2.4" height="6" rx=".6" fill="#20306e"/><path d="M-6 -3.6 L5 -3.6 Q10 -2.6 10 0 Q10 2.6 5 3.6 L-6 3.6 Q-8 0 -6 -3.6 Z" fill="#1c2c66"/><path d="M-6 -1 H8 M-6 1 H8" stroke="#f4f4ff" stroke-width=".7"/><path d="M4 -3 Q9.4 -2 9.4 0 Q9.4 2 4 3 Z" fill="#7fd6ff" fill-opacity=".85"/><path d="M-5 -5 H5 M-5 5 H5" stroke="#9aa0c0" stroke-width=".8"/><rect x="-1.6" y="-3.8" width="1.4" height="1.2" fill="#ff2d55" class="cm-siren"/><rect x="-1.6" y="2.6" width="1.4" height="1.2" fill="#3d8bff" class="cm-siren b"/><circle cx="-18" cy="0" r=".8" fill="#ff2d55" class="cm-blink"/>`;
+  const rotor=`<g><line x1="-13" y1="0" x2="13" y2="0" stroke="rgba(230,235,255,.75)" stroke-width="1.1"/><line x1="0" y1="-13" x2="0" y2="13" stroke="rgba(230,235,255,.75)" stroke-width="1.1"/><circle r="13" fill="rgba(230,235,255,.08)"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".35s" repeatCount="indefinite"/></g><circle r="1.4" fill="#cfd4ec"/>`;
+  svg+=`<g class="cm-heli-sh" opacity=".35"><g transform="scale(1.3)"><ellipse rx="10" ry="4.2" fill="#000"/><path d="M-4 0 L-18 0" stroke="#000" stroke-width="1.6"/></g><animateMotion dur="64s" repeatCount="indefinite" rotate="auto" path="${HP}"/></g>`;
+  svg+=`<g transform="translate(${f1(CM_SK*42)},-42)"><g class="cm-heli"><g transform="scale(1.3)">${heliBody}${rotor}</g><animateMotion dur="64s" repeatCount="indefinite" rotate="auto" path="${HP}"/></g></g>`;
+  svg+=`
   <g transform="translate(948,40)"><circle r="20" fill="rgba(8,5,20,.7)" stroke="rgba(255,255,255,.25)"/><path d="M0 -15 L5 0 L0 15 L-5 0Z" fill="#ff3e8e"/><path d="M0 0 L5 0 L0 15 L-5 0Z" fill="#e8e0ff"/><text y="-24" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">N</text></g>
   </svg>`;
   $('#cmMap').innerHTML=svg;
