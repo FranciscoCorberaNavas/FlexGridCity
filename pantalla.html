@@ -748,6 +748,18 @@ body.avmodal-open{overflow:hidden}
 .cm-spark{animation:cmSpark 3s ease-in-out infinite alternate}
 @keyframes cmSpark{from{opacity:.4}to{opacity:1}}
 .cm-foam{animation:cmSpark 2.4s ease-in-out infinite alternate}
+.cm-ripple{animation:cmRip 9s linear infinite}
+.cm-swell{animation:cmRip 16s linear infinite reverse}
+.cm-glint{animation:cmSpark 2.2s ease-in-out infinite alternate}
+@keyframes cmRip{to{transform:translate(34px,11px)}}
+.cm-surf{animation:cmSurf 4s linear infinite}
+.cm-surf.b{animation-duration:6s;animation-direction:reverse}
+@keyframes cmSurf{to{stroke-dashoffset:-64}}
+.cm-buoy,.cm-bob{animation:cmBob 2.6s ease-in-out infinite;transform-box:fill-box}
+.cm-ship{animation:none}
+@keyframes cmBob{50%{translate:0 1.2px}}
+.cm-blink{animation:cmBeacon 1.4s steps(2) infinite}
+.cm-sail{pointer-events:none}
 .cm-hit{fill:#fff;fill-opacity:0;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}
 .cm-hit:hover,.cm-hit:focus-visible{stroke:var(--c);fill-opacity:.04}
 .cm-hit.flash{animation:cmHitFlash 1.8s ease-out}
@@ -768,7 +780,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .cmactions{display:flex;justify-content:flex-end;margin-top:14px}
 .gpbtn.city{border-color:rgba(51,225,234,.7);background:rgba(51,225,234,.1);box-shadow:0 0 12px rgba(51,225,234,.25)}
 .btn-city-title{margin-top:.8em}
-@media (prefers-reduced-motion:reduce){.cm-border,.cm-w,.cm-waves,.cm-car,.cm-flow,.cm-siren,.cm-hit.flash,.cm-beacon,.cm-fount,.cm-crane,.cm-d.flash .cm-flashov,.cm-d.flash .cm-edge,.cm-label.flash{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.cm-ripple,.cm-swell,.cm-surf,.cm-buoy,.cm-bob,.cm-border,.cm-w,.cm-waves,.cm-car,.cm-flow,.cm-siren,.cm-hit.flash,.cm-beacon,.cm-fount,.cm-crane,.cm-d.flash .cm-flashov,.cm-d.flash .cm-edge,.cm-label.flash{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2957,7 +2969,7 @@ const CM_POLY=[
   [[500,40],[788,40],[770,120],[798,200],[790,246],[500,246]]                // 5 Torre de las Áreas
 ];
 const CM_COL=['#ff3e8e','#33e1ea','#ffb12b','#a4f55a','#b48cff'];
-const CM_SEA='815,0 1000,0 1000,620 852,620 842,560 830,500 816,420 806,330 802,250 812,160 792,80';
+const CM_SEA='815,-50 1000,-50 1000,620 852,620 842,560 830,500 816,420 806,330 802,250 812,160 792,80';
 const CM_LAND=[[-20,-60],[815,-60],[815,0],[792,80],[812,160],[802,250],[806,330],[816,420],[830,500],[842,560],[852,620],[852,640],[-20,640]];
 const CM_SPECIAL={0:{t:'skate',x:338,y:520,w:112,h:60},3:{t:'stadium',x:56,y:84,w:156,h:112},1:{t:'arena',x:58,y:430,w:124,h:96},4:{t:'hall',x:516,y:56,w:118,h:84}};
 const CM_SK=.42;   // desplazamiento lateral por unidad de altura (perspectiva oblicua)
@@ -3292,6 +3304,40 @@ function cmHall(L,K,on){
   o+=`<polygon points="${cmPts([[t.T[0][0],t.T[0][1]],[t.T[1][0],t.T[1][1]],[sx+2,sy-16]])}" fill="${cmShade('#3f7f74',K)}"/><polygon points="${cmPts([[t.T[1][0],t.T[1][1]],[t.T[2][0],t.T[2][1]],[sx+2,sy-16]])}" fill="${cmShade('#2f6a60',K)}"/>`;
   return o;
 }
+/* --- mar: profundidad, oleaje, espuma, muelle, boyas y barcos --- */
+function cmSeaArt(){
+  const coast=CM_SEA.split(' ').slice(3).concat(['815,-50']);
+  let o=`<polygon points="${CM_SEA}" fill="url(#cmSea)"/><polygon points="${CM_SEA}" fill="url(#cmSeaGlow)"/>
+  <polygon points="${CM_SEA}" fill="url(#cmRipple2)" class="cm-swell"/><polygon points="${CM_SEA}" fill="url(#cmRipple)" class="cm-ripple"/><polygon points="${CM_SEA}" fill="url(#cmGlint)" class="cm-glint"/>
+  <polyline points="${coast.join(' ')}" fill="none" stroke="#e8c98f" stroke-opacity=".55" stroke-width="9"/>
+  <polyline points="${coast.join(' ')}" fill="none" stroke="#dff0ff" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="14 6 4 8" transform="translate(6 0)" class="cm-surf"/>
+  <polyline points="${coast.join(' ')}" fill="none" stroke="#bfe3ff" stroke-opacity=".28" stroke-width="1" stroke-dasharray="8 10 3 12" transform="translate(12 0)" class="cm-surf b"/>`;
+  // muelle de madera al sur de la playa
+  const px=829, py=503, H=4;
+  o+=`<rect x="${px+4}" y="${py+5}" width="74" height="8" fill="rgba(0,0,0,.35)"/><rect x="${px+62}" y="${py-14}" width="14" height="40" fill="rgba(0,0,0,.35)" transform="translate(4 5)"/>`;
+  for(let x=px+6;x<px+70;x+=9) o+=`<rect x="${x}" y="${py+6}" width="1.6" height="4" fill="#3a2a1c"/><ellipse cx="${x+.8}" cy="${py+10.5}" rx="2.4" ry=".8" fill="none" stroke="rgba(200,230,255,.35)" stroke-width=".5"/>`;
+  o+=`<polygon points="${cmPts([[px,py+8],[px+70,py+8],[px+70+CM_SK*H,py+8-H],[px+CM_SK*H,py+8-H]])}" fill="#5a4230"/>`;
+  o+=`<rect x="${f1(px+CM_SK*H)}" y="${py-H}" width="70" height="8" fill="url(#cmPlanks)"/>`;
+  o+=`<rect x="${f1(px+60+CM_SK*H)}" y="${py-16-H}" width="16" height="40" fill="url(#cmPlanksV)"/><polygon points="${cmPts([[px+60,py+24],[px+76,py+24],[px+76+CM_SK*H,py+24-H],[px+60+CM_SK*H,py+24-H]])}" fill="#5a4230"/>`;
+  [[px+62,py-18],[px+76,py-18],[px+62,py+22],[px+76,py+22]].forEach(([x,y])=>{ o+=`<line x1="${f1(x+CM_SK*H)}" y1="${y-H}" x2="${f1(x+CM_SK*(H+8))}" y2="${y-H-8}" stroke="#6a6488" stroke-width=".8"/><circle cx="${f1(x+CM_SK*(H+8))}" cy="${y-H-8}" r="1.5" fill="#ffe6a8" class="cm-lamp"/>`; });
+  // barquitos amarrados
+  const dinghy=(x,y,c,r)=>`<g transform="translate(${x} ${y}) rotate(${r})" class="cm-bob"><ellipse cx="1" cy="1.5" rx="7" ry="2.6" fill="rgba(0,0,0,.3)"/><path d="M-7 -2.4 L4 -2.4 Q8 0 4 2.4 L-7 2.4 Z" fill="#f4f0ff"/><path d="M-5.5 -1.4 L3 -1.4 Q5.5 0 3 1.4 L-5.5 1.4 Z" fill="${c}"/><line x1="-1" y1="0" x2="1.5" y2="-11" stroke="#d8d4e8" stroke-width=".7"/><path d="M1.5 -11 L1.6 -2 L7 -2.5 Z" fill="#f4f0ff" opacity=".9"/></g>`;
+  o+=dinghy(px+30,py-10,'#3d8bff',0)+dinghy(px+48,py+16,'#ff3e8e',8)+dinghy(px+88,py+12,'#ffb12b',-80);
+  // boyas
+  [[858,330,'#ff2d55'],[872,412,'#ffd21a'],[902,296,'#ffd21a'],[928,452,'#ff2d55'],[880,580,'#ffd21a'],[958,372,'#ff2d55']].forEach(([x,y,c],i)=>{
+    o+=`<g class="cm-buoy" style="animation-delay:${(i*.37).toFixed(2)}s"><ellipse cx="${x}" cy="${y+1.5}" rx="5" ry="1.8" fill="none" stroke="rgba(220,240,255,.35)" stroke-width=".6"/><circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/><rect x="${x-2.6}" y="${y-.5}" width="5.2" height="1.2" fill="#fff" opacity=".85"/><line x1="${x}" y1="${y-2.6}" x2="${x+CM_SK*5}" y2="${y-7}" stroke="#d8d4e8" stroke-width=".6"/><circle cx="${f1(x+CM_SK*5)}" cy="${y-7.5}" r="1" fill="${c}" class="cm-blink"/></g>`; });
+  // carguero fondeado en mitad de la bahía
+  const sx=922, sy=170;
+  let ship=`<path d="M-12 46 L12 46 L14 -30 L0 -48 L-14 -30 Z" fill="rgba(0,0,0,.35)" transform="translate(5 4)"/>`;
+  ship+=`<path d="M-12 46 L12 46 L14 -30 L0 -48 L-14 -30 Z" fill="#7a1f3a"/><path d="M-10 44 L10 44 L11.6 -28 L0 -44 L-11.6 -28 Z" fill="#3a3558"/>`;
+  const cc=['#ff3e8e','#33e1ea','#ffb12b','#a4f55a','#3d8bff','#f4f0ff'];
+  for(let r=0;r<6;r++) for(let c=0;c<3;c++) ship+=`<rect x="${-9+c*6.2}" y="${-24+r*8.4}" width="5.6" height="7.6" fill="${cc[(r*3+c*2)%cc.length]}" opacity=".85"/><rect x="${-9+c*6.2}" y="${-24+r*8.4}" width="5.6" height="1.6" fill="#fff" opacity=".25"/>`;
+  ship+=`<rect x="-9" y="28" width="18" height="12" rx="1" fill="#e8e4f4"/><rect x="-8" y="30" width="16" height="2" fill="#1a2a50"/><rect x="-8" y="34" width="16" height="1.6" fill="#ffe2a0" opacity=".9"/><rect x="-2" y="38" width="4" height="5" fill="#ff3e8e"/><circle cx="0" cy="-40" r="1.4" fill="#fff6c8" class="cm-blink"/><circle cx="-11" cy="0" r="1" fill="#ff2d55"/><circle cx="11" cy="0" r="1" fill="#33e1ea"/>`;
+  o+=`<g transform="translate(${sx} ${sy}) rotate(-14)" class="cm-ship"><path d="M-12 46 Q-20 80 -30 110 M12 46 Q20 80 30 110" fill="none" stroke="rgba(220,240,255,.18)" stroke-width="1.2"/>${ship}</g>`;
+  // velero navegando
+  o+=`<g class="cm-sail"><ellipse cx="0" cy="2" rx="8" ry="2.4" fill="rgba(0,0,0,.3)"/><path d="M-7 -2.4 L5 -2.4 Q9 0 5 2.4 L-7 2.4 Z" fill="#f4f0ff"/><line x1="-1" y1="0" x2="1" y2="-16" stroke="#d8d4e8" stroke-width=".7"/><path d="M1 -16 L1.4 -2 L9 -3 Z" fill="#fff" opacity=".95"/><path d="M-1 -14 L-1.2 -2 L-7 -2.6 Z" fill="#ff3e8e" opacity=".85"/><path d="M-7 0 L-16 -2 M-7 0 L-16 2" stroke="rgba(220,240,255,.4)" stroke-width=".5"/><animateMotion dur="70s" repeatCount="indefinite" path="M880 610 C 900 480, 960 420, 950 300 S 880 120, 900 -10 S 990 200, 980 420 S 900 620, 880 610"/></g>`;
+  return o;
+}
 /* --- desembocadura: el río se ensancha y se abre al mar entre arena --- */
 function cmMouth(kind){
   const n=CM_RV.length, s0=n-26, L=[], R=[];
@@ -3391,7 +3437,13 @@ function renderCityMap(flash){
   const lampOn=(l,i)=>l.z>=0&&st[l.z].d>0&&(st[l.z].full||i%Math.max(1,Math.round(st[l.z].n/st[l.z].d))===0);
   let svg=`<svg class="cm-svg" viewBox="0 -50 1000 670" role="img" aria-label="Mapa de los 5 distritos de FlexGrid City: ${lit} iluminados de 5">
   <defs>
-    <linearGradient id="cmSea" x1="0" x2="1"><stop offset="0" stop-color="#1b0f4a"/><stop offset="1" stop-color="#0a0626"/></linearGradient>
+    <linearGradient id="cmSea" gradientUnits="userSpaceOnUse" x1="800" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#22358a"/><stop offset=".12" stop-color="#1c2a78"/><stop offset=".45" stop-color="#151d5e"/><stop offset="1" stop-color="#0b0a2e"/></linearGradient>
+    <radialGradient id="cmSeaGlow" gradientUnits="userSpaceOnUse" cx="900" cy="300" r="260"><stop offset="0" stop-color="#5a7cff" stop-opacity=".12"/><stop offset="1" stop-color="#5a7cff" stop-opacity="0"/></radialGradient>
+    <pattern id="cmRipple" width="34" height="22" patternUnits="userSpaceOnUse"><path d="M2 6 q4 -2.4 8 0 M18 15 q3.5 -2 7 0 M26 4 q2.5 -1.6 5 0 M8 18 q2 -1.2 4 0" fill="none" stroke="rgba(160,190,255,.22)" stroke-width=".8" stroke-linecap="round"/></pattern>
+    <pattern id="cmRipple2" width="52" height="30" patternUnits="userSpaceOnUse"><path d="M4 10 q6 -3 12 0 q6 3 12 0 M30 24 q5 -2.6 10 0" fill="none" stroke="rgba(120,150,255,.14)" stroke-width="1.2" stroke-linecap="round"/></pattern>
+    <pattern id="cmGlint" width="60" height="44" patternUnits="userSpaceOnUse"><path d="M6 8 h3 M40 20 h4 M22 36 h2.5 M52 5 h2" stroke="rgba(255,240,210,.5)" stroke-width=".7" stroke-linecap="round"/></pattern>
+    <pattern id="cmPlanks" width="3" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="#8a6a4a"/><rect x="2.5" width=".5" height="10" fill="#5a4230"/></pattern>
+    <pattern id="cmPlanksV" width="10" height="3" patternUnits="userSpaceOnUse"><rect width="10" height="3" fill="#8a6a4a"/><rect y="2.5" width="10" height=".5" fill="#5a4230"/></pattern>
     <linearGradient id="cmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1250"/><stop offset="1" stop-color="#16122a" stop-opacity="0"/></linearGradient>
     <linearGradient id="cmFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".6" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
     <linearGradient id="cmCyl" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".35" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
@@ -3422,7 +3474,7 @@ function renderCityMap(flash){
     <radialGradient id="cmBowl" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#4a4660"/><stop offset=".7" stop-color="#6c6884"/><stop offset="1" stop-color="#c8c4dc"/></radialGradient>
     <linearGradient id="cmPipe" x1="0" x2="1"><stop offset="0" stop-color="#d8d4e8"/><stop offset=".25" stop-color="#7a7690"/><stop offset=".5" stop-color="#5a566e"/><stop offset=".75" stop-color="#7a7690"/><stop offset="1" stop-color="#d8d4e8"/></linearGradient>
     <pattern id="cmSand" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.5" r=".45" fill="rgba(120,90,40,.25)"/><circle cx="4" cy="4" r=".35" fill="rgba(255,255,255,.35)"/><circle cx="4.6" cy="1" r=".3" fill="rgba(120,90,40,.2)"/></pattern>
-    <linearGradient id="cmMouthG" gradientUnits="userSpaceOnUse" x1="735" y1="0" x2="845" y2="0"><stop offset="0" stop-color="#1c3f8e"/><stop offset=".55" stop-color="#1d3a88"/><stop offset="1" stop-color="#171050"/></linearGradient>
+    <linearGradient id="cmMouthG" gradientUnits="userSpaceOnUse" x1="735" y1="0" x2="845" y2="0"><stop offset="0" stop-color="#1c3f8e"/><stop offset=".55" stop-color="#1d3a88"/><stop offset="1" stop-color="#22358a"/></linearGradient>
     <pattern id="cmZebra" width="2.4" height="3" patternUnits="userSpaceOnUse"><rect width="1.2" height="3" fill="#e8e0ff"/></pattern>
     <pattern id="cmZebraV" width="3" height="2.4" patternUnits="userSpaceOnUse"><rect width="3" height="1.2" fill="#e8e0ff"/></pattern>
     ${CM_COL.map((c,i)=>`<pattern id="cmAw${i}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="4" fill="${c}"/><rect x="2" width="2" height="4" fill="#f4eaff"/></pattern>`).join('')}
@@ -3431,8 +3483,7 @@ function renderCityMap(flash){
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
   <rect y="-50" width="1000" height="670" fill="#1a1630"/><rect y="-50" width="1000" height="670" fill="url(#cmAsphalt)"/>
-  <polygon points="${CM_SEA}" fill="url(#cmSea)"/><polygon points="${CM_SEA}" fill="url(#cmWave)" class="cm-waves"/>
-  <polyline points="${CM_SEA.split(' ').slice(3).join(' ')}" fill="none" stroke="#e8c98f" stroke-opacity=".55" stroke-width="9"/>
+  ${cmSeaArt()}
   <g clip-path="url(#cmLandClip)">
     ${CM_POLY.map((p,zi)=>`<polygon points="${cmPts(p)}" fill="${cmShade('#2a2546',Kz(zi))}"/>`).join('')}
     ${CM_LOTS.blocks.map(b=>{ const z=cmZoneAt(b.x+b.w/2,b.y+b.h/2); return `<rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="${cmShade('#3c3658',Kz(z))}" stroke="${cmShade('#6a6490',Kz(z))}" stroke-width=".8"/><rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="url(#cmPave)"/>`; }).join('')}
