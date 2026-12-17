@@ -3273,14 +3273,31 @@ function cmSkate(L,K,on){
 /* --- estadio de fútbol (distrito 4) --- */
 function cmStadium(L,K,on){
   const {x,y,w,h}=L; let o='';
-  const stand=(sx,sy,sw,sh,H)=>{ const b=cmBox(sx,sy,sw,sh,H,'#5a4c8c',K); return b.o+`<polygon points="${cmPts(b.T)}" fill="${b.top}"/><polygon points="${cmPts(b.T)}" fill="url(#cmSeats)" opacity="${K<1?.5:.9}"/>`; };
-  // grada de fondo (norte), laterales y grada frontal baja (sur)
-  o+=stand(x+8,y,w-16,14,9);
-  o+=stand(x,y+6,12,h-12,7)+stand(x+w-12,y+6,12,h-12,7);
-  o+=stand(x+8,y+h-10,w-16,9,4);
-  // torres de focos
-  [[x+4,y+4],[x+w-4,y+4],[x+4,y+h-4],[x+w-4,y+h-4]].forEach(([fx,fy])=>{ const H=40;
-    o+=`<line x1="${f1(fx)}" y1="${f1(fy)}" x2="${f1(fx+CM_SK*H)}" y2="${f1(fy-H)}" stroke="${cmShade('#9a94b8',K)}" stroke-width="1.4"/><rect x="${f1(fx+CM_SK*H-4)}" y="${f1(fy-H-3)}" width="8" height="4" fill="${on?'#fff8d8':cmShade('#6a6488',K)}" class="${on?'cm-flood':''}"/>`; });
+  const RH=26, ox=CM_SK*RH, oy=-RH, cx=x+w/2, cy=y+h/2;
+  // contorno "rectángulo redondeado" (superelipse) para la cubierta y la fachada
+  const sup=(a,b,n=4,N=88)=>[...Array(N)].map((_,i)=>{ const t=2*Math.PI*i/N, c=Math.cos(t), s=Math.sin(t); return [cx+a*Math.sign(c)*Math.pow(Math.abs(c),2/n), cy+b*Math.sign(s)*Math.pow(Math.abs(s),2/n)]; });
+  const OUT=sup(w/2+6,h/2+6), IN=sup(w/2-20,h/2-24,5), up=P=>P.map(([px,py])=>[px+ox,py+oy]);
+  // sombra de la cubierta sobre el entorno
+  o+=`<polygon points="${cmPts(OUT.map(([px,py])=>[px+RH*.4,py+RH*.18]))}" fill="rgba(0,0,0,.22)"/>`;
+  // gradas en rojo, en anillo continuo
+  const stand=(sx,sy,sw,sh,H)=>{ const b=cmBox(sx,sy,sw,sh,H,'#b03a4e',K,{noShadow:true}); return b.o+`<polygon points="${cmPts(b.T)}" fill="${b.top}"/><polygon points="${cmPts(b.T)}" fill="url(#cmSeats)" opacity="${K<1?.5:.85}"/>`; };
+  o+=stand(x+8,y,w-16,16,12);
+  o+=stand(x,y+6,13,h-12,10)+stand(x+w-13,y+6,13,h-12,10);
+  o+=stand(x+8,y+h-11,w-16,10,6);
+  // fachada perimetral: lamas verticales translúcidas (solo caras visibles: sur y este)
+  for(let i=0;i<OUT.length;i++){ const [ax,ay]=OUT[i], [bx,by]=OUT[(i+1)%OUT.length]; if(!(ay>cy-6||ax>cx+w*.3)) continue;
+    o+=`<polygon points="${cmPts([[ax,ay],[bx,by],[bx+ox,by+oy],[ax+ox,ay+oy]])}" fill="${cmShade('#3a2e66',K)}" fill-opacity=".55"/>`;
+    o+=`<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(ax+ox)}" y2="${f1(ay+oy)}" stroke="${cmShade('#e8ecff',K)}" stroke-opacity="${i%2?.25:.55}" stroke-width=".7"/>`; }
+  for(let i=0;i<OUT.length;i++){ const [ax,ay]=OUT[i], [bx,by]=OUT[(i+1)%OUT.length]; if(ay>cy-6||ax>cx+w*.3) o+=`<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="${on?'#ffe2a0':cmShade('#8a84a8',K)}" stroke-opacity="${on?.8:.6}" stroke-width="1.2" stroke-linecap="round"/>`; }
+  // cubierta: membrana tensada que vuela sobre las gradas, abierta sobre el césped
+  const O=up(OUT), I=up(IN);
+  o+=`<path d="M${cmPts(O.map(([a,b])=>[a,b+2.4]))}Z M${cmPts(I.map(([a,b])=>[a,b+2.4]))}Z" fill-rule="evenodd" fill="${cmShade('#8a8cae',K)}"/>`;
+  o+=`<path d="M${cmPts(O)}Z M${cmPts(I)}Z" fill-rule="evenodd" fill="url(#cmMemb)" fill-opacity=".84"/>`;
+  for(let i=0;i<OUT.length;i+=2) o+=`<line x1="${f1(I[i][0])}" y1="${f1(I[i][1])}" x2="${f1(O[i][0])}" y2="${f1(O[i][1])}" stroke="${cmShade('#8a90b8',K)}" stroke-opacity=".7" stroke-width=".55"/>`;
+  o+=`<polygon points="${cmPts(O)}" fill="none" stroke="${cmShade('#f4f6ff',K)}" stroke-width="2.2"/><polygon points="${cmPts(O)}" fill="none" stroke="${cmShade('#9aa0c8',K)}" stroke-width=".6" transform="translate(0 1.4)"/>`;
+  o+=`<polygon points="${cmPts(I)}" fill="none" stroke="${cmShade('#c8cce4',K)}" stroke-width="1.3"/>`;
+  // anillo de focos integrado en el borde interior
+  if(on) for(let i=0;i<IN.length;i+=4) o+=`<circle cx="${f1(I[i][0])}" cy="${f1(I[i][1])}" r="1.3" fill="#fff8d8" class="cm-flood"/>`;
   return o;
 }
 /* --- pabellón deportivo (distrito 2) --- */
@@ -3617,6 +3634,7 @@ function renderCityMap(flash){
     <pattern id="cmZebraV" width="3" height="2.4" patternUnits="userSpaceOnUse"><rect width="3" height="1.2" fill="#e8e0ff"/></pattern>
     ${CM_COL.map((c,i)=>`<pattern id="cmAw${i}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="4" fill="${c}"/><rect x="2" width="2" height="4" fill="#f4eaff"/></pattern>`).join('')}
     <clipPath id="cmRiverClip"><polygon points="${cmPts(CM_LAND.map(([x,y])=>[x>700?x+(y>300&&y<440?12:3):x,y]))}"/></clipPath>
+    <linearGradient id="cmMemb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4e8f8"/><stop offset="1" stop-color="#b8bedc"/></linearGradient>
     <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
