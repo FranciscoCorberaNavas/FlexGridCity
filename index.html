@@ -740,6 +740,10 @@ body.avmodal-open{overflow:hidden}
 .cm-blamp{opacity:.8}
 .cm-arc{filter:drop-shadow(0 0 2px #ff3e8e)}
 .cm-boat{pointer-events:none}
+.cm-border-halo{fill:none;stroke:rgba(5,3,14,.75);stroke-width:5.5;stroke-linejoin:round;pointer-events:none}
+.cm-border{fill:none;stroke:var(--c);stroke-width:3;stroke-dasharray:11 7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 0 3px var(--c));animation:cmMarch 14s linear infinite}
+.cm-border.lit{stroke-width:3.4}
+@keyframes cmMarch{to{stroke-dashoffset:-180}}
 .cm-hit{fill:#fff;fill-opacity:0;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}
 .cm-hit:hover,.cm-hit:focus-visible{stroke:var(--c);fill-opacity:.04}
 .cm-hit.flash{animation:cmHitFlash 1.8s ease-out}
@@ -760,7 +764,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .cmactions{display:flex;justify-content:flex-end;margin-top:14px}
 .gpbtn.city{border-color:rgba(51,225,234,.7);background:rgba(51,225,234,.1);box-shadow:0 0 12px rgba(51,225,234,.25)}
 .btn-city-title{margin-top:.8em}
-@media (prefers-reduced-motion:reduce){.cm-w,.cm-waves,.cm-car,.cm-flow,.cm-siren,.cm-hit.flash,.cm-beacon,.cm-fount,.cm-crane,.cm-d.flash .cm-flashov,.cm-d.flash .cm-edge,.cm-label.flash{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.cm-border,.cm-w,.cm-waves,.cm-car,.cm-flow,.cm-siren,.cm-hit.flash,.cm-beacon,.cm-fount,.cm-crane,.cm-d.flash .cm-flashov,.cm-d.flash .cm-edge,.cm-label.flash{animation:none!important}}
 </style>
 </head>
 <body>
@@ -3375,6 +3379,7 @@ function renderCityMap(flash){
   // capa de interacción, destello y etiquetas
   let labels='';
   CM_POLY.forEach((p,zi)=>{ const s=st[zi], c=CM_COL[zi], [cx,cy]=cmCentroid(p);
+    svg+=`<polygon class="cm-border-halo" points="${cmPts(p)}"/><polygon class="cm-border${s.full?' lit':''}" points="${cmPts(p)}" style="--c:${c}"/>`;
     svg+=`<polygon class="cm-hit${flash===zi?' flash':''}" points="${cmPts(p)}" data-z="${zi}" tabindex="0" role="button" style="--c:${c}" aria-label="${esc(ZONES[zi].name)}: ${s.d} de ${s.n} misiones${s.full?', iluminado':''}"/>`;
     const S=CM_SPECIAL[zi];
     if(S){ const T={stadium:'ESTADIO',arena:'PABELLÓN',hall:'AYUNTAMIENTO'}[S.t], tw=T.length*5.6+14, tx=S.x+S.w/2, ty=S.t==='stadium'?S.y+S.h+12:S.y+S.h+4;
