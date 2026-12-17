@@ -740,7 +740,16 @@ body.avmodal-open{overflow:hidden}
 .cm-blamp{opacity:.8}
 .cm-arc{filter:drop-shadow(0 0 2px #ff3e8e)}
 .cm-boat{pointer-events:none}
-.cmlegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.cm-hit{fill:#fff;fill-opacity:0;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}
+.cm-hit:hover,.cm-hit:focus-visible{stroke:var(--c);fill-opacity:.04}
+.cm-hit.flash{animation:cmHitFlash 1.8s ease-out}
+@keyframes cmHitFlash{0%{fill-opacity:.5}100%{fill-opacity:0}}
+.cm-mid{stroke:#ffd25a;stroke-opacity:.45;stroke-width:.9}
+.cm-siren{animation:cmSiren .5s steps(2) infinite}
+.cm-siren.b{animation-delay:.25s}
+@keyframes cmSiren{50%{opacity:.15}}
+.cm-veh,.cm-traffic{pointer-events:none}
+display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
 .cm-chip{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:rgba(255,255,255,.04);color:#efe6ff}
 .cm-chip b{font-size:.85rem}
 .cm-chip small{color:#bfb3df;font-size:.75rem}
@@ -751,7 +760,7 @@ body.avmodal-open{overflow:hidden}
 .cmactions{display:flex;justify-content:flex-end;margin-top:14px}
 .gpbtn.city{border-color:rgba(51,225,234,.7);background:rgba(51,225,234,.1);box-shadow:0 0 12px rgba(51,225,234,.25)}
 .btn-city-title{margin-top:.8em}
-@media (prefers-reduced-motion:reduce){.cm-w,.cm-waves,.cm-car,.cm-flow,.cm-beacon,.cm-fount,.cm-crane,.cm-d.flash .cm-flashov,.cm-d.flash .cm-edge,.cm-label.flash{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.cm-w,.cm-waves,.cm-car,.cm-flow,.cm-siren,.cm-hit.flash,.cm-beacon,.cm-fount,.cm-crane,.cm-d.flash .cm-flashov,.cm-d.flash .cm-edge,.cm-label.flash{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2928,9 +2937,9 @@ if(MODE==='practica'){
 }
 if(MODE==='pantalla'){ $('#scBack').hidden=true; document.title='FlexGrid City · Pantalla del aula'; }
 /* =====================================================================
-   MAPA DE DISTRITOS EN 3D: ciudad con río, puentes, calles, edificios
-   en volumen, tiendas, parques, estadio, pabellón y edificio histórico.
-   Cada distrito se ilumina al completar sus misiones.
+   MAPA DE DISTRITOS EN 3D: ciudad con un río que serpentea, red de calles
+   y avenidas conectada con puentes, tráfico, edificios en volumen, estadio,
+   pabellón y ayuntamiento. Cada distrito se ilumina al completar sus misiones.
    ===================================================================== */
 const CM_POLY=[
   [[300,468],[615,503],[800,425],[812,500],[826,590],[290,590]],          // 1 Avenida Flex (paseo marítimo)
@@ -2941,8 +2950,8 @@ const CM_POLY=[
 ];
 const CM_COL=['#ff3e8e','#33e1ea','#ffb12b','#a4f55a','#b48cff'];
 const CM_SEA='815,0 1000,0 1000,620 852,620 842,560 830,500 816,420 806,330 802,250 812,160 792,80';
-const CM_RIVER='M-10 266 C 90 258, 170 274, 260 268 S 420 260, 520 268 S 690 276, 760 266 S 800 262, 830 264';
-const CM_SPECIAL={3:{t:'stadium',x:56,y:120,w:156,h:112},1:{t:'arena',x:58,y:420,w:124,h:96},4:{t:'hall',x:516,y:56,w:118,h:84}};
+const CM_LAND=[[-20,-60],[815,-60],[815,0],[792,80],[812,160],[802,250],[806,330],[816,420],[830,500],[842,560],[852,620],[852,640],[-20,640]];
+const CM_SPECIAL={3:{t:'stadium',x:56,y:84,w:156,h:112},1:{t:'arena',x:58,y:430,w:124,h:96},4:{t:'hall',x:516,y:56,w:118,h:84}};
 const CM_SK=.42;   // desplazamiento lateral por unidad de altura (perspectiva oblicua)
 function cmInside(x,y,p){ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,yi]=p[i],[xj,yj]=p[j]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
 function cmRand(seed){ let s=seed; return ()=>(s=(s*16807)%2147483647)/2147483647; }
@@ -2950,6 +2959,19 @@ const f1=v=>Math.round(v*10)/10;
 function cmShade(hex,k){ const n=parseInt(hex.slice(1),16); const c=[n>>16,(n>>8)&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*k)))); return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join(''); }
 const cmPts=a=>a.map(q=>f1(q[0])+','+f1(q[1])).join(' ');
 const cmHit=(a,b,m=4)=>a.x<b.x+b.w+m&&a.x+a.w>b.x-m&&a.y<b.y+b.h+m&&a.y+a.h>b.y-m;
+const cmLand=(x,y)=>cmInside(x,y,CM_LAND)&&cmInside(x+8,y,CM_LAND);
+const cmZoneAt=(x,y)=>CM_POLY.findIndex(p=>cmInside(x,y,p));
+
+/* --- el río: curva suave (Catmull-Rom) que serpentea entre distritos --- */
+const CM_RIVER_CP=[[-20,352],[55,334],[135,292],[212,252],[300,226],[388,246],[448,292],[502,350],[582,382],[658,358],[712,306],[766,318],[798,370],[850,392]];
+function cmCR(pts,seg){ const out=[]; for(let i=0;i<pts.length-1;i++){ const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+  for(let s=0;s<seg;s++){ const t=s/seg,t2=t*t,t3=t2*t; out.push([0,1].map(k=>.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3))); } }
+  out.push(pts[pts.length-1]); return out; }
+const CM_RV=cmCR(CM_RIVER_CP,16);
+const CM_RIVER='M'+CM_RV.map(q=>f1(q[0])+' '+f1(q[1])).join(' L');
+const CM_RW=11;   // medio ancho del agua
+function cmRivD(x,y){ let m=1e9; for(let i=0;i<CM_RV.length-1;i++){ const [ax,ay]=CM_RV[i],[bx,by]=CM_RV[i+1]; const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))); const d=Math.hypot(x-ax-t*dx,y-ay-t*dy); if(d<m) m=d; } return m; }
+function cmRectRiv(L){ let m=1e9; for(const [px,py] of CM_RV){ const d=Math.hypot(Math.max(L.x-px,0,px-(L.x+L.w)),Math.max(L.y-py,0,py-(L.y+L.h))); if(d<m) m=d; } return m; }
 /* caja 3D genérica: devuelve sombra, fachadas y azotea */
 function cmBox(x,y,w,h,H,col,K,opt={}){
   const ox=CM_SK*H, oy=-H; let o='';
@@ -2963,44 +2985,66 @@ function cmBox(x,y,w,h,H,col,K,opt={}){
   return {o,ox,oy,top,E,F,T:[[x+ox,y+oy],[x+w+ox,y+oy],[x+w+ox,y+h+oy],[x+ox,y+h+oy]]};
 }
 
-/* --- trazado de cada distrito: manzanas, solares y su uso --- */
-const CM_CITY=CM_POLY.map((p,zi)=>{
-  const r=cmRand(311+zi*977), xs=p.map(q=>q[0]), ys=p.map(q=>q[1]);
-  const X0=Math.min(...xs), X1=Math.max(...xs), Y0=Math.min(...ys), Y1=Math.max(...ys);
-  const SP=CM_SPECIAL[zi];
-  const cuts=(a,b,mn,mx)=>{ const c=[a]; let v=a; while(v<b){ v+=mn+r()*(mx-mn); c.push(Math.min(v,b)); if(b-v<mn*.6){ c[c.length-1]=b; break; } } return c; };
-  const cx=cuts(X0,X1,zi===3?62:70,zi===3?62:105), cy=cuts(Y0,Y1,52,zi===3?52:80);
-  const ST=9, lots=[], roads=[], blocks=[];
-  cx.slice(1,-1).forEach(x=>roads.push({x1:x,y1:Y0,x2:x,y2:Y1}));
-  cy.slice(1,-1).forEach(y=>roads.push({x1:X0,y1:y,x2:X1,y2:y}));
-  for(let i=0;i<cx.length-1;i++) for(let j=0;j<cy.length-1;j++){
-    const bx=cx[i]+ST/2, by=cy[j]+ST/2, bw=cx[i+1]-cx[i]-ST, bh=cy[j+1]-cy[j]-ST;
+/* --- red de calles única para toda la ciudad --- */
+const CM_NET=(()=>{
+  const r=cmRand(4242);
+  const xs=[22]; while(xs[xs.length-1]<780) xs.push(xs[xs.length-1]+56+r()*30);
+  const ys=[20]; while(ys[ys.length-1]<596) ys.push(ys[ys.length-1]+48+r()*20);
+  const rw=i=>i%3===1?14:9;           // avenidas cada tres calles
+  const SPs=Object.values(CM_SPECIAL);
+  const cls=(x,y)=>{ if(!cmLand(x,y)) return 'x'; if(SPs.some(S=>cmHit({x,y,w:0,h:0},S,3))) return 'x'; return cmRivD(x,y)<CM_RW+2?'w':'l'; };
+  const roads=[];
+  const mk=(v,c,a0,a1,w)=>{ const st=2, n=Math.floor((a1-a0)/st); const smp=[];
+    for(let i=0;i<=n;i++){ const t=a0+i*st; smp.push(v?cls(c,t):cls(t,c)); }
+    // tramos sobre el agua: cortos -> puente, largos -> se corta la calle
+    for(let i=0;i<smp.length;){ if(smp[i]!=='w'){ i++; continue; } let j=i; while(j<smp.length&&smp[j]==='w') j++;
+      const ok=i>0&&j<smp.length&&smp[i-1]==='l'&&smp[j]==='l'&&(j-i)*st<=46; for(let k=i;k<j;k++) smp[k]=ok?'b':'x'; i=j; }
+    const pieces=[]; let cur=null;
+    smp.forEach((c,i)=>{ const t=a0+i*st; if(c==='x'){ cur=null; return; } const tp=c==='b'?'b':'l';
+      if(cur&&cur.t===tp) cur.b=t; else { cur={t:tp,a:t,b:t}; pieces.push(cur); } });
+    roads.push({v,c,a0,w,st,smp,pieces:pieces.filter(p=>p.b-p.a>1)}); };
+  xs.forEach((x,i)=>mk(true,x,ys[0],ys[ys.length-1],rw(i)));
+  ys.forEach((y,j)=>mk(false,y,xs[0],xs[xs.length-1],rw(j)));
+  const V=roads.filter(q=>q.v), Hh=roads.filter(q=>!q.v);
+  // ¿se puede circular entre dos cruces?
+  const okSeg=(rd,a,b)=>{ const lo=Math.min(a,b), hi=Math.max(a,b); for(let t=lo;t<=hi;t+=rd.st){ const c=rd.smp[Math.round((t-rd.a0)/rd.st)]; if(c===undefined||c==='x') return false; } return true; };
+  return {xs,ys,rw,roads,V,H:Hh,okSeg};
+})();
+
+/* --- manzanas, solares y su uso --- */
+const CM_LOTS=(()=>{
+  const {xs,ys,rw}=CM_NET, r=cmRand(777), lots=[], blocks=[];
+  const SPs=Object.values(CM_SPECIAL);
+  for(let i=0;i<xs.length-1;i++) for(let j=0;j<ys.length-1;j++){
+    const bx=xs[i]+rw(i)/2+1.5, by=ys[j]+rw(j)/2+1.5, bw=xs[i+1]-xs[i]-(rw(i)+rw(i+1))/2-3, bh=ys[j+1]-ys[j]-(rw(j)+rw(j+1))/2-3;
     if(bw<14||bh<14) continue;
-    const pts=[[bx,by],[bx+bw,by],[bx,by+bh],[bx+bw,by+bh],[bx+bw/2,by+bh/2]];
-    if(pts.filter(q=>cmInside(q[0],q[1],p)).length<2) continue;
-    if(SP&&cmHit({x:bx,y:by,w:bw,h:bh},SP,2)) continue;
-    blocks.push({x:bx-1.5,y:by-1.5,w:bw+3,h:bh+3});
-    const vert=bw>bh, k=vert?(bw>60?1+Math.floor(r()*3):1):(bh>55?1+Math.floor(r()*2):1);
+    const B={x:bx,y:by,w:bw,h:bh};
+    if(!cmLand(bx+bw/2,by+bh/2)) continue;
+    if(SPs.some(S=>cmHit(B,S,1))) continue;
+    if(cmRectRiv(B)>CM_RW+4) blocks.push({x:bx-1.5,y:by-1.5,w:bw+3,h:bh+3});
+    const vert=bw>bh, k=vert?(bw>56?1+Math.floor(r()*3):1):(bh>50?1+Math.floor(r()*2):1);
     for(let s=0;s<k;s++){
       const g=3;
       const L=vert?{x:bx+s*(bw+g)/k,y:by,w:(bw+g)/k-g,h:bh}:{x:bx,y:by+s*(bh+g)/k,w:bw,h:(bh+g)/k-g};
-      if(!cmInside(L.x+L.w/2,L.y+L.h/2,p)) continue;
+      const cxl=L.x+L.w/2, cyl=L.y+L.h/2;
+      if(!cmLand(cxl,cyl)||cmRectRiv(L)<CM_RW+5) continue;
+      const corners=[[L.x,L.y],[L.x+L.w,L.y],[L.x,L.y+L.h],[L.x+L.w,L.y+L.h]];
+      L.z=cmZoneAt(cxl,cyl);
+      if(L.z<0){ const zc=corners.map(q=>cmZoneAt(q[0],q[1])).find(z=>z>=0); if(zc!==undefined) L.z=zc; }
       const u=r();
-      L.t=u<.52?'bld':u<.68?'shop':u<.78?'park':u<.85?'parking':u<.91?'plaza':'works';
-      const all=[[L.x,L.y],[L.x+L.w,L.y],[L.x,L.y+L.h],[L.x+L.w,L.y+L.h]].every(q=>cmInside(q[0],q[1],p));
-      if((L.t==='bld'||L.t==='shop')&&!all) L.t=r()<.5?'plaza':'park';
+      if(L.z<0){ L.t=u<.45?'park':u<.65?'parking':'bld'; L.low=true; }   // afueras tranquilas
+      else L.t=u<.54?'bld':u<.7?'shop':u<.8?'park':u<.86?'parking':u<.92?'plaza':'works';
+      if(!corners.every(q=>cmLand(q[0],q[1]))&&L.t!=='park') L.t='park';
       L.o=r(); lots.push(L);
     }
   }
-  const big=lots.filter(l=>l.w*l.h>900);
-  if(!lots.some(l=>l.t==='park')&&big.length) big[Math.floor(r()*big.length)].t='park';
-  if(!lots.some(l=>l.t==='works')){ const c=lots.filter(l=>l.t!=='park'); if(c.length) c[Math.floor(r()*c.length)].t='works'; }
-  const tall=zi===4?[26,78]:zi===3?[16,50]:[14,46];
+  CM_POLY.forEach((p,zi)=>{ const zl=lots.filter(l=>l.z===zi);
+    if(!zl.some(l=>l.t==='works')){ const c=zl.filter(l=>l.t==='bld'); if(c.length) c[Math.floor(r()*c.length)].t='works'; } });
   lots.forEach(L=>{
-    L.H=L.t==='shop'?6+r()*4:tall[0]+Math.pow(r(),1.6)*(tall[1]-tall[0]);
+    const tall=L.z===4?[26,78]:L.z===3?[16,50]:[14,46];
+    L.H=L.t==='shop'?6+r()*4:L.low?8+r()*10:tall[0]+Math.pow(r(),1.6)*(tall[1]-tall[0]);
     if(L.t==='bld'&&L.w*L.h<500) L.H*=.7;
-    L.tone=Math.floor(r()*5);
-    L.roofx=r();     // detalle de azotea: <.15 jardín, <.3 depósito, <.4 helipuerto (si es alto)
+    L.tone=Math.floor(r()*5); L.roofx=r();
     if(L.t==='bld'){
       const fw=L.w*(L.w*L.h>1400?.55+r()*.3:.82), fh=L.h*(L.w*L.h>1400?.55+r()*.3:.82);
       L.x+=(L.w-fw)*r(); L.y+=(L.h-fh)*(.3+r()*.7); L.w=fw; L.h=fh; }
@@ -3009,13 +3053,41 @@ const CM_CITY=CM_POLY.map((p,zi)=>{
     L.cars=[...Array(Math.max(1,Math.floor(L.w/9)))].map(()=>({c:['#ff4d6d','#ffe9b8','#3d8bff','#a4f55a','#f4f0ff'][Math.floor(r()*5)],p:r()<.65}));
     L.wr=[...Array(400)].map(()=>r());
   });
-  if(SP){ SP.k=-1; SP.wr=[...Array(400)].map(()=>r()); }
-  const bl=lots.filter(l=>l.t==='bld'||l.t==='shop').sort((a,b)=>a.o-b.o); bl.forEach((l,i)=>l.k=i);
+  Object.entries(CM_SPECIAL).forEach(([zi,S])=>{ S.z=+zi; S.k=-1; S.wr=[...Array(400)].map(()=>r()); lots.push(S); });
+  // orden de encendido dentro de cada distrito
+  const nb=CM_POLY.map((p,zi)=>{ const bl=lots.filter(l=>l.z===zi&&(l.t==='bld'||l.t==='shop')).sort((a,b)=>a.o-b.o); bl.forEach((l,i)=>l.k=i); return bl.length; });
+  // farolas en las aceras
   const lamps=[];
-  roads.forEach(rd=>{ const len=Math.hypot(rd.x2-rd.x1,rd.y2-rd.y1); for(let s=14;s<len;s+=26){ const x=rd.x1+(rd.x2-rd.x1)*s/len, y=rd.y1+(rd.y2-rd.y1)*s/len; if(cmInside(x,y,p)&&!(SP&&cmHit({x,y,w:1,h:1},SP,6))) lamps.push({x:x+4,y:y+4}); } });
-  return {lots,roads,lamps,blocks,sp:SP,nb:bl.length,minY:Y0};
-});
+  CM_NET.roads.forEach(rd=>rd.pieces.forEach(pc=>{ if(pc.t!=='l') return; for(let t=pc.a+10;t<pc.b-4;t+=26){
+    const x=rd.v?rd.c+rd.w/2+1.5:t, y=rd.v?t:rd.c+rd.w/2+1.5; if(cmRivD(x,y)<CM_RW+4) continue; lamps.push({x,y,z:cmZoneAt(x,y)}); } }));
+  // árboles en las orillas del río
+  const bank=[];
+  for(let i=4;i<CM_RV.length-4;i+=4){ const [x0,y0]=CM_RV[i],[x1,y1]=CM_RV[i+1]; const l=Math.hypot(x1-x0,y1-y0)||1, nx=-(y1-y0)/l, ny=(x1-x0)/l;
+    [1,-1].forEach(sg=>{ const x=x0+nx*sg*(CM_RW+7), y=y0+ny*sg*(CM_RW+7);
+      if(!cmLand(x,y)) return; if(CM_NET.roads.some(rd=>Math.abs((rd.v?x:y)-rd.c)<rd.w/2+4)) return; if(Object.values(CM_SPECIAL).some(S=>cmHit({x,y,w:0,h:0},S,4))) return;
+      bank.push({x,y,s:2.4+((i*7)%5)*.4,z:cmZoneAt(x,y)}); }); }
+  return {lots,blocks,lamps,bank,nb};
+})();
 
+/* --- rutas de los vehículos: vueltas a manzanas por calles transitables --- */
+const CM_ROUTES=(()=>{
+  const {xs,ys,V,H,okSeg}=CM_NET, r=cmRand(9091), out=[];
+  const kinds=['car','car','taxi','bus','car','truck','police','car','taxi','car','bus','car','ambulance','car','truck','car'];
+  for(let tries=0;tries<400&&out.length<kinds.length;tries++){
+    const i1=Math.floor(r()*(xs.length-2)), i2=Math.min(xs.length-1,i1+1+Math.floor(r()*4));
+    const j1=Math.floor(r()*(ys.length-2)), j2=Math.min(ys.length-1,j1+1+Math.floor(r()*3));
+    const x1=xs[i1],x2=xs[i2],y1=ys[j1],y2=ys[j2];
+    if(!(okSeg(H[j1],x1,x2)&&okSeg(V[i2],y1,y2)&&okSeg(H[j2],x1,x2)&&okSeg(V[i1],y1,y2))) continue;
+    if(out.some(o=>o.i1===i1&&o.j1===j1)) continue;
+    const o=2.7, cw=r()<.5;   // carril derecho
+    // recorrido: sentido horario (cw) o antihorario, siempre por la derecha
+    const pts=cw?[[x1+o,y1+o],[x2-o,y1+o],[x2-o,y2-o],[x1+o,y2-o]]:[[x1-o,y1-o],[x1-o,y2+o],[x2+o,y2+o],[x2+o,y1-o]];
+    const len=2*((x2-x1)+(y2-y1));
+    const crosses=[[x1,y1,x2,y1],[x2,y1,x2,y2],[x1,y2,x2,y2],[x1,y1,x1,y2]].some(([a,b,c,d])=>{ for(let t=0;t<=1;t+=.02) if(cmRivD(a+(c-a)*t,b+(d-b)*t)<CM_RW) return true; return false; });
+    out.push({i1,j1,kind:kinds[out.length],d:'M'+pts.map(q=>f1(q[0])+' '+f1(q[1])).join(' L')+' Z',dur:(len/(kinds[out.length]==='bus'||kinds[out.length]==='truck'?20:28)).toFixed(1),beg:(r()*30).toFixed(1),crosses});
+  }
+  return out;
+})();
 function cmStats(zi){
   const z=ZONES[zi]; const ms=z.missions.map((m,mi)=>({m,d:S.done[mid(zi,mi)]}));
   const norm=ms.filter(x=>!x.m.secret), n=norm.length, d=norm.filter(x=>x.d).length;
@@ -3176,59 +3248,89 @@ function cmHall(L,K,on){
   o+=`<polygon points="${cmPts([[t.T[0][0],t.T[0][1]],[t.T[1][0],t.T[1][1]],[sx+2,sy-16]])}" fill="${cmShade('#3f7f74',K)}"/><polygon points="${cmPts([[t.T[1][0],t.T[1][1]],[t.T[2][0],t.T[2][1]],[sx+2,sy-16]])}" fill="${cmShade('#2f6a60',K)}"/>`;
   return o;
 }
-/* --- río, puentes y barco --- */
+/* --- río, puentes y barcos --- */
 function cmRiver(){
-  return `<path d="${CM_RIVER}" fill="none" stroke="#4d4668" stroke-width="30" stroke-linecap="round"/>
-  <path d="${CM_RIVER}" fill="none" stroke="#3a3456" stroke-width="27"/>
-  <path d="${CM_RIVER}" fill="none" stroke="#1c3f8e" stroke-width="22"/>
-  <path d="${CM_RIVER}" fill="none" stroke="url(#cmRiverG)" stroke-width="22"/>
-  <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.35)" stroke-width="1.2" stroke-dasharray="10 26"/>
-  <path class="cm-flow b" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="6 30" transform="translate(0 5)"/>
-  <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="14 34" transform="translate(0 -5)"/>
-  <g class="cm-boat"><path d="M-7 -2.5 L5 -2.5 L8 0 L5 2.5 L-7 2.5 Z" fill="#f4f0ff"/><rect x="-4" y="-1.6" width="6" height="3.2" fill="#3d8bff"/><circle cx="6" cy="0" r=".9" fill="#ffe2a0"/><animateMotion dur="38s" repeatCount="indefinite" rotate="auto" path="${CM_RIVER}"/></g>
-  <g class="cm-boat"><path d="M-5 -2 L4 -2 L6 0 L4 2 L-5 2 Z" fill="#ffb12b"/><animateMotion dur="52s" begin="-20s" repeatCount="indefinite" rotate="auto" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="${CM_RIVER}"/></g>`;
+  return `<path d="${CM_RIVER}" fill="none" stroke="#4d4668" stroke-width="${2*CM_RW+12}" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${CM_RIVER}" fill="none" stroke="url(#cmTiles)" stroke-width="${2*CM_RW+12}" stroke-linejoin="round"/>
+  <path d="${CM_RIVER}" fill="none" stroke="#2c2748" stroke-width="${2*CM_RW+4}" stroke-linejoin="round"/>
+  <path d="${CM_RIVER}" fill="none" stroke="#1c3f8e" stroke-width="${2*CM_RW}" stroke-linejoin="round"/>
+  <path d="${CM_RIVER}" fill="none" stroke="#3a7ae0" stroke-opacity=".18" stroke-width="${CM_RW}" stroke-linejoin="round"/>
+  <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.38)" stroke-width="1.2" stroke-dasharray="10 26"/>
+  <path class="cm-flow b" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="6 30" transform="translate(1 5)"/>
+  <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="14 34" transform="translate(-1 -5)"/>
+  <g class="cm-boat"><path d="M-8 -3 L5 -3 L9 0 L5 3 L-8 3 Z" fill="#f4f0ff"/><rect x="-5" y="-1.8" width="7" height="3.6" rx="1" fill="#3d8bff"/><circle cx="7" cy="0" r=".9" fill="#ffe2a0"/><path d="M-8 -2 L-14 -3.5 M-8 2 L-14 3.5" stroke="rgba(200,230,255,.5)" stroke-width=".6"/><animateMotion dur="46s" repeatCount="indefinite" rotate="auto" path="${CM_RIVER}"/></g>
+  <g class="cm-boat"><path d="M-6 -2.4 L4 -2.4 L7 0 L4 2.4 L-6 2.4 Z" fill="#ffb12b"/><rect x="-3" y="-1.4" width="4" height="2.8" fill="#fff"/><animateMotion dur="60s" begin="-25s" repeatCount="indefinite" rotate="auto" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="${CM_RIVER}"/></g>`;
+}
+function cmRoads(){
+  let o='', m='';
+  CM_NET.roads.forEach(rd=>rd.pieces.forEach(pc=>{ if(pc.t!=='l') return;
+    const [x1,y1,x2,y2]=rd.v?[rd.c,pc.a,rd.c,pc.b]:[pc.a,rd.c,pc.b,rd.c];
+    o+=`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke-width="${rd.w}"/>`;
+    m+=rd.w>10?`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="cm-mid"/>`:`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="cm-lane"/>`;
+  }));
+  // pasos de cebra en los cruces de avenidas
+  let z='';
+  CM_NET.V.forEach((v,i)=>CM_NET.H.forEach((hh,j)=>{ if(CM_NET.rw(i)<10&&CM_NET.rw(j)<10) return; const x=v.c,y=hh.c;
+    if(cmZoneAt(x,y)<0||!cmLand(x,y)||cmRivD(x,y)<CM_RW+8||Object.values(CM_SPECIAL).some(S=>cmHit({x,y,w:0,h:0},S,8))) return;
+    const a=v.w/2+1, b=hh.w/2+1;
+    z+=`<rect x="${f1(x-v.w/2)}" y="${f1(y-b-3)}" width="${v.w}" height="2.6" fill="url(#cmZebra)"/><rect x="${f1(x-v.w/2)}" y="${f1(y+b+.4)}" width="${v.w}" height="2.6" fill="url(#cmZebra)"/>`;
+    z+=`<rect x="${f1(x-a-3)}" y="${f1(y-hh.w/2)}" width="2.6" height="${hh.w}" fill="url(#cmZebraV)"/><rect x="${f1(x+a+.4)}" y="${f1(y-hh.w/2)}" width="2.6" height="${hh.w}" fill="url(#cmZebraV)"/>`; }));
+  return `<g stroke="#2b2546" stroke-linecap="butt">${o}</g><g>${m}</g><g opacity=".75">${z}</g>`;
 }
 function cmBridges(){
   let o='';
-  // puente de carretera (vertical) con pilares
-  const road=(x,y1,y2,wd)=>{ const H=5;
-    let s=`<rect x="${f1(x-wd/2+5)}" y="${f1(y1+6)}" width="${wd}" height="${f1(y2-y1-4)}" fill="rgba(0,0,0,.35)"/>`;
-    [y1+12,y2-12].forEach(py=>{ s+=`<rect x="${f1(x-wd/2+2)}" y="${f1(py-2)}" width="${wd-4}" height="5" fill="#2e2a44"/>`; });
-    s+=`<polygon points="${cmPts([[x+wd/2,y1],[x+wd/2,y2],[x+wd/2+CM_SK*H,y2-H],[x+wd/2+CM_SK*H,y1-H]])}" fill="#3e3860"/>`;
-    s+=`<rect x="${f1(x-wd/2+CM_SK*H)}" y="${f1(y1-H)}" width="${wd}" height="${f1(y2-y1)}" fill="#4a4470"/>`;
-    s+=`<line x1="${f1(x+CM_SK*H)}" y1="${f1(y1-H)}" x2="${f1(x+CM_SK*H)}" y2="${f1(y2-H)}" stroke="#e9d9a8" stroke-opacity=".5" stroke-width="1" stroke-dasharray="4 4"/>`;
-    [x-wd/2+CM_SK*H,x+wd/2+CM_SK*H].forEach(rx=>{ s+=`<line x1="${f1(rx)}" y1="${f1(y1-H)}" x2="${f1(rx)}" y2="${f1(y2-H)}" stroke="#9a94c8" stroke-width="1.2"/>`; for(let py=y1-H+3;py<y2-H;py+=5) s+=`<circle cx="${f1(rx)}" cy="${f1(py)}" r=".6" fill="#ffe2a0" class="cm-blamp"/>`; });
-    return s; };
-  o+=road(484,244,290,16);
-  o+=road(292,246,288,14);
-  // pasarela peatonal en arco
-  const px=150, y1=246, y2=288; let arc=[], deck=[];
-  for(let i=0;i<=16;i++){ const t=i/16, z=4+14*Math.sin(Math.PI*t), yy=y1+(y2-y1)*t; arc.push([px+CM_SK*z,yy-z]); deck.push([px+CM_SK*4,yy-4]); }
-  o+=`<polyline points="${cmPts(deck.map(q=>[q[0]+4,q[1]+8]))}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="5"/>`;
-  o+=`<polyline points="${cmPts(deck)}" fill="none" stroke="#d6cfee" stroke-width="5"/><polyline points="${cmPts(deck)}" fill="none" stroke="#8a84b0" stroke-width="1" stroke-dasharray="2 2"/>`;
-  o+=`<polyline points="${cmPts(arc)}" fill="none" stroke="#ff3e8e" stroke-width="1.8" class="cm-arc"/>`;
-  for(let i=2;i<15;i+=2) o+=`<line x1="${f1(deck[i][0])}" y1="${f1(deck[i][1])}" x2="${f1(arc[i][0])}" y2="${f1(arc[i][1])}" stroke="#ff9ac4" stroke-width=".5"/>`;
-  // puente atirantado
-  const bx=700, by1=246, by2=290, H=5, pyl=[bx+CM_SK*42, (by1+by2)/2-42];
-  o+=`<rect x="${f1(bx-7+5)}" y="${f1(by1+6)}" width="14" height="${f1(by2-by1-4)}" fill="rgba(0,0,0,.35)"/>`;
-  o+=`<rect x="${f1(bx-7+CM_SK*H)}" y="${f1(by1-H)}" width="14" height="${f1(by2-by1)}" fill="#4a4470"/><polygon points="${cmPts([[bx+7,by1],[bx+7,by2],[bx+7+CM_SK*H,by2-H],[bx+7+CM_SK*H,by1-H]])}" fill="#3e3860"/>`;
-  for(let i=0;i<=8;i++){ const yy=by1-H+i*(by2-by1)/8; o+=`<line x1="${f1(bx+CM_SK*H)}" y1="${f1(yy)}" x2="${f1(pyl[0])}" y2="${f1(pyl[1])}" stroke="#e8e0ff" stroke-width=".45" stroke-opacity=".8"/>`; }
-  o+=`<line x1="${f1(bx+CM_SK*H)}" y1="${f1((by1+by2)/2-H)}" x2="${f1(pyl[0])}" y2="${f1(pyl[1])}" stroke="#cfc8f0" stroke-width="2.6"/><circle cx="${f1(pyl[0])}" cy="${f1(pyl[1])}" r="1.8" fill="#ff2d55" class="cm-beacon r"/>`;
+  CM_NET.roads.forEach(rd=>rd.pieces.forEach(pc=>{ if(pc.t!=='b') return;
+    const a=pc.a-6, b=pc.b+6, w=rd.w+4, H=5;
+    if(rd.v){ const x=rd.c;
+      o+=`<rect x="${f1(x-w/2+5)}" y="${f1(a+6)}" width="${w}" height="${f1(b-a-4)}" fill="rgba(0,0,0,.35)"/>`;
+      o+=`<polygon points="${cmPts([[x+w/2,a],[x+w/2,b],[x+w/2+CM_SK*H,b-H],[x+w/2+CM_SK*H,a-H]])}" fill="#3e3860"/>`;
+      o+=`<rect x="${f1(x-w/2+CM_SK*H)}" y="${f1(a-H)}" width="${w}" height="${f1(b-a)}" fill="#4a4470"/><rect x="${f1(x-w/2+CM_SK*H)}" y="${f1(a-H)}" width="${w}" height="${f1(b-a)}" fill="url(#cmAsphalt)"/>`;
+      o+=`<line x1="${f1(x+CM_SK*H)}" y1="${f1(a-H)}" x2="${f1(x+CM_SK*H)}" y2="${f1(b-H)}" stroke="#e9d9a8" stroke-opacity=".5" stroke-width="1" stroke-dasharray="4 4"/>`;
+      [x-w/2+CM_SK*H,x+w/2+CM_SK*H].forEach(rx=>{ o+=`<line x1="${f1(rx)}" y1="${f1(a-H)}" x2="${f1(rx)}" y2="${f1(b-H)}" stroke="#a49ed0" stroke-width="1.3"/>`; for(let py=a-H+4;py<b-H;py+=7) o+=`<circle cx="${f1(rx)}" cy="${f1(py)}" r=".7" fill="#ffe2a0" class="cm-blamp"/>`; });
+    } else { const y=rd.c;
+      o+=`<rect x="${f1(a+5)}" y="${f1(y-w/2+6)}" width="${f1(b-a)}" height="${w}" fill="rgba(0,0,0,.35)"/>`;
+      o+=`<polygon points="${cmPts([[a,y+w/2],[b,y+w/2],[b+CM_SK*H,y+w/2-H],[a+CM_SK*H,y+w/2-H]])}" fill="#3e3860"/>`;
+      o+=`<rect x="${f1(a+CM_SK*H)}" y="${f1(y-w/2-H)}" width="${f1(b-a)}" height="${w}" fill="#4a4470"/><rect x="${f1(a+CM_SK*H)}" y="${f1(y-w/2-H)}" width="${f1(b-a)}" height="${w}" fill="url(#cmAsphalt)"/>`;
+      o+=`<line x1="${f1(a+CM_SK*H)}" y1="${f1(y-H)}" x2="${f1(b+CM_SK*H)}" y2="${f1(y-H)}" stroke="#e9d9a8" stroke-opacity=".5" stroke-width="1" stroke-dasharray="4 4"/>`;
+      [y-w/2-H,y+w/2-H].forEach(ry=>{ o+=`<line x1="${f1(a+CM_SK*H)}" y1="${f1(ry)}" x2="${f1(b+CM_SK*H)}" y2="${f1(ry)}" stroke="#a49ed0" stroke-width="1.3"/>`; for(let px=a+CM_SK*H+4;px<b+CM_SK*H;px+=7) o+=`<circle cx="${f1(px)}" cy="${f1(ry)}" r=".7" fill="#ffe2a0" class="cm-blamp"/>`; });
+    }
+  }));
   return o;
+}
+/* --- vehículos bien definidos (vistos desde arriba, mirando a +x) --- */
+function cmVehicle(kind){
+  const beam=`<path d="M4.6 -1.9 L16 -5 L16 5 L4.6 1.9 Z" fill="url(#cmBeam)"/>`;
+  const lights=(xf,xb,y)=>`<circle cx="${xf}" cy="${-y}" r=".75" fill="#fff6c8"/><circle cx="${xf}" cy="${y}" r=".75" fill="#fff6c8"/><rect x="${xb}" y="${-y-.6}" width=".8" height="1.2" fill="#ff2d55"/><rect x="${xb}" y="${y-.6}" width=".8" height="1.2" fill="#ff2d55"/>`;
+  const car=(col,top)=>`<rect x="-4" y="-1.6" width="9.5" height="4.8" rx="1.6" fill="rgba(0,0,0,.4)"/>${beam}<rect x="-4.8" y="-2.4" width="9.6" height="4.8" rx="1.6" fill="${col}"/><rect x="-4.8" y="-2.4" width="9.6" height="4.8" rx="1.6" fill="url(#cmCarSh)"/><rect x="-2.3" y="-1.9" width="4.2" height="3.8" rx=".9" fill="${top}"/><rect x="1.9" y="-1.8" width="1.5" height="3.6" rx=".5" fill="#1a2a50"/><rect x="-3.4" y="-1.7" width="1.1" height="3.4" rx=".4" fill="#1a2a50"/>${lights(4.5,-4.9,1.5)}`;
+  if(kind==='taxi') return car('#ffd21a','#e8b800')+`<rect x="-.9" y="-1" width="1.8" height="2" rx=".3" fill="#fff"/><rect x="-.5" y="-.4" width="1" height=".8" fill="#222"/>`;
+  if(kind==='police') return car('#f4f4ff','#1a2a6a')+`<rect x="-.8" y="-1.9" width="1.4" height="1.8" fill="#ff2d55" class="cm-siren"/><rect x="-.8" y=".1" width="1.4" height="1.8" fill="#3d8bff" class="cm-siren b"/>`;
+  if(kind==='ambulance') return `<rect x="-5" y="-1.8" width="12" height="5.4" rx="1" fill="rgba(0,0,0,.4)"/>${beam}<rect x="-6" y="-2.7" width="12" height="5.4" rx="1" fill="#f4f4ff"/><rect x="-6" y="-2.7" width="12" height="5.4" rx="1" fill="url(#cmCarSh)"/><rect x="3.6" y="-2.2" width="1.4" height="4.4" fill="#1a2a50"/><rect x="-3" y="-.4" width="4" height=".8" fill="#ff2d55"/><rect x="-1.4" y="-2" width=".8" height="4" fill="#ff2d55"/><rect x="2.2" y="-2.6" width="1" height="1.6" fill="#ff2d55" class="cm-siren"/><rect x="2.2" y="1" width="1" height="1.6" fill="#3d8bff" class="cm-siren b"/>${lights(5.8,-6.1,1.8)}`;
+  if(kind==='bus') return `<rect x="-8" y="-2" width="18" height="6" rx="1.2" fill="rgba(0,0,0,.4)"/>${beam.replace(/4.6/g,'9.6').replace(/16/g,'21')}<rect x="-9" y="-3" width="18" height="6" rx="1.2" fill="#ff3e8e"/><rect x="-9" y="-3" width="18" height="6" rx="1.2" fill="url(#cmCarSh)"/><rect x="-8" y="-2.4" width="15" height="4.8" rx=".8" fill="#e8e0ff"/>${[...Array(6)].map((_,i)=>`<rect x="${-7.5+i*2.5}" y="-1.6" width="1.6" height="3.2" rx=".3" fill="#bfe8ff" fill-opacity=".85"/>`).join('')}<rect x="7.4" y="-2.6" width="1.4" height="5.2" fill="#1a2a50"/>${lights(8.8,-9.1,2)}`;
+  if(kind==='truck') return `<rect x="-8" y="-2" width="17" height="6" rx="1" fill="rgba(0,0,0,.4)"/>${beam.replace(/4.6/g,'8.6').replace(/16/g,'20')}<rect x="-9" y="-3" width="12" height="6" rx=".6" fill="#d8d4e8"/><rect x="-9" y="-3" width="12" height="6" rx=".6" fill="url(#cmCarSh)"/><path d="M-8 -2.4 H2 M-8 2.4 H2" stroke="rgba(0,0,0,.2)" stroke-width=".5"/><rect x="3.6" y="-2.6" width="4.8" height="5.2" rx="1" fill="#3d8bff"/><rect x="6.6" y="-2.2" width="1.3" height="4.4" fill="#1a2a50"/>${lights(8.2,-9.2,1.8)}`;
+  const cols=['#ff4d6d','#33e1ea','#a4f55a','#f4f0ff','#b48cff','#ff8a3d'];
+  const c=cols[(cmVehicle.n=(cmVehicle.n||0)+1)%cols.length];
+  return car(c,cmShade(c,.72));
+}
+function cmTraffic(){
+  return CM_ROUTES.map(rt=>`<g class="cm-veh"><g transform="scale(1.25)">${cmVehicle(rt.kind)}</g><animateMotion dur="${rt.dur}s" begin="-${rt.beg}s" repeatCount="indefinite" rotate="auto" path="${rt.d}"/></g>`).join('');
 }
 function renderCityMap(flash){
   const st=ZONES.map((z,zi)=>cmStats(zi));
   const lit=st.filter(s=>s.full).length;
-  const MAIN='<path d="M484 0 V244"/><path d="M484 290 V300"/><path d="M292 288 L 300 600"/><path d="M640 310 L 790 300"/><path d="M300 452 L 612 486"/><path d="M700 290 V 330"/>';
+  const Kz=zi=>zi<0?.42:st[zi].full?1:.5+.3*st[zi].d/st[zi].n;
+  const onZ=CM_POLY.map((p,zi)=>st[zi].full?CM_LOTS.nb[zi]:Math.round(CM_LOTS.nb[zi]*st[zi].d/st[zi].n));
+  const isOn=L=>L.z<0?false:(L.k===undefined||L.k<0)?st[L.z].d>0:L.k<onZ[L.z];
+  const lampOn=(l,i)=>l.z>=0&&st[l.z].d>0&&(st[l.z].full||i%Math.max(1,Math.round(st[l.z].n/st[l.z].d))===0);
   let svg=`<svg class="cm-svg" viewBox="0 -50 1000 670" role="img" aria-label="Mapa de los 5 distritos de FlexGrid City: ${lit} iluminados de 5">
   <defs>
     <linearGradient id="cmSea" x1="0" x2="1"><stop offset="0" stop-color="#1b0f4a"/><stop offset="1" stop-color="#0a0626"/></linearGradient>
-    <linearGradient id="cmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1250"/><stop offset="1" stop-color="#16122a"/></linearGradient>
+    <linearGradient id="cmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1250"/><stop offset="1" stop-color="#16122a" stop-opacity="0"/></linearGradient>
     <linearGradient id="cmFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".6" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
     <linearGradient id="cmCyl" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".35" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+    <linearGradient id="cmCarSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="cmBeam" x1="0" x2="1"><stop offset="0" stop-color="#fff3c0" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c0" stop-opacity="0"/></linearGradient>
     <radialGradient id="cmDome" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
     <radialGradient id="cmBall" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
-    <linearGradient id="cmRiverG" x1="0" y1="0" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 255)"><stop offset="0" stop-color="#0b1a4a" stop-opacity=".6"/><stop offset=".5" stop-color="#3a7ae0" stop-opacity=".25"/><stop offset="1" stop-color="#0b1a4a" stop-opacity=".6"/></linearGradient>
     <pattern id="cmWave" width="40" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 Q10 3 20 9 T40 9" fill="none" stroke="rgba(120,160,255,.18)" stroke-width="1.5"/></pattern>
     <pattern id="cmHaz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="#ffb12b"/><rect x="3" width="3" height="6" fill="#1a1208"/></pattern>
     <pattern id="cmTiles" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="rgba(255,255,255,.08)"/></pattern>
@@ -3241,48 +3343,44 @@ function renderCityMap(flash){
     <pattern id="cmScaff" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 L4 0" stroke="rgba(255,200,120,.25)" stroke-width=".5"/></pattern>
     <pattern id="cmPitch" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="6" height="12" fill="#2f9a4a"/><rect x="6" width="6" height="12" fill="#2a8a42"/></pattern>
     <pattern id="cmSeats" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="1.4" fill="#ff3e8e"/><rect y="1.5" width="3" height="1.4" fill="#33e1ea" opacity=".7"/></pattern>
+    <pattern id="cmZebra" width="2.4" height="3" patternUnits="userSpaceOnUse"><rect width="1.2" height="3" fill="#e8e0ff"/></pattern>
+    <pattern id="cmZebraV" width="3" height="2.4" patternUnits="userSpaceOnUse"><rect width="3" height="1.2" fill="#e8e0ff"/></pattern>
     ${CM_COL.map((c,i)=>`<pattern id="cmAw${i}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="4" fill="${c}"/><rect x="2" width="2" height="4" fill="#f4eaff"/></pattern>`).join('')}
-    ${CM_POLY.map((p,i)=>`<clipPath id="cmClip${i}"><polygon points="${p.map(q=>q.join(',')).join(' ')}"/></clipPath>`).join('')}
+    <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <rect y="-50" width="1000" height="670" fill="#16122a"/><rect y="-50" width="1000" height="670" fill="url(#cmAsphalt)"/><rect y="-50" width="1000" height="90" fill="url(#cmSky)"/>
+  <rect y="-50" width="1000" height="670" fill="#1a1630"/><rect y="-50" width="1000" height="670" fill="url(#cmAsphalt)"/>
   <polygon points="${CM_SEA}" fill="url(#cmSea)"/><polygon points="${CM_SEA}" fill="url(#cmWave)" class="cm-waves"/>
   <polyline points="${CM_SEA.split(' ').slice(3).join(' ')}" fill="none" stroke="#e8c98f" stroke-opacity=".55" stroke-width="9"/>
+  <g clip-path="url(#cmLandClip)">
+    ${CM_POLY.map((p,zi)=>`<polygon points="${cmPts(p)}" fill="${cmShade('#2a2546',Kz(zi))}"/>`).join('')}
+    ${CM_LOTS.blocks.map(b=>{ const z=cmZoneAt(b.x+b.w/2,b.y+b.h/2); return `<rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="${cmShade('#3c3658',Kz(z))}" stroke="${cmShade('#5a5480',Kz(z))}" stroke-width=".6"/>`; }).join('')}
+    ${CM_LOTS.lots.map(L=>cmGround(L,Kz(L.z))).join('')}
+    ${cmRoads()}
+  </g>
   ${cmRiver()}
-  <g fill="none"><g stroke="#2a2444" stroke-width="16">${MAIN}</g><g stroke="#e9d9a8" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="8 8">${MAIN}</g></g>
-  <path class="cm-car r" d="M481 0 V240" fill="none" stroke="#ffe9b8" stroke-width="3" stroke-dasharray="7 220" stroke-linecap="round"/>
-  <path class="cm-car" d="M295 600 L 300 300" fill="none" stroke="#ff4d6d" stroke-width="3" stroke-dasharray="7 240" stroke-linecap="round" style="animation-duration:9s"/>
-  <path class="cm-car b" d="M790 300 L 640 310" fill="none" stroke="#ffe9b8" stroke-width="3" stroke-dasharray="7 200" stroke-linecap="round"/>`;
+  ${cmBridges()}
+  <g class="cm-traffic">${cmTraffic()}</g>`;
+  // bordes de los distritos (bajo los edificios)
+  CM_POLY.forEach((p,zi)=>{ const s=st[zi];
+    svg+=`<g class="cm-d${s.full?' lit':''}${flash===zi?' flash':''}" style="--c:${CM_COL[zi]}"><polygon class="cm-edge" points="${cmPts(p)}"/></g>`; });
+  // todo lo que tiene altura, ordenado de atrás (norte) a delante (sur)
+  const items=[...CM_LOTS.lots.filter(L=>L.t!=='plaza'&&L.t!=='parking').map(L=>({y:L.y+L.h,L})),
+    ...CM_LOTS.lamps.map((l,i)=>({y:l.y,l,i})),...CM_LOTS.bank.map(t=>({y:t.y,t}))].sort((a,b)=>a.y-b.y);
+  svg+=items.map(it=>{
+    if(it.L){ const z=it.L.z; return cmSolid(it.L,z<0?0:z,Kz(z),isOn(it.L),z>=0&&st[z].full); }
+    if(it.t) return cmTree(it.t,c=>cmShade(c,Kz(it.t.z)));
+    const l=it.l, k=Kz(l.z); return `<line x1="${f1(l.x)}" y1="${f1(l.y)}" x2="${f1(l.x+CM_SK*7)}" y2="${f1(l.y-7)}" stroke="${cmShade('#8a84a8',k)}" stroke-width=".8"/>`+(lampOn(l,it.i)?`<circle class="cm-lamp" cx="${f1(l.x+CM_SK*7)}" cy="${f1(l.y-7)}" r="1.8"/>`:'');
+  }).join('');
+  // capa de interacción, destello y etiquetas
   let labels='';
-  const order=[...CM_POLY.keys()].sort((a,b)=>CM_CITY[a].minY-CM_CITY[b].minY);
-  const bridgesAt=order.findIndex(zi=>CM_CITY[zi].minY>250);   // los puentes van entre el norte y el sur
-  order.forEach((zi,oi)=>{
-    if(oi===bridgesAt) svg+=cmBridges();
-    const p=CM_POLY[zi], s=st[zi], c=CM_COL[zi], C=CM_CITY[zi], pts=p.map(q=>q.join(',')).join(' ');
-    const on=s.full?C.nb:Math.round(C.nb*s.d/s.n);
-    const K=s.full?1:.5+.3*s.d/s.n;
-    const step=s.d?Math.max(1,Math.round(s.n/s.d)):0;
-    const isOn=L=>L.k===undefined||L.k<0?s.d>0:L.k<on;
-    const ground=C.sp?[...C.lots,C.sp]:C.lots;
-    const solids=ground.filter(L=>L.t!=='plaza'&&L.t!=='parking').sort((a,b)=>(a.y+a.h)-(b.y+b.h));
-    const lamps=step?C.lamps.filter((l,i)=>s.full||i%step===0):[];
-    const [cx,cy]=cmCentroid(p);
-    svg+=`<g class="cm-d${s.full?' lit':''}${flash===zi?' flash':''}" style="--c:${c}" data-z="${zi}" tabindex="0" role="button" aria-label="${esc(ZONES[zi].name)}: ${s.d} de ${s.n} misiones${s.full?', iluminado':''}">
-      <g clip-path="url(#cmClip${zi})">
-        <polygon points="${pts}" fill="${cmShade('#2a2546',K)}"/><polygon points="${pts}" fill="url(#cmAsphalt)"/>
-        ${C.roads.map(rd=>`<line x1="${f1(rd.x1)}" y1="${f1(rd.y1)}" x2="${f1(rd.x2)}" y2="${f1(rd.y2)}" class="cm-lane"/>`).join('')}
-        ${C.blocks.map(b=>`<rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="${cmShade('#3c3658',K)}" stroke="${cmShade('#5a5480',K)}" stroke-width=".6"/>`).join('')}
-        ${ground.map(L=>cmGround(L,K)).join('')}
-      </g>
-      <polygon class="cm-edge" points="${pts}"/>
-      ${[...solids.map(L=>({y:L.y+L.h,L})),...C.lamps.map(l=>({y:l.y,l}))].sort((a,b)=>a.y-b.y).map(it=>it.L?cmSolid(it.L,zi,K,isOn(it.L),s.full):
-        `<line x1="${f1(it.l.x)}" y1="${f1(it.l.y)}" x2="${f1(it.l.x+CM_SK*7)}" y2="${f1(it.l.y-7)}" stroke="${cmShade('#8a84a8',K)}" stroke-width=".8"/>`+(lamps.includes(it.l)?`<circle class="cm-lamp" cx="${f1(it.l.x+CM_SK*7)}" cy="${f1(it.l.y-7)}" r="1.8"/>`:'')).join('')}
-      <polygon class="cm-flashov" points="${pts}"/>
-    </g>`;
-    const LP={3:[cx+60,cy-40],1:[cx+15,345],4:[712,212]}, [lx,ly]=LP[zi]||[cx,cy-6];
-    if(C.sp){ const T={stadium:'ESTADIO',arena:'PABELLÓN',hall:'AYUNTAMIENTO'}[C.sp.t], tw=T.length*5.6+14, tx=C.sp.x+C.sp.w/2, ty=C.sp.t==='stadium'?C.sp.y+C.sp.h+12:C.sp.t==='arena'?C.sp.y+C.sp.h+4:C.sp.y+C.sp.h+4;
+  CM_POLY.forEach((p,zi)=>{ const s=st[zi], c=CM_COL[zi], [cx,cy]=cmCentroid(p);
+    svg+=`<polygon class="cm-hit${flash===zi?' flash':''}" points="${cmPts(p)}" data-z="${zi}" tabindex="0" role="button" style="--c:${c}" aria-label="${esc(ZONES[zi].name)}: ${s.d} de ${s.n} misiones${s.full?', iluminado':''}"/>`;
+    const S=CM_SPECIAL[zi];
+    if(S){ const T={stadium:'ESTADIO',arena:'PABELLÓN',hall:'AYUNTAMIENTO'}[S.t], tw=T.length*5.6+14, tx=S.x+S.w/2, ty=S.t==='stadium'?S.y+S.h+12:S.y+S.h+4;
       labels+=`<g class="cm-tagbox" transform="translate(${f1(tx)},${f1(ty)})"><rect x="${f1(-tw/2)}" y="-7" width="${f1(tw)}" height="13" rx="6.5" fill="rgba(8,5,20,.8)" stroke="${c}" stroke-opacity=".6"/><text y="2.6" text-anchor="middle" class="cm-tag">${T}</text></g>`; }
-    labels+=`<g class="cm-label${s.full?' lit':''}${flash===zi?' flash':''}" style="--c:${c}" transform="translate(${lx.toFixed(0)},${ly.toFixed(0)})">
+    const LP={0:[560,560],1:[190,380],2:[395,420],3:[330,60],4:[712,200]}, [lx,ly]=LP[zi]||[cx,cy];
+    labels+=`<g class="cm-label${s.full?' lit':''}${flash===zi?' flash':''}" style="--c:${c}" transform="translate(${lx},${ly})">
         <rect x="-82" y="-27" width="164" height="54" rx="11"/>
         <text class="cm-num" y="-8">DISTRITO ${zi+1}${s.sec?' ★':''}</text>
         <text class="cm-name" y="9">${esc(ZONES[zi].name)}</text>
@@ -3299,7 +3397,7 @@ function renderCityMap(flash){
     $('#cmLegend').append(h('button',{class:'cm-chip'+(s.full?' lit':''),style:`--c:${CM_COL[zi]}`,type:'button',onclick:()=>cmGo(zi)},
       h('b',{},`${zi+1}. ${z.name}`),h('span',{class:'cm-bar'},h('i',{style:`width:${s.d/s.n*100}%`})),h('small',{},s.full?'Iluminado':`${s.d}/${s.n}`+(s.sec?' · ★ secreta':''))));
   });
-  $('#cmMap').querySelectorAll('.cm-d').forEach(g=>{ const zi=+g.dataset.z; g.addEventListener('click',()=>cmGo(zi)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cmGo(zi); } }); });
+  $('#cmMap').querySelectorAll('.cm-hit').forEach(g=>{ const zi=+g.dataset.z; g.addEventListener('click',()=>cmGo(zi)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cmGo(zi); } }); });
 }
 function cmGo(zi){
   $('#ov-city').hidden=true;
