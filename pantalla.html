@@ -3089,11 +3089,14 @@ function cmRectRiv(L){ let m=1e9; for(const [px,py] of CM_RV){ const d=Math.hypo
 function cmBox(x,y,w,h,H,col,K,opt={}){
   const ox=CM_SK*H, oy=-H; let o='';
   const front=cmShade(col,.62*K), side=cmShade(col,.42*K), top=cmShade(col,K);
-  if(!opt.noShadow) o+=`<polygon points="${cmPts([[x+w,y],[x+w+H*.4,y+H*.18],[x+w+H*.4,y+h+H*.18],[x+H*.4,y+h+H*.18],[x,y+h],[x+w,y+h]])}" fill="rgba(0,0,0,.24)"/>`;
+  if(!opt.noShadow){ const sh=(k,a)=>`<polygon points="${cmPts([[x+w,y],[x+w+H*k,y+H*k*.45],[x+w+H*k,y+h+H*k*.45],[x+H*k,y+h+H*k*.45],[x,y+h],[x+w,y+h]])}" fill="rgba(0,0,0,${a})"/>`; o+=sh(.62,.09)+sh(.5,.1)+sh(.36,.14); }
   const E=[[x+w,y],[x+w,y+h],[x+w+ox,y+h+oy],[x+w+ox,y+oy]], F=[[x,y+h],[x+w,y+h],[x+w+ox,y+h+oy],[x+ox,y+h+oy]];
   o+=`<polygon points="${cmPts(E)}" fill="${side}"/><polygon points="${cmPts(E)}" fill="url(#cmFade)"/>`;
   o+=`<polygon points="${cmPts(F)}" fill="${front}"/><polygon points="${cmPts(F)}" fill="url(#cmFade)"/>`;
   if(opt.mat) o+=`<polygon points="${cmPts(F)}" fill="url(#${opt.mat})"/><polygon points="${cmPts(E)}" fill="url(#${opt.mat})" opacity=".7"/>`;
+  if(opt.mat==='cmGlass') o+=`<polygon points="${cmPts(F)}" fill="url(#cmRefl)"/>`;
+  // arista superior iluminada (remate de cornisa)
+  o+=`<line x1="${f1(x+ox)}" y1="${f1(y+h+oy)}" x2="${f1(x+w+ox)}" y2="${f1(y+h+oy)}" stroke="rgba(255,255,255,.22)" stroke-width=".6"/>`;
   if(opt.floors) o+=`<polygon points="${cmPts(F)}" fill="url(#cmFloors)"/><polygon points="${cmPts(E)}" fill="url(#cmFloors)"/>`;
   o+=`<line x1="${f1(x)}" y1="${f1(y+h)}" x2="${f1(x+w)}" y2="${f1(y+h)}" stroke="rgba(0,0,0,.5)" stroke-width="1"/><line x1="${f1(x+w)}" y1="${f1(y+h)}" x2="${f1(x+w+ox)}" y2="${f1(y+h+oy)}" stroke="rgba(255,255,255,.14)" stroke-width=".7"/>`;
   return {o,ox,oy,top,E,F,T:[[x+ox,y+oy],[x+w+ox,y+oy],[x+w+ox,y+h+oy],[x+ox,y+h+oy]]};
@@ -3314,6 +3317,8 @@ function cmSolid(L,zi,K,on,lit){
   const {ox,oy}=b;
   o+=`<polygon points="${cmPts(b.T)}" fill="${b.top}"/><polygon points="${cmPts(b.T)}" fill="url(#cmGravel)"/><polygon points="${cmPts(b.T)}" fill="url(#cmRoof)"/>`;
   o+=`<polyline points="${cmPts([b.T[3],b.T[2],b.T[1]])}" fill="none" stroke="${cmShade(roof,1.4*K)}" stroke-width=".8"/>`;
+  // sombra interior del peto en la azotea (norte y oeste)
+  o+=`<polygon points="${cmPts([[x+ox,y+oy],[x+w+ox,y+oy],[x+w+ox-2,y+oy+2.4],[x+ox+2.4,y+oy+2.4],[x+ox+2.4,y+h+oy-2],[x+ox,y+h+oy]])}" fill="rgba(0,0,0,.28)"/>`;
   if(w>14&&h>14) o+=`<rect x="${f1(x+ox+1.2)}" y="${f1(y+oy+1.2)}" width="${f1(w-2.4)}" height="${f1(h-2.4)}" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="1.2"/><rect x="${f1(x+ox+2.6)}" y="${f1(y+oy+2.6)}" width="${f1(w-5.2)}" height="${f1(h-5.2)}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width=".8"/>`;
   const rx=x+ox, ry=y+oy;
   if(L.t==='bld'){
@@ -3770,7 +3775,7 @@ function renderCityMap(flash){
     <pattern id="cmHaz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="#ffb12b"/><rect x="3" width="3" height="6" fill="#1a1208"/></pattern>
     <pattern id="cmTiles" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="rgba(255,255,255,.08)"/></pattern>
     <pattern id="cmTilesRoof" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 3H4M2 0V3" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".5"/></pattern>
-    <pattern id="cmFloors" width="5" height="5" patternUnits="userSpaceOnUse"><rect y="2" width="5" height="1.6" fill="rgba(160,150,220,.13)"/></pattern>
+    <pattern id="cmFloors" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="skewX(-22.8)"><rect y="2" width="5" height="1.6" fill="rgba(160,150,220,.13)"/></pattern>
     <pattern id="cmRoof" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".5" fill="rgba(255,255,255,.08)"/><circle cx="6.5" cy="7" r=".6" fill="rgba(0,0,0,.18)"/><circle cx="7" cy="1.5" r=".4" fill="rgba(0,0,0,.15)"/><circle cx="3.5" cy="7.5" r=".4" fill="rgba(255,255,255,.06)"/></pattern>
     <pattern id="cmAsphalt" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="2" r=".45" fill="rgba(255,255,255,.05)"/><circle cx="5" cy="5.5" r=".5" fill="rgba(0,0,0,.2)"/><circle cx="5.5" cy="1" r=".35" fill="rgba(255,255,255,.04)"/></pattern>
     <pattern id="cmGrass" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M1 5 l.5 -1.5 M4 2 l.4 -1.4 M3.5 5.5 l.3 -1.2" stroke="rgba(120,220,140,.18)" stroke-width=".6"/></pattern>
@@ -3778,8 +3783,8 @@ function renderCityMap(flash){
     <pattern id="cmScaff" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 L4 0" stroke="rgba(255,200,120,.25)" stroke-width=".5"/></pattern>
     <pattern id="cmPitch" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="6" height="12" fill="#2f9a4a"/><rect x="6" width="6" height="12" fill="#2a8a42"/></pattern>
     <pattern id="cmSeats" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="1.4" fill="#ff3e8e"/><rect y="1.5" width="3" height="1.4" fill="#33e1ea" opacity=".7"/></pattern>
-    <pattern id="cmGlass" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="14" height="14" fill="#7ab8ff" opacity=".05"/><rect width="3" height="14" fill="#cfe6ff" opacity=".09"/><rect x="5" width="1" height="14" fill="#cfe6ff" opacity=".1"/></pattern>
-    <pattern id="cmPanel" width="4" height="5" patternUnits="userSpaceOnUse"><rect width=".6" height="5" fill="rgba(255,255,255,.1)"/><rect y="4.4" width="4" height=".6" fill="rgba(0,0,0,.18)"/></pattern>
+    <pattern id="cmGlass" width="4" height="5" patternUnits="userSpaceOnUse" patternTransform="skewX(-22.8)"><rect width="4" height="5" fill="#8ac4ff" opacity=".07"/><rect width=".45" height="5" fill="#d8ecff" opacity=".28"/><rect y="4.5" width="4" height=".5" fill="#0a1430" opacity=".45"/><rect y="0" width="4" height=".35" fill="#d8ecff" opacity=".12"/></pattern><linearGradient id="cmRefl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-color="#fff" stop-opacity=".07"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <pattern id="cmPanel" width="4" height="5" patternUnits="userSpaceOnUse" patternTransform="skewX(-22.8)"><rect width=".6" height="5" fill="rgba(255,255,255,.1)"/><rect y="4.4" width="4" height=".6" fill="rgba(0,0,0,.18)"/></pattern>
     <pattern id="cmBrick" width="6" height="3" patternUnits="userSpaceOnUse"><path d="M0 0H6M0 1.5H6M0 0V1.5M3 1.5V3" stroke="rgba(0,0,0,.28)" stroke-width=".45" fill="none"/><rect width="6" height="3" fill="#ff9a7a" opacity=".05"/></pattern>
     <pattern id="cmGravel" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.2" r=".35" fill="rgba(255,255,255,.07)"/><circle cx="3.6" cy="2.4" r=".4" fill="rgba(0,0,0,.16)"/><circle cx="2" cy="4" r=".3" fill="rgba(255,255,255,.05)"/><circle cx="4.4" cy="4.4" r=".3" fill="rgba(0,0,0,.12)"/></pattern>
     <pattern id="cmPave" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="rgba(0,0,0,.22)" stroke-width=".4"/><rect x=".6" y=".6" width="1.4" height="1.4" fill="rgba(255,255,255,.035)"/></pattern>
@@ -3797,6 +3802,7 @@ function renderCityMap(flash){
     <linearGradient id="cmMemb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4e8f8"/><stop offset="1" stop-color="#b8bedc"/></linearGradient>
     <radialGradient id="cmSirR"><stop offset="0" stop-color="#ff2d55" stop-opacity=".75"/><stop offset="1" stop-color="#ff2d55" stop-opacity="0"/></radialGradient><radialGradient id="cmSirB"><stop offset="0" stop-color="#3d8bff" stop-opacity=".8"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></radialGradient>
     <radialGradient id="cmPool"><stop offset="0" stop-color="#ffe6b0" stop-opacity=".55"/><stop offset=".35" stop-color="#ffd08a" stop-opacity=".3"/><stop offset=".7" stop-color="#ffb060" stop-opacity=".1"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient><linearGradient id="cmCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c8" stop-opacity=".32"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></linearGradient>
+    <radialGradient id="cmVig" cx=".5" cy=".55" r=".75"><stop offset=".55" stop-color="#05030f" stop-opacity="0"/><stop offset="1" stop-color="#05030f" stop-opacity=".55"/></radialGradient><linearGradient id="cmHaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5ab8" stop-opacity=".16"/><stop offset=".35" stop-color="#6a5ab8" stop-opacity="0"/></linearGradient><pattern id="cmLawn" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M1 5 l.6 -1.6 M3.5 2.5 l.5 -1.4 M5 5.5 l.4 -1.2" stroke="#4fae68" stroke-opacity=".35" stroke-width=".4"/></pattern>
     <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
@@ -3805,6 +3811,8 @@ function renderCityMap(flash){
   <g clip-path="url(#cmLandClip)">
     ${CM_POLY.map((p,zi)=>`<polygon points="${cmPts(p)}" fill="${cmShade('#2a2546',Kz(zi))}"/>`).join('')}
     ${CM_LOTS.blocks.map(b=>{ const z=cmZoneAt(b.x+b.w/2,b.y+b.h/2); return `<rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="${cmShade('#3c3658',Kz(z))}" stroke="${cmShade('#6a6490',Kz(z))}" stroke-width=".8"/><rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="url(#cmPave)"/>`; }).join('')}
+    <path d="${CM_RIVER}" fill="none" stroke="#1e3e30" stroke-width="${2*CM_RW+46}" stroke-linejoin="round"/><path d="${CM_RIVER}" fill="none" stroke="url(#cmLawn)" stroke-width="${2*CM_RW+46}" stroke-linejoin="round"/>
+    <path d="${CM_RIVER}" fill="none" stroke="#6a6488" stroke-opacity=".55" stroke-width="${2*CM_RW+30}" stroke-dasharray="0" stroke-linejoin="round" class="cm-prom"/><path d="${CM_RIVER}" fill="none" stroke="#1e3e30" stroke-width="${2*CM_RW+27}" stroke-linejoin="round"/><path d="${CM_RIVER}" fill="none" stroke="url(#cmLawn)" stroke-width="${2*CM_RW+27}" stroke-linejoin="round"/>
     ${CM_LOTS.lots.map(L=>cmGround(L,Kz(L.z))).join('')}
     ${cmRoads()}
   </g>
@@ -3849,6 +3857,7 @@ function renderCityMap(flash){
       </g>`;
   });
   { const Hs=CM_SPECIAL[5]; if(Hs){ const T='HOSPITAL', tw=T.length*5.6+14; labels+=`<g class="cm-tagbox" transform="translate(${f1(Hs.x+Hs.w/2)},${f1(Hs.y+Hs.h+6)})"><rect x="${f1(-tw/2)}" y="-7" width="${f1(tw)}" height="13" rx="6.5" fill="rgba(8,5,20,.8)" stroke="#ff4d6d" stroke-opacity=".7"/><text y="2.6" text-anchor="middle" class="cm-tag">${T}</text></g>`; } }
+  svg+=`<rect x="0" y="-50" width="1000" height="670" fill="url(#cmHaze)" pointer-events="none"/><rect x="0" y="-50" width="1000" height="670" fill="url(#cmVig)" pointer-events="none"/>`;
   svg+=`<g class="cm-labels">${labels}</g>`;
   // helicóptero de policía sobrevolando la ciudad (sombra en el suelo + aparato en altura)
   const HP='M140 520 C 260 330, 420 120, 640 110 S 930 260, 780 430 S 480 600, 300 560 S 60 640, 140 520 Z';
