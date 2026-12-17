@@ -782,6 +782,16 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .btn-city-title{margin-top:.8em}
 @media (prefers-reduced-motion:reduce){.cm-ripple,.cm-swell,.cm-surf,.cm-buoy,.cm-bob,.cm-border,.cm-w,.cm-waves,.cm-car,.cm-flow,.cm-siren,.cm-hit.flash,.cm-beacon,.cm-fount,.cm-crane,.cm-d.flash .cm-flashov,.cm-d.flash .cm-edge,.cm-label.flash{animation:none!important}}
 .cm-heli,.cm-heli-sh,.cm-patrol{pointer-events:none}.cm-heli{filter:drop-shadow(0 0 3px rgba(61,139,255,.5))}
+.cm-mv{pointer-events:none}
+.cmmapwrap{position:relative}
+.cmmap{touch-action:none;user-select:none}
+.cmmap.zoomed{cursor:grab}.cmmap.zoomed:active{cursor:grabbing}
+.cmzoom{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.cmzoom button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(51,225,234,.55);background:rgba(8,5,20,.82);color:#fff;font-size:1.2rem;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.cmzoom button:hover:not(:disabled){background:#33e1ea;color:#0c0722}
+.cmzoom button:focus-visible{outline:2px solid #ffd21a;outline-offset:2px}
+.cmzoom button:disabled{opacity:.4;cursor:default}
+.cmzhint{margin:.4em 0 0;font-size:.78rem;color:rgba(232,224,255,.7);text-align:center}
 </style>
 </head>
 <body>
@@ -993,7 +1003,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 </div>
 
 <div id="ov-rules" class="overlay rules" hidden><div class="rulescard" role="dialog" aria-modal="true" aria-labelledby="rulesTitle"><button class="gpclose" id="rulesClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow">Antes de empezar</p><h2 id="rulesTitle">Cómo se juega a FlexGrid City</h2><div id="rulesBody"></div></div></div>
-<div id="ov-city" class="overlay city" hidden><div class="cmcard" role="dialog" aria-modal="true" aria-labelledby="cmTitle"><button class="gpclose" id="cmClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow" id="cmKicker"></p><h2 id="cmTitle"></h2><p class="cmsub" id="cmSub"></p><div class="cmmap" id="cmMap"></div><div class="cmlegend" id="cmLegend"></div><div class="cmactions"><button class="btn-primary" type="button" id="cmOk">Seguir jugando</button></div></div></div>
+<div id="ov-city" class="overlay city" hidden><div class="cmcard" role="dialog" aria-modal="true" aria-labelledby="cmTitle"><button class="gpclose" id="cmClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow" id="cmKicker"></p><h2 id="cmTitle"></h2><p class="cmsub" id="cmSub"></p><div class="cmmapwrap"><div class="cmmap" id="cmMap"></div><div class="cmzoom" role="group" aria-label="Zoom del mapa"><button type="button" id="cmZin" aria-label="Ampliar">+</button><button type="button" id="cmZout" aria-label="Reducir">−</button><button type="button" id="cmZreset" aria-label="Ver mapa completo">⤢</button></div><p class="cmzhint">🔍 Rueda del ratón, doble clic o pellizco para ampliar · arrastra para moverte</p></div><div class="cmlegend" id="cmLegend"></div><div class="cmactions"><button class="btn-primary" type="button" id="cmOk">Seguir jugando</button></div></div></div>
 <div id="ov-gp" class="overlay gp" hidden><div class="gpcard" role="dialog" aria-modal="true" aria-labelledby="gpTitle"><button class="gpclose" id="gpClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow" id="gpKicker"></p><h2 id="gpTitle"></h2><p class="gpsub" id="gpSub"></p><div id="gpBody"></div></div></div>
 <div class="achtoasts" id="achToasts" aria-live="polite"></div>
 <div id="ov-pass" class="overlay pass" hidden>
@@ -3205,7 +3215,16 @@ function cmSolid(L,zi,K,on,lit){
   if(L.t!=='bld'&&L.t!=='shop') return '';
   const H=L.H, MAT=[['#40508a','cmGlass'],['#6a6680','cmPanel'],['#8a4c52','cmBrick'],['#544690','cmPanel'],['#33456e','cmGlass']][L.tone], roof=L.t==='shop'?'#5c4682':MAT[0];
   const b=cmBox(x,y,w,h,H,roof,K,{floors:!on,mat:L.t==='shop'?'cmBrick':MAT[1]});
+  // oclusión ambiental en la base (el edificio "asienta" en la acera)
+  o+=`<path d="M${f1(x-1)} ${f1(y+h+1.3)} H${f1(x+w+.6)} L${f1(x+w+2)} ${f1(y-.5)}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2.4" stroke-linejoin="round"/>`;
   o+=b.o;
+  { const ox=b.ox, oy=b.oy;
+    // pilastras y forjados: dan relieve a las fachadas
+    for(let a=6;a<w-2;a+=6) o+=`<line x1="${f1(x+a)}" y1="${f1(y+h)}" x2="${f1(x+a+ox)}" y2="${f1(y+h+oy)}" stroke="rgba(0,0,0,.22)" stroke-width=".45"/>`;
+    for(let d=6;d<h-2;d+=6) o+=`<line x1="${f1(x+w)}" y1="${f1(y+d)}" x2="${f1(x+w+ox)}" y2="${f1(y+d+oy)}" stroke="rgba(0,0,0,.2)" stroke-width=".4"/>`;
+    for(let z=10;z<H-4;z+=10) o+=`<polyline points="${cmPts([[x+CM_SK*z,y+h-z],[x+w+CM_SK*z,y+h-z],[x+w+CM_SK*z,y-z]])}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width=".5"/>`;
+    // portal de entrada con marquesina
+    if(L.t==='bld'&&w>12){ const dx=x+w/2-1.6; o+=`<polygon points="${cmPts([[dx,y+h],[dx+3.2,y+h],[dx+3.2+CM_SK*4.2,y+h-4.2],[dx+CM_SK*4.2,y+h-4.2]])}" fill="${on?'#ffe2a0':cmShade('#2a2440',K)}" fill-opacity="${on?.75:1}"/><line x1="${f1(dx-1.2+CM_SK*4.8)}" y1="${f1(y+h-4.8)}" x2="${f1(dx+4.4+CM_SK*4.8)}" y2="${f1(y+h-4.8)}" stroke="${cmShade('#d8d4e8',K)}" stroke-width=".9"/>`; } }
   if(on) o+=cmWins(x,y,w,h,H,L.wr,lit);
   const {ox,oy}=b;
   o+=`<polygon points="${cmPts(b.T)}" fill="${b.top}"/><polygon points="${cmPts(b.T)}" fill="url(#cmGravel)"/><polygon points="${cmPts(b.T)}" fill="url(#cmRoof)"/>`;
@@ -3217,7 +3236,12 @@ function cmSolid(L,zi,K,on,lit){
     else if(L.roofx<.3) o+=`<ellipse cx="${f1(rx+w*.3+1)}" cy="${f1(ry+h*.4+1)}" rx="3.6" ry="2.6" fill="rgba(0,0,0,.3)"/><rect x="${f1(rx+w*.3-3.4)}" y="${f1(ry+h*.4-6)}" width="6.8" height="6" fill="${S('#7a6a8e')}"/><ellipse cx="${f1(rx+w*.3)}" cy="${f1(ry+h*.4-6)}" rx="3.4" ry="1.6" fill="${S('#9c8cb0')}"/>`;
     else if(L.roofx<.4&&H>40&&w>18&&h>18) o+=`<circle cx="${f1(rx+w/2)}" cy="${f1(ry+h/2)}" r="${f1(Math.min(w,h)*.3)}" fill="none" stroke="${S('#ffd25a')}" stroke-width=".9"/><text x="${f1(rx+w/2)}" y="${f1(ry+h/2+2.6)}" text-anchor="middle" font-size="7" font-weight="800" fill="${S('#ffd25a')}">H</text>`;
     else L.ac.forEach(a=>{ o+=`<rect x="${f1(rx+a.x+1)}" y="${f1(ry+a.y+1)}" width="4" height="4" fill="rgba(0,0,0,.3)"/><rect x="${f1(rx+a.x)}" y="${f1(ry+a.y)}" width="4" height="4" fill="${cmShade('#6a6098',K)}"/>`; });
-    if(H>40&&w>18&&L.roofx>=.4) o+=`<line x1="${f1(rx+w/2)}" y1="${f1(ry+h/2)}" x2="${f1(rx+w/2+2)}" y2="${f1(ry+h/2-9)}" stroke="${cmShade('#b0a8d8',K)}" stroke-width="1"/>${on?`<circle class="cm-beacon r" cx="${f1(rx+w/2+2)}" cy="${f1(ry+h/2-9)}" r="1.6"/>`:''}`;
+    if(L.roofx>=.4&&L.roofx<.55&&w>16&&h>14&&H<=40){ for(let i=0;i<3;i++) for(let j=0;j<2;j++){ const sx=rx+3+i*((w-6)/3), sy=ry+3+j*((h-6)/2); o+=`<rect x="${f1(sx)}" y="${f1(sy)}" width="${f1((w-6)/3-1)}" height="${f1((h-6)/2-1)}" fill="${cmShade('#2a4a9a',K)}" stroke="${cmShade('#8ab4ff',K)}" stroke-width=".35"/><line x1="${f1(sx)}" y1="${f1(sy+(h-6)/4-.5)}" x2="${f1(sx+(w-6)/3-1)}" y2="${f1(sy+(h-6)/4-.5)}" stroke="${cmShade('#8ab4ff',K)}" stroke-width=".25"/>`; } }
+    if(H>40&&w>18&&h>18&&L.roofx>=.55){ // remate escalonado de los rascacielos
+      const cw=w*.56, ch=h*.56, cx=rx+(w-cw)/2, cy=ry+(h-ch)/2, cH=Math.min(14,H*.2), c=cmBox(cx,cy,cw,ch,cH,roof,K,{noShadow:true,mat:MAT[1]});
+      o+=`<rect x="${f1(cx+2)}" y="${f1(cy+2)}" width="${f1(cw)}" height="${f1(ch)}" fill="rgba(0,0,0,.25)"/>`+c.o+(on?cmWins(cx,cy,cw,ch,cH,L.wr,lit,4):'')+`<polygon points="${cmPts(c.T)}" fill="${cmShade(roof,K*1.08)}"/><polygon points="${cmPts(c.T)}" fill="url(#cmGravel)"/>`;
+      const ax=cx+c.ox+cw/2, ay=cy+c.oy+ch/2; o+=`<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(ax+2.4)}" y2="${f1(ay-11)}" stroke="${cmShade('#b0a8d8',K)}" stroke-width="1"/>${on?`<circle class="cm-beacon r" cx="${f1(ax+2.4)}" cy="${f1(ay-11)}" r="1.6"/>`:''}`;
+    } else if(H>40&&w>18&&L.roofx>=.4) o+=`<line x1="${f1(rx+w/2)}" y1="${f1(ry+h/2)}" x2="${f1(rx+w/2+2)}" y2="${f1(ry+h/2-9)}" stroke="${cmShade('#b0a8d8',K)}" stroke-width="1"/>${on?`<circle class="cm-beacon r" cx="${f1(rx+w/2+2)}" cy="${f1(ry+h/2-9)}" r="1.6"/>`:''}`;
   }
   if(L.t==='shop'){
     const aw=[[x,y+h-2.5],[x+w,y+h-2.5],[x+w+CM_SK*3,y+h-5.5],[x+CM_SK*3,y+h-5.5]];
@@ -3305,6 +3329,105 @@ function cmHall(L,K,on){
   o+=`<polygon points="${cmPts([[t.T[0][0],t.T[0][1]],[t.T[1][0],t.T[1][1]],[sx+2,sy-16]])}" fill="${cmShade('#3f7f74',K)}"/><polygon points="${cmPts([[t.T[1][0],t.T[1][1]],[t.T[2][0],t.T[2][1]],[sx+2,sy-16]])}" fill="${cmShade('#2f6a60',K)}"/>`;
   return o;
 }
+/* --- arte de los barcos móviles (miran hacia +x) --- */
+const CM_BOAT_ART={"patrol": "<path d=\"M-22 -3 L-12 -1.2 M-22 3 L-12 1.2\" stroke=\"rgba(220,240,255,.55)\" stroke-width=\".9\"/><path d=\"M-13 -1.8 Q-24 0 -13 1.8\" fill=\"rgba(220,240,255,.35)\"/><ellipse cx=\"0\" cy=\"2.2\" rx=\"13\" ry=\"3.4\" fill=\"rgba(0,0,0,.35)\"/><path d=\"M-12 -4 L6 -4 Q13 -2 14 0 Q13 2 6 4 L-12 4 Z\" fill=\"#1c2c66\"/><path d=\"M-12 -4 L6 -4 Q13 -2 14 0 Q13 2 6 4 L-12 4 Z\" fill=\"none\" stroke=\"#ff8a3d\" stroke-width=\"1\"/><path d=\"M-4 -4 L-1 -4 L-6 4 L-9 4 Z\" fill=\"#ffd21a\"/><rect x=\"-1\" y=\"-2.6\" width=\"8\" height=\"5.2\" rx=\"1.2\" fill=\"#e8ecff\"/><rect x=\"4.4\" y=\"-2.2\" width=\"1.6\" height=\"4.4\" rx=\".4\" fill=\"#1a2a50\"/><rect x=\"1\" y=\"-1.6\" width=\"1.6\" height=\"1.5\" fill=\"#3d8bff\" class=\"cm-siren\"/><rect x=\"1\" y=\".1\" width=\"1.6\" height=\"1.5\" fill=\"#ff2d55\" class=\"cm-siren b\"/><rect x=\"-11\" y=\"-2\" width=\"2.4\" height=\"4\" rx=\".6\" fill=\"#2a3a7a\"/>", "sail": "<ellipse cx=\"0\" cy=\"2\" rx=\"8\" ry=\"2.4\" fill=\"rgba(0,0,0,.3)\"/><path d=\"M-7 -2.4 L5 -2.4 Q9 0 5 2.4 L-7 2.4 Z\" fill=\"#f4f0ff\"/><line x1=\"-1\" y1=\"0\" x2=\"1\" y2=\"-16\" stroke=\"#d8d4e8\" stroke-width=\".7\"/><path d=\"M1 -16 L1.4 -2 L9 -3 Z\" fill=\"#fff\" opacity=\".95\"/><path d=\"M-1 -14 L-1.2 -2 L-7 -2.6 Z\" fill=\"#ff3e8e\" opacity=\".85\"/><path d=\"M-7 0 L-16 -2 M-7 0 L-16 2\" stroke=\"rgba(220,240,255,.4)\" stroke-width=\".5\"/>", "lancha": "<path d=\"M-18 -2.6 L-10 -1 M-18 2.6 L-10 1\" stroke=\"rgba(220,240,255,.5)\" stroke-width=\".8\"/><ellipse cx=\"0\" cy=\"2\" rx=\"10\" ry=\"3\" fill=\"rgba(0,0,0,.3)\"/><path d=\"M-9 -3.2 L4 -3.2 Q11 -1.6 12 0 Q11 1.6 4 3.2 L-9 3.2 Z\" fill=\"#f4f0ff\"/><path d=\"M-9 -3.2 L4 -3.2 Q11 -1.6 12 0 Q11 1.6 4 3.2 L-9 3.2 Z\" fill=\"none\" stroke=\"#ff3e8e\" stroke-width=\".8\"/><path d=\"M-1 -2.4 L3 -2.4 Q5 0 3 2.4 L-1 2.4 Z\" fill=\"#1a2a50\"/><rect x=\"-7\" y=\"-2\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#d8d4e8\"/><rect x=\"-9.6\" y=\"-1.2\" width=\"1.4\" height=\"2.4\" fill=\"#3a3558\"/>", "jet": "<path d=\"M-12 -1.6 L-5 -.6 M-12 1.6 L-5 .6\" stroke=\"rgba(220,240,255,.55)\" stroke-width=\".7\"/><ellipse cx=\"0\" cy=\"1.4\" rx=\"5\" ry=\"1.8\" fill=\"rgba(0,0,0,.3)\"/><path d=\"M-5 -1.8 L2 -1.8 Q6 0 2 1.8 L-5 1.8 Z\" fill=\"#ffd21a\"/><rect x=\"-3\" y=\"-1\" width=\"3\" height=\"2\" rx=\".8\" fill=\"#1a1630\"/><circle cx=\"-1\" cy=\"0\" r=\".9\" fill=\"#ff3e8e\"/>", "r1": "<path d=\"M-8 -3 L5 -3 L9 0 L5 3 L-8 3 Z\" fill=\"#f4f0ff\"/><rect x=\"-5\" y=\"-1.8\" width=\"7\" height=\"3.6\" rx=\"1\" fill=\"#3d8bff\"/><circle cx=\"7\" cy=\"0\" r=\".9\" fill=\"#ffe2a0\"/><path d=\"M-8 -2 L-14 -3.5 M-8 2 L-14 3.5\" stroke=\"rgba(200,230,255,.5)\" stroke-width=\".6\"/>", "r2": "<path d=\"M-6 -2.4 L4 -2.4 L7 0 L4 2.4 L-6 2.4 Z\" fill=\"#ffb12b\"/><rect x=\"-3\" y=\"-1.4\" width=\"4\" height=\"2.8\" fill=\"#fff\"/>", "r3": "<path d=\"M-7 -2.6 L4 -2.6 L8 0 L4 2.6 L-7 2.6 Z\" fill=\"#a4f55a\"/><rect x=\"-4\" y=\"-1.6\" width=\"5\" height=\"3.2\" rx=\".8\" fill=\"#1a2a50\"/><path d=\"M-7 -1.8 L-12 -3 M-7 1.8 L-12 3\" stroke=\"rgba(200,230,255,.5)\" stroke-width=\".6\"/>"};
+/* --- motor de navegación: los barcos esquivan obstáculos, frenan y cambian de rumbo --- */
+const CM_NAV=(()=>{
+  const SEA=CM_SEA.split(' ').map(p=>p.split(',').map(Number));
+  const inPoly=(x,y,P)=>{ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [xi,yi]=P[i],[xj,yj]=P[j]; if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi) c=!c; } return c; };
+  // obstáculos fijos: boyas, carguero fondeado y puerto con su espigón
+  const circ=[[858,330,7],[872,412,7],[902,296,7],[928,452,7],[900,600,7],[958,372,7]];
+  const sh=-14*Math.PI/180; for(let ly=-44;ly<=46;ly+=15) circ.push([922-Math.sin(sh)*ly,170+Math.cos(sh)*ly,16]);
+  const rects=[[816,436,978,570]];
+  const water=(x,y,m)=>x<1000-m&&y>-48+m&&y<618-m&&inPoly(x,y,SEA)&&inPoly(x-m-6,y,SEA)&&!rects.some(r=>x>r[0]-m&&x<r[2]+m&&y>r[1]-m&&y<r[3]+m)&&!circ.some(c=>Math.hypot(x-c[0],y-c[1])<c[2]+m);
+  // rutas de mar (bucles de puntos de paso) que se cruzan entre sí
+  const SEA_B=[
+    {id:'patrol',r:9,v:30,wp:[[892,384],[846,300],[848,190],[880,40],[960,-20],[985,120],[972,300],[958,420]]},
+    {id:'sail',r:7,v:16,wp:[[960,420],[880,360],[880,250],[860,110],[930,30],[990,10],[985,230],[975,410]]},
+    {id:'lancha',r:8,v:38,wp:[[985,40],[870,140],[860,240],[880,330],[985,340],[975,200]]},
+    {id:'jet',r:5,v:44,wp:[[850,250],[960,250],[985,420],[890,395],[842,362],[960,330]]}
+  ];
+  // río: longitud acumulada del cauce
+  const RV=CM_RV, acc=[0]; for(let i=1;i<RV.length;i++) acc.push(acc[i-1]+Math.hypot(RV[i][0]-RV[i-1][0],RV[i][1]-RV[i-1][1]));
+  const RL=acc[acc.length-1], S0=30, S1=RL-34;
+  const atS=s=>{ s=Math.max(0,Math.min(RL,s)); let i=1; while(i<acc.length-1&&acc[i]<s) i++; const t=(s-acc[i-1])/((acc[i]-acc[i-1])||1), a=RV[i-1], b=RV[i]; const dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1; return {x:a[0]+dx*t,y:a[1]+dy*t,tx:dx/l,ty:dy/l}; };
+  const RIV_B=[{id:'r1',v:22,s:RL*.15,dir:1},{id:'r2',v:18,s:RL*.62,dir:-1},{id:'r3',v:26,s:RL*.4,dir:1}];
+  const ang=a=>{ while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; return a; };
+  let sea=[], riv=[], raf=0, last=0, els={};
+  function reset(){
+    sea=SEA_B.map((b,i)=>{ const k=(i*2)%b.wp.length, p=b.wp[k], q=b.wp[(k+1)%b.wp.length]; return {...b,x:p[0],y:p[1],h:Math.atan2(q[1]-p[1],q[0]-p[0]),sp:b.v*.6,k:(k+1)%b.wp.length,brake:0,turn:0}; });
+    riv=RIV_B.map(b=>({...b,lane:4.5,sp:b.v,turnT:0,h:0}));
+  }
+  reset();
+  // ¿está libre el punto p para el barco b? (agua, sin obstáculos ni otros barcos)
+  const free=(b,x,y)=>water(x,y,b.r*.6)&&!sea.some(o=>o!==b&&Math.hypot(x-o.x,y-o.y)<o.r+b.r+6);
+  const clearDist=(b,a,L)=>{ const c=Math.cos(a), s=Math.sin(a); for(let d=6;d<=L;d+=6) if(!free(b,b.x+c*d,b.y+s*d)) return d; return L+6; };
+  function stepSea(b,dt){
+    let [tx,ty]=b.wp[b.k]; if(Math.hypot(tx-b.x,ty-b.y)<22){ b.k=(b.k+1)%b.wp.length; [tx,ty]=b.wp[b.k]; }
+    const want=Math.atan2(ty-b.y,tx-b.x), look=26+b.v*.9;
+    let best=null, bs=1e9, mcd=-1, ma=b.h;
+    for(const off of [0,.25,-.25,.5,-.5,.8,-.8,1.15,-1.15,1.6,-1.6,2.2,-2.2,Math.PI]){
+      const a=want+off, cd=clearDist(b,a,look); if(cd>mcd){ mcd=cd; ma=a; } if(cd<=look) continue;
+      const sc=Math.abs(off)+.6*Math.abs(ang(a-b.h))-(off<0?0:.05); // en caso de duda, gira a estribor
+      if(sc<bs){ bs=sc; best=a; } }
+    // otro barco delante: cede el paso frenando
+    let yieldF=1; const bi=sea.indexOf(b);
+    sea.forEach((o,oi)=>{ if(o===b) return; const dx=o.x-b.x, dy=o.y-b.y, d=Math.hypot(dx,dy); if(d>70) return;
+      const fwd=(dx*Math.cos(b.h)+dy*Math.sin(b.h))/d, back=(-dx*Math.cos(o.h)-dy*Math.sin(o.h))/d;
+      if(fwd>.45){ // si los dos se ven de frente, cede el de menor prioridad y el otro solo modera
+        const mutual=back>.45, f=Math.max(.12,(d-o.r-b.r-4)/50);
+        yieldF=Math.min(yieldF,mutual&&bi<oi?Math.max(.55,f):f); } });
+    if(b.sp<2.5) b.slow=(b.slow||0)+dt; else b.slow=0;
+    if(b.slow>2.5){ yieldF=Math.max(yieldF,.5); }
+    const ahead=clearDist(b,b.h,40);
+    let tgt=b.v*Math.min(yieldF,Math.max(.15,(ahead-8)/34));
+    if(best===null){ best=ma; tgt=b.v*.2; }
+    if(b.slow>2.5&&best!==null) best+=.5;
+    const turnRate=(1.1+b.v/40)*dt, d=ang(best-b.h);
+    b.h=ang(b.h+Math.max(-turnRate,Math.min(turnRate,d)));
+    if(Math.abs(d)>1) tgt*=.55;
+    b.brake=tgt<b.sp-1?1:0;
+    b.sp+=(tgt-b.sp)*Math.min(1,dt*(tgt<b.sp?3:1.2));
+    const nx=b.x+Math.cos(b.h)*b.sp*dt, ny=b.y+Math.sin(b.h)*b.sp*dt;
+    if(free(b,nx,ny)){ b.x=nx; b.y=ny; } else b.sp*=.3;
+  }
+  function stepRiver(b,dt){
+    if(b.turnT>0){ b.turnT-=dt; if(b.turnT<=0){ b.dir*=-1; } return; }
+    // mismo sentido delante -> frena; de frente -> reduce y se pega a su orilla
+    let tgt=b.v, lane=4.5;
+    riv.forEach(o=>{ if(o===b) return; const ds=(o.s-b.s)*b.dir; if(ds<=0||ds>70) return;
+      if(o.dir===b.dir) tgt=Math.min(tgt,b.v*Math.max(.05,(ds-24)/40));
+      else { tgt=Math.min(tgt,b.v*.55); lane=7.5; } });
+    if((b.dir>0&&b.s>S1-25)||(b.dir<0&&b.s<S0+25)) tgt=Math.min(tgt,b.v*.4);
+    b.lane+=(lane-b.lane)*Math.min(1,dt*2);
+    b.sp+=(tgt-b.sp)*Math.min(1,dt*(tgt<b.sp?3:1));
+    b.s+=b.dir*b.sp*dt;
+    if(b.dir>0&&b.s>=S1){ b.s=S1; b.turnT=2.4; } if(b.dir<0&&b.s<=S0){ b.s=S0; b.turnT=2.4; }
+  }
+  function pose(b){ // posición y rumbo en el río (con giro de 180º en los extremos)
+    const p=atS(b.s), base=Math.atan2(p.ty*b.dir,p.tx*b.dir);
+    let h=base, lane=b.lane;
+    if(b.turnT>0){ const t=1-b.turnT/2.4; h=base+Math.PI*t; lane=b.lane*Math.cos(Math.PI*t); }
+    const nx=-p.ty*b.dir, ny=p.tx*b.dir; return {x:p.x+nx*lane,y:p.y+ny*lane,h};
+  }
+  function draw(){
+    sea.forEach(b=>{ const e=els[b.id]; if(e) e.setAttribute('transform',`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.h*180/Math.PI).toFixed(1)})`); });
+    riv.forEach(b=>{ const e=els[b.id], p=pose(b); if(e) e.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(p.h*180/Math.PI).toFixed(1)})`); });
+  }
+  function step(dt){ for(let t=0;t<dt;t+=.05){ const h=Math.min(.05,dt-t); sea.forEach(b=>stepSea(b,h)); riv.forEach(b=>stepRiver(b,h)); } }
+  function loop(ts){
+    const root=document.getElementById('ov-city');
+    if(!root||root.hidden||!els.patrol||!els.patrol.isConnected){ raf=0; return; }
+    const dt=Math.min(.1,(ts-(last||ts))/1000); last=ts; step(dt); draw(); raf=requestAnimationFrame(loop);
+  }
+  function start(){
+    els={}; document.querySelectorAll('#cmMap .cm-mv').forEach(e=>{ els[e.dataset.b]=e; });
+    draw();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    last=0; if(!raf) raf=requestAnimationFrame(loop);
+  }
+  return {start,step,draw,water,free:(id,x,y)=>free(sea.find(b=>b.id===id),x,y),state:()=>({sea,riv:riv.map(b=>({...b,...pose(b)}))}),circ,rects};
+})();
 /* --- mar: profundidad, oleaje, espuma, muelle, boyas y barcos --- */
 function cmSeaArt(){
   const coast=CM_SEA.split(' ').slice(3).concat(['815,-50']);
@@ -3344,9 +3467,9 @@ function cmSeaArt(){
   ship+=`<rect x="-9" y="28" width="18" height="12" rx="1" fill="#e8e4f4"/><rect x="-8" y="30" width="16" height="2" fill="#1a2a50"/><rect x="-8" y="34" width="16" height="1.6" fill="#ffe2a0" opacity=".9"/><rect x="-2" y="38" width="4" height="5" fill="#ff3e8e"/><circle cx="0" cy="-40" r="1.4" fill="#fff6c8" class="cm-blink"/><circle cx="-11" cy="0" r="1" fill="#ff2d55"/><circle cx="11" cy="0" r="1" fill="#33e1ea"/>`;
   o+=`<g transform="translate(${sx} ${sy}) rotate(-14)" class="cm-ship"><path d="M-12 46 Q-20 80 -30 110 M12 46 Q20 80 30 110" fill="none" stroke="rgba(220,240,255,.18)" stroke-width="1.2"/>${ship}</g>`;
   // patrullera de aduanas (policía)
-  o+=`<g class="cm-patrol"><path d="M-22 -3 L-12 -1.2 M-22 3 L-12 1.2" stroke="rgba(220,240,255,.55)" stroke-width=".9"/><path d="M-13 -1.8 Q-24 0 -13 1.8" fill="rgba(220,240,255,.35)"/><ellipse cx="0" cy="2.2" rx="13" ry="3.4" fill="rgba(0,0,0,.35)"/><path d="M-12 -4 L6 -4 Q13 -2 14 0 Q13 2 6 4 L-12 4 Z" fill="#1c2c66"/><path d="M-12 -4 L6 -4 Q13 -2 14 0 Q13 2 6 4 L-12 4 Z" fill="none" stroke="#ff8a3d" stroke-width="1"/><path d="M-4 -4 L-1 -4 L-6 4 L-9 4 Z" fill="#ffd21a"/><rect x="-1" y="-2.6" width="8" height="5.2" rx="1.2" fill="#e8ecff"/><rect x="4.4" y="-2.2" width="1.6" height="4.4" rx=".4" fill="#1a2a50"/><rect x="1" y="-1.6" width="1.6" height="1.5" fill="#3d8bff" class="cm-siren"/><rect x="1" y=".1" width="1.6" height="1.5" fill="#ff2d55" class="cm-siren b"/><rect x="-11" y="-2" width="2.4" height="4" rx=".6" fill="#2a3a7a"/><animateMotion dur="58s" begin="-12s" repeatCount="indefinite" rotate="auto" path="M905 540 C 930 470, 960 400, 935 330 S 870 230, 905 150 S 985 60, 975 180 S 990 420, 975 560 S 920 640, 905 540"/></g>`;
+  o+=`<g class="cm-mv" data-b="patrol">${CM_BOAT_ART.patrol}</g><g class="cm-mv" data-b="sail">${CM_BOAT_ART.sail}</g><g class="cm-mv" data-b="lancha">${CM_BOAT_ART.lancha}</g><g class="cm-mv" data-b="jet">${CM_BOAT_ART.jet}</g>`;
   // velero navegando
-  o+=`<g class="cm-sail"><ellipse cx="0" cy="2" rx="8" ry="2.4" fill="rgba(0,0,0,.3)"/><path d="M-7 -2.4 L5 -2.4 Q9 0 5 2.4 L-7 2.4 Z" fill="#f4f0ff"/><line x1="-1" y1="0" x2="1" y2="-16" stroke="#d8d4e8" stroke-width=".7"/><path d="M1 -16 L1.4 -2 L9 -3 Z" fill="#fff" opacity=".95"/><path d="M-1 -14 L-1.2 -2 L-7 -2.6 Z" fill="#ff3e8e" opacity=".85"/><path d="M-7 0 L-16 -2 M-7 0 L-16 2" stroke="rgba(220,240,255,.4)" stroke-width=".5"/><animateMotion dur="70s" repeatCount="indefinite" path="M880 610 C 900 480, 960 420, 950 300 S 880 120, 900 -10 S 990 200, 980 420 S 900 620, 880 610"/></g>`;
+
   return o;
 }
 /* --- desembocadura: el río se ensancha y se abre al mar entre arena --- */
@@ -3384,8 +3507,9 @@ function cmRiver(){
   <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.38)" stroke-width="1.2" stroke-dasharray="10 26"/>
   <path class="cm-flow b" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="6 30" transform="translate(1 5)"/>
   <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="14 34" transform="translate(-1 -5)"/>
-  <g class="cm-boat"><path d="M-8 -3 L5 -3 L9 0 L5 3 L-8 3 Z" fill="#f4f0ff"/><rect x="-5" y="-1.8" width="7" height="3.6" rx="1" fill="#3d8bff"/><circle cx="7" cy="0" r=".9" fill="#ffe2a0"/><path d="M-8 -2 L-14 -3.5 M-8 2 L-14 3.5" stroke="rgba(200,230,255,.5)" stroke-width=".6"/><animateMotion dur="46s" repeatCount="indefinite" rotate="auto" path="${CM_RIVER}"/></g>
-  <g class="cm-boat"><path d="M-6 -2.4 L4 -2.4 L7 0 L4 2.4 L-6 2.4 Z" fill="#ffb12b"/><rect x="-3" y="-1.4" width="4" height="2.8" fill="#fff"/><animateMotion dur="60s" begin="-25s" repeatCount="indefinite" rotate="auto" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path="${CM_RIVER}"/></g>`;
+  <g class="cm-mv" data-b="r1">${CM_BOAT_ART.r1}</g>
+  <g class="cm-mv" data-b="r2">${CM_BOAT_ART.r2}</g>
+  <g class="cm-mv" data-b="r3">${CM_BOAT_ART.r3}</g>`;
 }
 function cmRoads(){
   let o='', m='';
@@ -3544,6 +3668,8 @@ function renderCityMap(flash){
   <g transform="translate(948,40)"><circle r="20" fill="rgba(8,5,20,.7)" stroke="rgba(255,255,255,.25)"/><path d="M0 -15 L5 0 L0 15 L-5 0Z" fill="#ff3e8e"/><path d="M0 0 L5 0 L0 15 L-5 0Z" fill="#e8e0ff"/><text y="-24" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">N</text></g>
   </svg>`;
   $('#cmMap').innerHTML=svg;
+  CM_NAV.start();
+  if(typeof CM_ZOOM!=='undefined') CM_ZOOM.apply();
   $('#cmSub').textContent=lit===5?'¡Toda la ciudad brilla! Habéis completado los 5 distritos.':`${lit} de 5 distritos iluminados. Cada misión superada enciende luces en su distrito; al completarlas todas, el distrito entero se ilumina.`;
   $('#cmLegend').innerHTML='';
   ZONES.forEach((z,zi)=>{ const s=st[zi];
@@ -3563,9 +3689,36 @@ function openCityMap(opt={}){
   $('#cmKicker').textContent=opt.intro?'Bienvenidos a FlexGrid City':opt.flash!==undefined?'¡Distrito completado!':'Vuestro progreso';
   $('#cmTitle').textContent=opt.flash!==undefined?`${ZONES[opt.flash].name} se ilumina`:opt.intro?'Los 5 distritos que debéis iluminar':'Mapa de los distritos';
   $('#cmOk').textContent=opt.intro?'¡A por ellos!':'Seguir jugando';
-  $('#ov-city').hidden=false; if(opt.flash!==undefined) snd('rank'); else snd('msg');
+  CM_ZOOM.reset(); $('#ov-city').hidden=false; CM_NAV.start(); if(opt.flash!==undefined) snd('rank'); else snd('msg');
   setTimeout(()=>$('#cmOk').focus({preventScroll:true}),40);
 }
+/* --- zoom y desplazamiento del mapa para ver los detalles --- */
+const CM_ZOOM=(()=>{
+  const B={x:0,y:-50,w:1000,h:670}; let k=1, cx=500, cy=285, drag=null, moved=false; const ptr=new Map(); let pinch=null;
+  const svg=()=>$('#cmMap svg');
+  function apply(){ const s=svg(); if(!s) return; const w=B.w/k, h=B.h/k; cx=Math.max(B.x+w/2,Math.min(B.x+B.w-w/2,cx)); cy=Math.max(B.y+h/2,Math.min(B.y+B.h-h/2,cy));
+    s.setAttribute('viewBox',`${(cx-w/2).toFixed(1)} ${(cy-h/2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`); $('#cmMap').classList.toggle('zoomed',k>1.01);
+    $('#cmZout').disabled=k<=1.01; $('#cmZin').disabled=k>=5.99; }
+  const toSvg=(ex,ey)=>{ const s=svg(), r=s.getBoundingClientRect(), w=B.w/k, h=B.h/k; return [cx-w/2+(ex-r.left)/r.width*w, cy-h/2+(ey-r.top)/r.height*h]; };
+  function zoomAt(f,px,py){ const nk=Math.max(1,Math.min(6,k*f)); if(px===undefined){ px=cx; py=cy; } cx=px+(cx-px)*k/nk; cy=py+(cy-py)*k/nk; k=nk; apply(); }
+  const m=$('#cmMap');
+  m.addEventListener('wheel',e=>{ if(!svg()) return; e.preventDefault(); const [px,py]=toSvg(e.clientX,e.clientY); zoomAt(e.deltaY<0?1.25:.8,px,py); },{passive:false});
+  m.addEventListener('dblclick',e=>{ const [px,py]=toSvg(e.clientX,e.clientY); zoomAt(2,px,py); });
+  m.addEventListener('pointerdown',e=>{ ptr.set(e.pointerId,[e.clientX,e.clientY]); moved=false;
+    if(ptr.size===2){ const [a,b]=[...ptr.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k}; drag=null; }
+    else drag={x:e.clientX,y:e.clientY,cx,cy}; });
+  m.addEventListener('pointermove',e=>{ if(!ptr.has(e.pointerId)) return; ptr.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pinch&&ptr.size===2){ const [a,b]=[...ptr.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); const [px,py]=toSvg((a[0]+b[0])/2,(a[1]+b[1])/2); zoomAt(pinch.k*d/pinch.d/k,px,py); moved=true; return; }
+    if(!drag||k<=1.01) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.hypot(dx,dy)>5) moved=true; if(!moved) return;
+    if(!m.hasPointerCapture(e.pointerId)) m.setPointerCapture(e.pointerId);
+    const r=svg().getBoundingClientRect(); cx=drag.cx-dx/r.width*B.w/k; cy=drag.cy-dy/r.height*B.h/k; apply(); });
+  const up=e=>{ ptr.delete(e.pointerId); if(ptr.size<2) pinch=null; if(!ptr.size) drag=null; };
+  m.addEventListener('pointerup',up); m.addEventListener('pointercancel',up);
+  m.addEventListener('click',e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; } },true);
+  $('#cmZin').addEventListener('click',()=>zoomAt(1.5)); $('#cmZout').addEventListener('click',()=>zoomAt(1/1.5));
+  $('#cmZreset').addEventListener('click',()=>{ k=1; cx=500; cy=285; apply(); });
+  return {apply,reset(){ k=1; cx=500; cy=285; apply(); },zoomAt};
+})();
 $('#cmOk').addEventListener('click',()=>{ $('#ov-city').hidden=true; });
 $('#cmClose').addEventListener('click',()=>{ $('#ov-city').hidden=true; });
 $('#ov-city').addEventListener('click',e=>{ if(e.target.id==='ov-city') $('#ov-city').hidden=true; });
