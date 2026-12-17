@@ -1920,6 +1920,7 @@ function updTitleReg(){
     ok:[ico('check'),`¡Registrado como <b>${alias}</b>! Ya apareces en la pantalla del aula. Pulsa <b>Iniciar reto</b>.`],
     fin:[ico('flag'),'El reto ha terminado: ya no se pueden hacer más misiones.']
   }[st];
+  if(window.fxWanted&&st==='ok') window.fxWanted(5);
   const el=$('#regStatus'); el.className='regstatus '+st; el.innerHTML=T[0]+'<span>'+T[1]+'</span>';
   const go=$('#btnStart'); go.disabled=st!=='ok';
   go.title=st==='ok'?'Empezar el reto':'Disponible cuando la pantalla del aula te registre';
@@ -2854,5 +2855,99 @@ else { show('title'); setTimeout(()=>$('#agentName').focus({preventScroll:true})
 initNet();
 </script>
 
+<style>
+/* ===== portada: autopista nocturna, consejos y nivel de búsqueda ===== */
+#scr-title{position:relative;overflow:hidden}
+.fx-road{position:absolute;left:0;right:0;bottom:0;height:min(26vh,220px);z-index:1;pointer-events:none}
+.fx-road canvas{width:100%;height:100%;display:block}
+.fx-road::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,4,24,0) 0%,rgba(12,4,24,.55) 35%,rgba(8,2,16,.92) 100%)}
+.fx-tip{position:absolute;left:clamp(16px,3vw,40px);bottom:clamp(14px,2.4vh,26px);z-index:3;display:flex;align-items:center;gap:12px;max-width:min(680px,calc(100% - 32px));pointer-events:none}
+.fx-tip b{flex:none;font:700 .72rem var(--f-mono);letter-spacing:.18em;color:#140a22;background:linear-gradient(90deg,#ffb12b,#ff3e9e);padding:.35em .7em;border-radius:4px;box-shadow:0 0 16px rgba(255,62,158,.5)}
+.fx-tip span{font:500 clamp(.85rem,1.2vw,1rem)/1.35 var(--f-body);color:rgba(255,255,255,.9);text-shadow:0 2px 8px rgba(0,0,0,.8);transition:opacity .5s,transform .5s}
+.fx-tip span.out{opacity:0;transform:translateY(6px)}
+.fx-tip code{font-family:var(--f-mono);color:#33e1ea}
+.wanted{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.wanted small{font:700 .66rem var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.wanted .st{display:flex;gap:4px}
+.wanted .st i{width:22px;height:22px;display:block;background:rgba(255,255,255,.14);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);transition:background .3s,transform .3s,filter .3s}
+.wanted .st i.on{background:linear-gradient(180deg,#fff6c9,#ffd23f 45%,#ff9a1f);filter:drop-shadow(0 0 6px rgba(255,210,63,.9));animation:starpop .45s cubic-bezier(.3,1.7,.5,1)}
+.wanted.max .st i.on{animation:starblink .55s steps(2) 6}
+@keyframes starpop{0%{transform:scale(.3) rotate(-40deg)}100%{transform:none}}
+@keyframes starblink{50%{background:rgba(255,255,255,.25);filter:none}}
+.siren{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0}
+.siren.go{animation:sirenfade 2.6s ease-out forwards}
+.siren::before,.siren::after{content:"";position:absolute;top:-20%;bottom:-20%;width:60%;filter:blur(30px);mix-blend-mode:screen}
+.siren::before{left:-25%;background:radial-gradient(ellipse at center,rgba(255,40,70,.95),transparent 70%);animation:sirenL .45s ease-in-out infinite alternate}
+.siren::after{right:-25%;background:radial-gradient(ellipse at center,rgba(40,110,255,1),transparent 70%);animation:sirenR .45s ease-in-out infinite alternate}
+@keyframes sirenL{from{opacity:1}to{opacity:.15}}
+@keyframes sirenR{from{opacity:.15}to{opacity:1}}
+@keyframes sirenfade{0%{opacity:0}10%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.logo-top{animation:neonbuzz 9s infinite}
+@keyframes neonbuzz{0%,92%,100%{opacity:1}93%{opacity:.35}94%{opacity:1}96%{opacity:.55}97%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.fx-road,.siren{display:none}.wanted .st i.on,.logo-top{animation:none}}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const T=document.getElementById('scr-title'); if(!T) return;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* --- autopista nocturna: estelas de faros y pilotos sobre asfalto mojado --- */
+  const road=document.createElement('div'); road.className='fx-road'; road.setAttribute('aria-hidden','true');
+  const cv=document.createElement('canvas'); road.append(cv); T.prepend(road);
+  const ctx=cv.getContext('2d'); let W=0,H=0,dpr=1; const cars=[];
+  const size=()=>{ dpr=Math.min(2,devicePixelRatio||1); W=road.clientWidth; H=road.clientHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); };
+  new ResizeObserver(size).observe(road); size();
+  const lanes=[{y:.42,dir:-1,col:'255,236,190',sp:1},{y:.56,dir:-1,col:'255,236,190',sp:1.25},{y:.72,dir:1,col:'255,45,85',sp:.9},{y:.88,dir:1,col:'255,45,85',sp:1.1}];
+  const spawn=(x)=>{ const L=lanes[Math.random()*lanes.length|0]; cars.push({L,x:x??(L.dir<0?W+80:-80),v:(2.2+Math.random()*2.6)*L.sp,len:60+Math.random()*140,a:.75+Math.random()*.25}); };
+  for(let i=0;i<10;i++) spawn(Math.random()*W);
+  let last=0,acc=0;
+  function frame(t){
+    const dt=Math.min(50,t-(last||t)); last=t; acc+=dt;
+    ctx.clearRect(0,0,W,H);
+    // línea del horizonte y marcas de carril
+    const hy=H*.32; const g=ctx.createLinearGradient(0,hy,0,H); g.addColorStop(0,'rgba(255,62,158,.0)'); g.addColorStop(.02,'rgba(255,62,158,.55)'); g.addColorStop(.06,'rgba(255,62,158,.05)'); g.addColorStop(1,'rgba(20,6,40,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,hy,W,H-hy);
+    ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=2; ctx.setLineDash([26,30]); ctx.lineDashOffset=-(t*.12)%56;
+    [.64].forEach(y=>{ ctx.beginPath(); ctx.moveTo(0,H*y); ctx.lineTo(W,H*y); ctx.stroke(); });
+    ctx.setLineDash([]);
+    if(acc>380){ acc=0; if(cars.length<18) spawn(); }
+    for(let i=cars.length-1;i>=0;i--){
+      const c=cars[i]; c.x+=c.L.dir*c.v*dt/16; const y=H*c.L.y;
+      const tail=c.x-c.L.dir*c.len;
+      const gr=ctx.createLinearGradient(c.x,0,tail,0); gr.addColorStop(0,`rgba(${c.L.col},${c.a})`); gr.addColorStop(1,`rgba(${c.L.col},0)`);
+      ctx.strokeStyle=gr; ctx.lineCap='round';
+      ctx.lineWidth=4.5; ctx.beginPath(); ctx.moveTo(c.x,y); ctx.lineTo(tail,y); ctx.stroke();
+      ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(c.x,y+7); ctx.lineTo(tail,y+7); ctx.stroke();
+      // reflejo en el asfalto mojado
+      ctx.globalAlpha=.28; ctx.lineWidth=12; ctx.beginPath(); ctx.moveTo(c.x,y+18); ctx.lineTo(tail,y+18); ctx.stroke(); ctx.globalAlpha=1;
+      ctx.fillStyle=`rgba(${c.L.col},${Math.min(1,c.a+.3)})`; ctx.shadowColor=`rgb(${c.L.col})`; ctx.shadowBlur=14;
+      ctx.beginPath(); ctx.arc(c.x,y,2.6,0,7); ctx.arc(c.x,y+7,2.2,0,7); ctx.fill(); ctx.shadowBlur=0;
+      if(c.x<-300||c.x>W+300) cars.splice(i,1);
+    }
+    if(!T.hidden) requestAnimationFrame(frame); else setTimeout(()=>requestAnimationFrame(frame),500);
+  }
+  if(!reduce) requestAnimationFrame(frame);
+
+  /* --- consejos de pantalla de carga --- */
+  const TIPS=['<code>justify-content</code> alinea en el eje principal; <code>align-items</code>, en el secundario.','Con <code>flex-wrap: wrap</code> los ítems saltan de línea cuando no caben.','<code>1fr</code> reparte el espacio libre del grid a partes iguales.','<code>gap</code> separa filas y columnas sin tocar los márgenes.','<code>grid-template-areas</code> dibuja la página con nombres.','Encadena 5 pruebas sin fallos y cobrarás x1,5.','Saca ★★★ en todo un distrito y se abrirá su misión secreta.','Las pistas cuestan un fallo… salvo que las compres en la tienda.'];
+  const tip=document.createElement('p'); tip.className='fx-tip'; tip.innerHTML='<b>CONSEJO</b><span></span>'; T.append(tip);
+  const ts=tip.querySelector('span'); let ti=Math.random()*TIPS.length|0; ts.innerHTML=TIPS[ti];
+  setInterval(()=>{ ts.classList.add('out'); setTimeout(()=>{ ti=(ti+1)%TIPS.length; ts.innerHTML=TIPS[ti]; ts.classList.remove('out'); },500); },6500);
+
+  /* --- nivel de búsqueda: las estrellas se encienden al registrarse --- */
+  const form=document.getElementById('startForm'), inp=document.getElementById('agentName');
+  const w=document.createElement('div'); w.className='wanted'; w.innerHTML='<small>Nivel de búsqueda</small><span class="st">'+'<i></i>'.repeat(5)+'</span>';
+  form.parentNode.insertBefore(w,form);
+  const stars=[...w.querySelectorAll('i')]; let level=0;
+  const siren=document.createElement('div'); siren.className='siren'; siren.setAttribute('aria-hidden','true'); document.body.append(siren);
+  function set(n){ n=Math.max(0,Math.min(5,n)); if(n===level) return; level=n; stars.forEach((s,i)=>s.classList.toggle('on',i<n)); w.classList.toggle('max',n===5);
+    if(n===5&&!reduce){ siren.classList.remove('go'); void siren.offsetWidth; siren.classList.add('go'); } }
+  inp.addEventListener('focus',()=>{ if(level<1) set(1); });
+  inp.addEventListener('input',()=>{ const l=inp.value.trim().length; set(l===0?1:l<4?2:3); });
+  const mo=new MutationObserver(()=>{ const m=document.getElementById('avModal'); if(m&&!m.hidden) set(4); });
+  const m=document.getElementById('avModal'); if(m) mo.observe(m,{attributes:true,attributeFilter:['hidden']});
+  const ok=document.getElementById('avOk'); if(ok) ok.addEventListener('click',()=>{ set(MODE==='practica'||MODE==='combined'?5:4); },true);
+  window.fxWanted=set;
+});
+</script>
 </body>
 </html>
