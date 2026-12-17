@@ -744,6 +744,9 @@ body.avmodal-open{overflow:hidden}
 .cm-border{fill:none;stroke:var(--c);stroke-width:3;stroke-dasharray:11 7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 0 3px var(--c));animation:cmMarch 14s linear infinite}
 .cm-border.lit{stroke-width:3.4}
 @keyframes cmMarch{to{stroke-dashoffset:-180}}
+.cm-skater{pointer-events:none}
+.cm-spark{animation:cmSpark 3s ease-in-out infinite alternate}
+@keyframes cmSpark{from{opacity:.4}to{opacity:1}}
 .cm-hit{fill:#fff;fill-opacity:0;stroke:transparent;stroke-width:3;cursor:pointer;outline:none}
 .cm-hit:hover,.cm-hit:focus-visible{stroke:var(--c);fill-opacity:.04}
 .cm-hit.flash{animation:cmHitFlash 1.8s ease-out}
@@ -2955,7 +2958,7 @@ const CM_POLY=[
 const CM_COL=['#ff3e8e','#33e1ea','#ffb12b','#a4f55a','#b48cff'];
 const CM_SEA='815,0 1000,0 1000,620 852,620 842,560 830,500 816,420 806,330 802,250 812,160 792,80';
 const CM_LAND=[[-20,-60],[815,-60],[815,0],[792,80],[812,160],[802,250],[806,330],[816,420],[830,500],[842,560],[852,620],[852,640],[-20,640]];
-const CM_SPECIAL={3:{t:'stadium',x:56,y:84,w:156,h:112},1:{t:'arena',x:58,y:430,w:124,h:96},4:{t:'hall',x:516,y:56,w:118,h:84}};
+const CM_SPECIAL={0:{t:'skate',x:338,y:520,w:112,h:60},3:{t:'stadium',x:56,y:84,w:156,h:112},1:{t:'arena',x:58,y:430,w:124,h:96},4:{t:'hall',x:516,y:56,w:118,h:84}};
 const CM_SK=.42;   // desplazamiento lateral por unidad de altura (perspectiva oblicua)
 function cmInside(x,y,p){ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,yi]=p[i],[xj,yj]=p[j]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
 function cmRand(seed){ let s=seed; return ()=>(s=(s*16807)%2147483647)/2147483647; }
@@ -2984,8 +2987,9 @@ function cmBox(x,y,w,h,H,col,K,opt={}){
   const E=[[x+w,y],[x+w,y+h],[x+w+ox,y+h+oy],[x+w+ox,y+oy]], F=[[x,y+h],[x+w,y+h],[x+w+ox,y+h+oy],[x+ox,y+h+oy]];
   o+=`<polygon points="${cmPts(E)}" fill="${side}"/><polygon points="${cmPts(E)}" fill="url(#cmFade)"/>`;
   o+=`<polygon points="${cmPts(F)}" fill="${front}"/><polygon points="${cmPts(F)}" fill="url(#cmFade)"/>`;
+  if(opt.mat) o+=`<polygon points="${cmPts(F)}" fill="url(#${opt.mat})"/><polygon points="${cmPts(E)}" fill="url(#${opt.mat})" opacity=".7"/>`;
   if(opt.floors) o+=`<polygon points="${cmPts(F)}" fill="url(#cmFloors)"/><polygon points="${cmPts(E)}" fill="url(#cmFloors)"/>`;
-  o+=`<line x1="${f1(x)}" y1="${f1(y+h)}" x2="${f1(x+w)}" y2="${f1(y+h)}" stroke="rgba(0,0,0,.5)" stroke-width="1"/>`;
+  o+=`<line x1="${f1(x)}" y1="${f1(y+h)}" x2="${f1(x+w)}" y2="${f1(y+h)}" stroke="rgba(0,0,0,.5)" stroke-width="1"/><line x1="${f1(x+w)}" y1="${f1(y+h)}" x2="${f1(x+w+ox)}" y2="${f1(y+h+oy)}" stroke="rgba(255,255,255,.14)" stroke-width=".7"/>`;
   return {o,ox,oy,top,E,F,T:[[x+ox,y+oy],[x+w+ox,y+oy],[x+w+ox,y+h+oy],[x+ox,y+h+oy]]};
 }
 
@@ -3130,6 +3134,18 @@ function cmGround(L,K){
     o+=cmDark(px,py,pw,ph,K);
   } else if(L.t==='arena'){
     o+=`<rect x="${f1(x-3)}" y="${f1(y-3)}" width="${f1(w+6)}" height="${f1(h+6)}" rx="8" fill="${S('#4a4266')}"/><rect x="${f1(x-3)}" y="${f1(y-3)}" width="${f1(w+6)}" height="${f1(h+6)}" rx="8" fill="url(#cmTiles)"/>`;
+  } else if(L.t==='skate'){
+    o+=`<rect x="${f1(x-3)}" y="${f1(y-3)}" width="${f1(w+6)}" height="${f1(h+6)}" rx="5" fill="${S('#4a4266')}"/>`;
+    o+=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="10" fill="${S('#9894ad')}"/><rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="10" fill="url(#cmConcrete)"/>`;
+    // bowl doble
+    o+=`<path d="M${f1(x+8)} ${f1(y+h*.5)} a ${f1(w*.16)} ${f1(h*.36)} 0 1 1 ${f1(w*.32)} 0 a ${f1(w*.12)} ${f1(h*.28)} 0 1 0 ${f1(w*.0)} 0 Z" fill="none"/>`;
+    o+=`<ellipse cx="${f1(x+w*.22)}" cy="${f1(y+h*.5)}" rx="${f1(w*.16)}" ry="${f1(h*.36)}" fill="url(#cmBowl)" stroke="${S('#e8e4f4')}" stroke-width="1.3"/><ellipse cx="${f1(x+w*.4)}" cy="${f1(y+h*.58)}" rx="${f1(w*.1)}" ry="${f1(h*.24)}" fill="url(#cmBowl)" stroke="${S('#e8e4f4')}" stroke-width="1.3"/>`;
+    // half-pipe
+    const hx=x+w*.58, hw=w*.36, hy=y+5, hh=h*.42;
+    o+=`<rect x="${f1(hx)}" y="${f1(hy)}" width="${f1(hw)}" height="${f1(hh)}" rx="2" fill="url(#cmPipe)"/><line x1="${f1(hx)}" y1="${f1(hy)}" x2="${f1(hx)}" y2="${f1(hy+hh)}" stroke="${S('#ffd25a')}" stroke-width="1.2"/><line x1="${f1(hx+hw)}" y1="${f1(hy)}" x2="${f1(hx+hw)}" y2="${f1(hy+hh)}" stroke="${S('#ffd25a')}" stroke-width="1.2"/>`;
+    // grafitis
+    [['#ff3e8e',.06,.12],['#33e1ea',.46,.86],['#a4f55a',.88,.82],['#ffb12b',.52,.1]].forEach(([c,a,bb])=>{ o+=`<ellipse cx="${f1(x+w*a)}" cy="${f1(y+h*bb)}" rx="5" ry="2.6" fill="${c}" opacity="${K<1?.35:.75}" transform="rotate(-18 ${f1(x+w*a)} ${f1(y+h*bb)})"/>`; });
+    o+=cmDark(x,y,w,h,K,10);
   } else if(L.t==='hall'){
     o+=`<rect x="${f1(x-4)}" y="${f1(y-4)}" width="${f1(w+8)}" height="${f1(h+30)}" rx="4" fill="${S('#5a5078')}"/><rect x="${f1(x-4)}" y="${f1(y-4)}" width="${f1(w+8)}" height="${f1(h+30)}" rx="4" fill="url(#cmTiles)"/>`;
     [.2,.8].forEach(a=>{ o+=`<rect x="${f1(x+w*a-9)}" y="${f1(y+h+8)}" width="18" height="12" rx="2" fill="${S('#24683f')}"/>`; });
@@ -3167,15 +3183,16 @@ function cmSolid(L,zi,K,on,lit){
   if(L.t==='stadium') return cmStadium(L,K,on);
   if(L.t==='arena') return cmArena(L,K,on,zi);
   if(L.t==='hall') return cmHall(L,K,on);
+  if(L.t==='skate') return cmSkate(L,K,on);
   if(L.t!=='bld'&&L.t!=='shop') return '';
-  const H=L.H, roof=['#4a4080','#544690','#40508a','#5c4682','#4c5a7e'][L.tone];
-  const b=cmBox(x,y,w,h,H,roof,K,{floors:!on});
+  const H=L.H, MAT=[['#40508a','cmGlass'],['#6a6680','cmPanel'],['#8a4c52','cmBrick'],['#544690','cmPanel'],['#33456e','cmGlass']][L.tone], roof=L.t==='shop'?'#5c4682':MAT[0];
+  const b=cmBox(x,y,w,h,H,roof,K,{floors:!on,mat:L.t==='shop'?'cmBrick':MAT[1]});
   o+=b.o;
   if(on) o+=cmWins(x,y,w,h,H,L.wr,lit);
   const {ox,oy}=b;
-  o+=`<polygon points="${cmPts(b.T)}" fill="${b.top}"/><polygon points="${cmPts(b.T)}" fill="url(#cmRoof)"/>`;
+  o+=`<polygon points="${cmPts(b.T)}" fill="${b.top}"/><polygon points="${cmPts(b.T)}" fill="url(#cmGravel)"/><polygon points="${cmPts(b.T)}" fill="url(#cmRoof)"/>`;
   o+=`<polyline points="${cmPts([b.T[3],b.T[2],b.T[1]])}" fill="none" stroke="${cmShade(roof,1.4*K)}" stroke-width=".8"/>`;
-  if(w>14&&h>14) o+=`<rect x="${f1(x+ox+2.5)}" y="${f1(y+oy+2.5)}" width="${f1(w-5)}" height="${f1(h-5)}" fill="none" stroke="rgba(0,0,0,.25)"/>`;
+  if(w>14&&h>14) o+=`<rect x="${f1(x+ox+1.2)}" y="${f1(y+oy+1.2)}" width="${f1(w-2.4)}" height="${f1(h-2.4)}" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="1.2"/><rect x="${f1(x+ox+2.6)}" y="${f1(y+oy+2.6)}" width="${f1(w-5.2)}" height="${f1(h-5.2)}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width=".8"/>`;
   const rx=x+ox, ry=y+oy;
   if(L.t==='bld'){
     if(L.roofx<.15&&w>16&&h>16) o+=`<rect x="${f1(rx+4)}" y="${f1(ry+4)}" width="${f1(w-8)}" height="${f1(h-8)}" rx="2" fill="${S('#2e7a46')}"/><circle cx="${f1(rx+w*.35)}" cy="${f1(ry+h*.45)}" r="2.4" fill="${S('#4fae68')}"/><circle cx="${f1(rx+w*.65)}" cy="${f1(ry+h*.6)}" r="2" fill="${S('#4fae68')}"/>`;
@@ -3188,6 +3205,24 @@ function cmSolid(L,zi,K,on,lit){
     const aw=[[x,y+h-2.5],[x+w,y+h-2.5],[x+w+CM_SK*3,y+h-5.5],[x+CM_SK*3,y+h-5.5]];
     o+=`<polygon points="${cmPts(aw)}" fill="url(#cmAw${zi})" opacity="${K<1?.55:1}"/>`;
     if(on) o+=`<rect class="cm-sign" x="${f1(x+w*.25+CM_SK*7)}" y="${f1(y+h-8.5)}" width="${f1(w*.5)}" height="2.2" rx="1"/>`;
+  }
+  return o;
+}
+/* --- pista de skate (distrito 1) --- */
+function cmSkate(L,K,on){
+  const {x,y,w,h}=L; let o='';
+  // cajón y barandilla para trucos
+  const bx=x+w*.6, by=y+h*.66;
+  o+=cmBox(bx,by,w*.18,5,3,'#b8b4cc',K).o; const T=cmBox(bx,by,w*.18,5,3,'#b8b4cc',K).T; o+=`<polygon points="${cmPts(T)}" fill="${cmShade('#d8d4e8',K)}"/><line x1="${f1(T[3][0])}" y1="${f1(T[3][1])}" x2="${f1(T[2][0])}" y2="${f1(T[2][1])}" stroke="${cmShade('#ffd25a',K)}" stroke-width=".9"/>`;
+  const rx=x+w*.84, ry=y+h*.72; o+=`<line x1="${f1(rx-10)}" y1="${f1(ry+4)}" x2="${f1(rx+8)}" y2="${f1(ry+4)}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/><line x1="${f1(rx-10+CM_SK*4)}" y1="${f1(ry)}" x2="${f1(rx+8+CM_SK*4)}" y2="${f1(ry)}" stroke="${cmShade('#e8e4f4',K)}" stroke-width="1.2"/>`;
+  [-8,0,7].forEach(d=>{ o+=`<line x1="${f1(rx+d)}" y1="${f1(ry+4)}" x2="${f1(rx+d+CM_SK*4)}" y2="${f1(ry)}" stroke="${cmShade('#b0acc4',K)}" stroke-width=".8"/>`; });
+  // valla perimetral
+  o+=`<rect x="${f1(x-2+CM_SK*5)}" y="${f1(y-2-5)}" width="${f1(w+4)}" height="${f1(h+4)}" rx="6" fill="none" stroke="${cmShade('#c8c4dc',K)}" stroke-width=".6" stroke-dasharray="1.6 1.4" opacity=".7"/>`;
+  // skaters en movimiento (solo con luz)
+  if(on){
+    o+=`<g class="cm-skater"><circle r="1.6" fill="#ffd25a"/><rect x="-2.4" y="1.4" width="4.8" height="1.1" rx=".5" fill="#ff3e8e"/><animateMotion dur="3.2s" repeatCount="indefinite" path="M${f1(x+w*.08)} ${f1(y+h*.5)} a ${f1(w*.14)} ${f1(h*.3)} 0 1 1 ${f1(w*.28)} 0 a ${f1(w*.14)} ${f1(h*.3)} 0 1 1 ${f1(-w*.28)} 0"/></g>`;
+    o+=`<g class="cm-skater"><circle r="1.6" fill="#33e1ea"/><rect x="-2.4" y="1.4" width="4.8" height="1.1" rx=".5" fill="#a4f55a"/><animateMotion dur="2.4s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" path="M${f1(x+w*.62)} ${f1(y+5+h*.21)} H ${f1(x+w*.92)}"/></g>`;
+    [[x+3,y+3],[x+w-3,y+3],[x+3,y+h-3],[x+w-3,y+h-3]].forEach(([fx,fy])=>{ o+=`<line x1="${f1(fx)}" y1="${f1(fy)}" x2="${f1(fx+CM_SK*22)}" y2="${f1(fy-22)}" stroke="${cmShade('#9a94b8',K)}" stroke-width="1"/><circle cx="${f1(fx+CM_SK*22)}" cy="${f1(fy-22)}" r="2" fill="#fff8d8" class="cm-flood"/>`; });
   }
   return o;
 }
@@ -3259,6 +3294,7 @@ function cmRiver(){
   <path d="${CM_RIVER}" fill="none" stroke="#2c2748" stroke-width="${2*CM_RW+4}" stroke-linejoin="round"/>
   <path d="${CM_RIVER}" fill="none" stroke="#1c3f8e" stroke-width="${2*CM_RW}" stroke-linejoin="round"/>
   <path d="${CM_RIVER}" fill="none" stroke="#3a7ae0" stroke-opacity=".18" stroke-width="${CM_RW}" stroke-linejoin="round"/>
+  <path d="${CM_RIVER}" fill="none" stroke="url(#cmSpark)" stroke-width="${2*CM_RW-4}" stroke-linejoin="round" class="cm-spark"/>
   <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.38)" stroke-width="1.2" stroke-dasharray="10 26"/>
   <path class="cm-flow b" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="6 30" transform="translate(1 5)"/>
   <path class="cm-flow" d="${CM_RIVER}" fill="none" stroke="rgba(170,210,255,.22)" stroke-width="1" stroke-dasharray="14 34" transform="translate(-1 -5)"/>
@@ -3279,7 +3315,7 @@ function cmRoads(){
     const a=v.w/2+1, b=hh.w/2+1;
     z+=`<rect x="${f1(x-v.w/2)}" y="${f1(y-b-3)}" width="${v.w}" height="2.6" fill="url(#cmZebra)"/><rect x="${f1(x-v.w/2)}" y="${f1(y+b+.4)}" width="${v.w}" height="2.6" fill="url(#cmZebra)"/>`;
     z+=`<rect x="${f1(x-a-3)}" y="${f1(y-hh.w/2)}" width="2.6" height="${hh.w}" fill="url(#cmZebraV)"/><rect x="${f1(x+a+.4)}" y="${f1(y-hh.w/2)}" width="2.6" height="${hh.w}" fill="url(#cmZebraV)"/>`; }));
-  return `<g stroke="#2b2546" stroke-linecap="butt">${o}</g><g>${m}</g><g opacity=".75">${z}</g>`;
+  return `<g stroke="#2b2546" stroke-linecap="butt">${o}</g><g stroke="url(#cmRoadTex)" stroke-linecap="butt">${o.replace(/ stroke-width="(\d+)"/g,' stroke-width="$1"')}</g><g>${m}</g><g opacity=".75">${z}</g>`;
 }
 function cmBridges(){
   let o='';
@@ -3347,6 +3383,16 @@ function renderCityMap(flash){
     <pattern id="cmScaff" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 L4 0" stroke="rgba(255,200,120,.25)" stroke-width=".5"/></pattern>
     <pattern id="cmPitch" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="6" height="12" fill="#2f9a4a"/><rect x="6" width="6" height="12" fill="#2a8a42"/></pattern>
     <pattern id="cmSeats" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="1.4" fill="#ff3e8e"/><rect y="1.5" width="3" height="1.4" fill="#33e1ea" opacity=".7"/></pattern>
+    <pattern id="cmGlass" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="14" height="14" fill="#7ab8ff" opacity=".05"/><rect width="3" height="14" fill="#cfe6ff" opacity=".09"/><rect x="5" width="1" height="14" fill="#cfe6ff" opacity=".1"/></pattern>
+    <pattern id="cmPanel" width="4" height="5" patternUnits="userSpaceOnUse"><rect width=".6" height="5" fill="rgba(255,255,255,.1)"/><rect y="4.4" width="4" height=".6" fill="rgba(0,0,0,.18)"/></pattern>
+    <pattern id="cmBrick" width="6" height="3" patternUnits="userSpaceOnUse"><path d="M0 0H6M0 1.5H6M0 0V1.5M3 1.5V3" stroke="rgba(0,0,0,.28)" stroke-width=".45" fill="none"/><rect width="6" height="3" fill="#ff9a7a" opacity=".05"/></pattern>
+    <pattern id="cmGravel" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.2" r=".35" fill="rgba(255,255,255,.07)"/><circle cx="3.6" cy="2.4" r=".4" fill="rgba(0,0,0,.16)"/><circle cx="2" cy="4" r=".3" fill="rgba(255,255,255,.05)"/><circle cx="4.4" cy="4.4" r=".3" fill="rgba(0,0,0,.12)"/></pattern>
+    <pattern id="cmPave" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="rgba(0,0,0,.22)" stroke-width=".4"/><rect x=".6" y=".6" width="1.4" height="1.4" fill="rgba(255,255,255,.035)"/></pattern>
+    <pattern id="cmRoadTex" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".5" fill="rgba(255,255,255,.05)"/><circle cx="7" cy="8" r=".6" fill="rgba(0,0,0,.25)"/><circle cx="8" cy="2" r=".4" fill="rgba(0,0,0,.2)"/><path d="M0 6 L3 6.6" stroke="rgba(0,0,0,.25)" stroke-width=".4"/></pattern>
+    <pattern id="cmSpark" width="26" height="12" patternUnits="userSpaceOnUse"><path d="M2 3 h5 M14 8 h4 M20 2 h3" stroke="rgba(220,240,255,.35)" stroke-width=".7" stroke-linecap="round"/></pattern>
+    <pattern id="cmConcrete" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="rgba(0,0,0,.12)" stroke-width=".5"/><circle cx="3" cy="5" r=".4" fill="rgba(0,0,0,.15)"/></pattern>
+    <radialGradient id="cmBowl" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#4a4660"/><stop offset=".7" stop-color="#6c6884"/><stop offset="1" stop-color="#c8c4dc"/></radialGradient>
+    <linearGradient id="cmPipe" x1="0" x2="1"><stop offset="0" stop-color="#d8d4e8"/><stop offset=".25" stop-color="#7a7690"/><stop offset=".5" stop-color="#5a566e"/><stop offset=".75" stop-color="#7a7690"/><stop offset="1" stop-color="#d8d4e8"/></linearGradient>
     <pattern id="cmZebra" width="2.4" height="3" patternUnits="userSpaceOnUse"><rect width="1.2" height="3" fill="#e8e0ff"/></pattern>
     <pattern id="cmZebraV" width="3" height="2.4" patternUnits="userSpaceOnUse"><rect width="3" height="1.2" fill="#e8e0ff"/></pattern>
     ${CM_COL.map((c,i)=>`<pattern id="cmAw${i}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="4" fill="${c}"/><rect x="2" width="2" height="4" fill="#f4eaff"/></pattern>`).join('')}
@@ -3358,7 +3404,7 @@ function renderCityMap(flash){
   <polyline points="${CM_SEA.split(' ').slice(3).join(' ')}" fill="none" stroke="#e8c98f" stroke-opacity=".55" stroke-width="9"/>
   <g clip-path="url(#cmLandClip)">
     ${CM_POLY.map((p,zi)=>`<polygon points="${cmPts(p)}" fill="${cmShade('#2a2546',Kz(zi))}"/>`).join('')}
-    ${CM_LOTS.blocks.map(b=>{ const z=cmZoneAt(b.x+b.w/2,b.y+b.h/2); return `<rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="${cmShade('#3c3658',Kz(z))}" stroke="${cmShade('#5a5480',Kz(z))}" stroke-width=".6"/>`; }).join('')}
+    ${CM_LOTS.blocks.map(b=>{ const z=cmZoneAt(b.x+b.w/2,b.y+b.h/2); return `<rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="${cmShade('#3c3658',Kz(z))}" stroke="${cmShade('#6a6490',Kz(z))}" stroke-width=".8"/><rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="url(#cmPave)"/>`; }).join('')}
     ${CM_LOTS.lots.map(L=>cmGround(L,Kz(L.z))).join('')}
     ${cmRoads()}
   </g>
@@ -3382,7 +3428,7 @@ function renderCityMap(flash){
     svg+=`<polygon class="cm-border-halo" points="${cmPts(p)}"/><polygon class="cm-border${s.full?' lit':''}" points="${cmPts(p)}" style="--c:${c}"/>`;
     svg+=`<polygon class="cm-hit${flash===zi?' flash':''}" points="${cmPts(p)}" data-z="${zi}" tabindex="0" role="button" style="--c:${c}" aria-label="${esc(ZONES[zi].name)}: ${s.d} de ${s.n} misiones${s.full?', iluminado':''}"/>`;
     const S=CM_SPECIAL[zi];
-    if(S){ const T={stadium:'ESTADIO',arena:'PABELLÓN',hall:'AYUNTAMIENTO'}[S.t], tw=T.length*5.6+14, tx=S.x+S.w/2, ty=S.t==='stadium'?S.y+S.h+12:S.y+S.h+4;
+    if(S){ const T={stadium:'ESTADIO',arena:'PABELLÓN',hall:'AYUNTAMIENTO',skate:'SKATEPARK'}[S.t], tw=T.length*5.6+14, tx=S.x+S.w/2, ty=S.t==='stadium'?S.y+S.h+12:S.y+S.h+4;
       labels+=`<g class="cm-tagbox" transform="translate(${f1(tx)},${f1(ty)})"><rect x="${f1(-tw/2)}" y="-7" width="${f1(tw)}" height="13" rx="6.5" fill="rgba(8,5,20,.8)" stroke="${c}" stroke-opacity=".6"/><text y="2.6" text-anchor="middle" class="cm-tag">${T}</text></g>`; }
     const LP={0:[560,560],1:[190,380],2:[395,420],3:[330,60],4:[712,200]}, [lx,ly]=LP[zi]||[cx,cy];
     labels+=`<g class="cm-label${s.full?' lit':''}${flash===zi?' flash':''}" style="--c:${c}" transform="translate(${lx},${ly})">
