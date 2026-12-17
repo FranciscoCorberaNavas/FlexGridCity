@@ -808,24 +808,20 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 @keyframes scShine{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 .sc-stat b.bump{animation:scBump .7s ease-out}
 @keyframes scBump{30%{transform:scale(1.25);color:#fff;text-shadow:0 0 18px #33e1ea}}
-/* podio */
-.sc-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:18px;margin:0 auto 18px;max-width:1100px}
+/* podio compacto y discreto */
+.sc-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .sc-podium:empty{display:none}
-.pd{--m:#d9d4ec;position:relative;text-align:center;padding:12px 14px 0;border-radius:18px 18px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--m) 22%,transparent),rgba(20,12,44,.6) 70%);border:1px solid color-mix(in srgb,var(--m) 55%,transparent);border-bottom:0;box-shadow:0 0 30px color-mix(in srgb,var(--m) 22%,transparent) inset,0 -6px 30px color-mix(in srgb,var(--m) 18%,transparent)}
-.pd.p1{--m:#ffd21a}.pd.p3{--m:#ff9f7a}
-.pd .av{width:58px;height:58px;border-radius:50%;border:3px solid var(--m);box-shadow:0 0 22px color-mix(in srgb,var(--m) 60%,transparent);background:#1a1030}
-.pd.p1 .av{width:74px;height:74px}
-.pd .crown{position:absolute;left:50%;top:-24px;font-size:1.9rem;transform:translateX(-50%);animation:scFloat 2.6s ease-in-out infinite;filter:drop-shadow(0 0 12px rgba(255,210,26,.7))}
-@keyframes scFloat{50%{transform:translate(-50%,-7px) rotate(-4deg)}}
-.pd .nm{margin:4px 0 0;font-weight:800;font-size:clamp(1rem,1.5vw,1.4rem);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pd .rk{margin:2px 0 0;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--m)}
-.pd .cs{margin:2px 0 0;font-family:var(--f-display,inherit);font-size:clamp(1.3rem,2.1vw,1.9rem);color:#a4f55a;text-shadow:0 0 16px rgba(164,245,90,.45)}
-.pd .meta{margin:0 0 8px;font-size:.85rem;color:var(--mute)}
-.pd .step{display:flex;align-items:center;justify-content:center;height:34px;margin:0 -14px;border-radius:0;background:linear-gradient(180deg,var(--m),color-mix(in srgb,var(--m) 45%,#1a1030));color:#1a1030;font-weight:900;font-size:1.6rem;text-shadow:0 1px 0 rgba(255,255,255,.4)}
-.pd.p1 .step{height:50px;font-size:2.2rem}.pd.p3 .step{height:22px;font-size:1.2rem}
-.pd.p1::before{content:"";position:absolute;inset:-2px;border-radius:inherit;background:conic-gradient(from var(--a,0deg),transparent 0 70%,rgba(255,210,26,.55),transparent 80% 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:2px;animation:scSpin 4s linear infinite;pointer-events:none}
-@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
-@keyframes scSpin{to{--a:360deg}}
+.pd{--m:#d9d4ec;position:relative;display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;padding:8px 14px;border-radius:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--m) 14%,transparent),rgba(20,12,44,.55) 60%);border:1px solid color-mix(in srgb,var(--m) 40%,transparent)}
+.pd.p1{--m:#ffd21a;order:-1}.pd.p2{order:0}.pd.p3{--m:#ff9f7a;order:1}
+.pd .step{order:-1;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff8,transparent 45%),var(--m);color:#1a1030;font-weight:900;font-size:1rem}
+.pd .av{width:40px;height:40px;border-radius:50%;border:2px solid var(--m);background:#1a1030}
+.pd .crown{position:absolute;left:52px;top:-12px;font-size:1rem;animation:scFloat 2.6s ease-in-out infinite}
+@keyframes scFloat{50%{transform:translateY(-3px) rotate(-6deg)}}
+.pd .nm{margin:0;font-weight:800;font-size:1rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.pd .rk{display:none}
+.pd .meta{margin:0;font-size:.74rem;color:var(--mute);white-space:nowrap}
+.pd .tx{min-width:0}
+.pd .cs{margin:0;font-family:var(--f-display,inherit);font-size:1.25rem;color:#a4f55a}
 /* tabla */
 .board tbody tr{transition:background .3s}
 .board tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
@@ -859,8 +855,8 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .sc-ticker .run{display:inline-block;padding-left:100%;animation:scRun var(--d,40s) linear infinite;color:#e8e0ff;font-size:1rem}
 .sc-ticker .run span{margin-right:48px}.sc-ticker .run b{color:#ffd21a}
 @keyframes scRun{to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){.sc-logo,.sc-stat::after,.pd .crown,.pd.p1::before,.scd-ic.lit,.sc-sky .tw,.sc-ticker .run,.sc-ticker .lbl::before{animation:none!important}.sc-ticker .run{padding-left:0}}
-@media (max-width:760px){.sc-podium{grid-template-columns:1fr;gap:10px}.pd .step{display:none}.pd{border-radius:18px;border-bottom:1px solid}}
+@media (prefers-reduced-motion:reduce){.sc-logo,.sc-stat::after,.pd .crown,.scd-ic.lit,.sc-sky .tw,.sc-ticker .run,.sc-ticker .lbl::before{animation:none!important}.sc-ticker .run{padding-left:0}}
+@media (max-width:760px){.sc-podium{grid-template-columns:1fr;gap:8px}}
 </style>
 </head>
 <body>
@@ -3183,7 +3179,7 @@ const CM_LOTS=(()=>{
 /* --- rutas de los vehículos: vueltas a manzanas por calles transitables --- */
 const CM_ROUTES=(()=>{
   const {xs,ys,V,H,okSeg}=CM_NET, r=cmRand(9091), out=[];
-  const kinds=['car','police','taxi','bus','car','truck','police','car','taxi','car','bus','police','ambulance','car','truck','car'];
+  const kinds=['car','police','taxi','bus','ambulance','truck','police','car','taxi','car','bus','police','ambulance','car','truck','police'];
   for(let tries=0;tries<400&&out.length<kinds.length;tries++){
     const i1=Math.floor(r()*(xs.length-2)), i2=Math.min(xs.length-1,i1+1+Math.floor(r()*4));
     const j1=Math.floor(r()*(ys.length-2)), j2=Math.min(ys.length-1,j1+1+Math.floor(r()*3));
@@ -3195,7 +3191,7 @@ const CM_ROUTES=(()=>{
     const pts=cw?[[x1+o,y1+o],[x2-o,y1+o],[x2-o,y2-o],[x1+o,y2-o]]:[[x1-o,y1-o],[x1-o,y2+o],[x2+o,y2+o],[x2+o,y1-o]];
     const len=2*((x2-x1)+(y2-y1));
     const crosses=[[x1,y1,x2,y1],[x2,y1,x2,y2],[x1,y2,x2,y2],[x1,y1,x1,y2]].some(([a,b,c,d])=>{ for(let t=0;t<=1;t+=.02) if(cmRivD(a+(c-a)*t,b+(d-b)*t)<CM_RW) return true; return false; });
-    out.push({i1,j1,kind:kinds[out.length],d:'M'+pts.map(q=>f1(q[0])+' '+f1(q[1])).join(' L')+' Z',dur:(len/(kinds[out.length]==='bus'||kinds[out.length]==='truck'?20:28)).toFixed(1),beg:(r()*30).toFixed(1),crosses});
+    out.push({i1,j1,kind:kinds[out.length],d:'M'+pts.map(q=>f1(q[0])+' '+f1(q[1])).join(' L')+' Z',dur:(len/(kinds[out.length]==='bus'||kinds[out.length]==='truck'?20:/police|ambulance/.test(kinds[out.length])?38:28)).toFixed(1),beg:(r()*30).toFixed(1),crosses});
   }
   return out;
 })();
@@ -3622,20 +3618,36 @@ function cmRoads(){
 function cmBridges(){
   let o='';
   CM_NET.roads.forEach(rd=>rd.pieces.forEach(pc=>{ if(pc.t!=='b') return;
-    const a=pc.a-6, b=pc.b+6, w=rd.w+4, H=5;
-    if(rd.v){ const x=rd.c;
-      o+=`<rect x="${f1(x-w/2+5)}" y="${f1(a+6)}" width="${w}" height="${f1(b-a-4)}" fill="rgba(0,0,0,.35)"/>`;
-      o+=`<polygon points="${cmPts([[x+w/2,a],[x+w/2,b],[x+w/2+CM_SK*H,b-H],[x+w/2+CM_SK*H,a-H]])}" fill="#3e3860"/>`;
-      o+=`<rect x="${f1(x-w/2+CM_SK*H)}" y="${f1(a-H)}" width="${w}" height="${f1(b-a)}" fill="#4a4470"/><rect x="${f1(x-w/2+CM_SK*H)}" y="${f1(a-H)}" width="${w}" height="${f1(b-a)}" fill="url(#cmAsphalt)"/>`;
-      o+=`<line x1="${f1(x+CM_SK*H)}" y1="${f1(a-H)}" x2="${f1(x+CM_SK*H)}" y2="${f1(b-H)}" stroke="#e9d9a8" stroke-opacity=".5" stroke-width="1" stroke-dasharray="4 4"/>`;
-      [x-w/2+CM_SK*H,x+w/2+CM_SK*H].forEach(rx=>{ o+=`<line x1="${f1(rx)}" y1="${f1(a-H)}" x2="${f1(rx)}" y2="${f1(b-H)}" stroke="#a49ed0" stroke-width="1.3"/>`; for(let py=a-H+4;py<b-H;py+=7) o+=`<circle cx="${f1(rx)}" cy="${f1(py)}" r=".7" fill="#ffe2a0" class="cm-blamp"/>`; });
-    } else { const y=rd.c;
-      o+=`<rect x="${f1(a+5)}" y="${f1(y-w/2+6)}" width="${f1(b-a)}" height="${w}" fill="rgba(0,0,0,.35)"/>`;
-      o+=`<polygon points="${cmPts([[a,y+w/2],[b,y+w/2],[b+CM_SK*H,y+w/2-H],[a+CM_SK*H,y+w/2-H]])}" fill="#3e3860"/>`;
-      o+=`<rect x="${f1(a+CM_SK*H)}" y="${f1(y-w/2-H)}" width="${f1(b-a)}" height="${w}" fill="#4a4470"/><rect x="${f1(a+CM_SK*H)}" y="${f1(y-w/2-H)}" width="${f1(b-a)}" height="${w}" fill="url(#cmAsphalt)"/>`;
-      o+=`<line x1="${f1(a+CM_SK*H)}" y1="${f1(y-H)}" x2="${f1(b+CM_SK*H)}" y2="${f1(y-H)}" stroke="#e9d9a8" stroke-opacity=".5" stroke-width="1" stroke-dasharray="4 4"/>`;
-      [y-w/2-H,y+w/2-H].forEach(ry=>{ o+=`<line x1="${f1(a+CM_SK*H)}" y1="${f1(ry)}" x2="${f1(b+CM_SK*H)}" y2="${f1(ry)}" stroke="#a49ed0" stroke-width="1.3"/>`; for(let px=a+CM_SK*H+4;px<b+CM_SK*H;px+=7) o+=`<circle cx="${f1(px)}" cy="${f1(ry)}" r=".7" fill="#ffe2a0" class="cm-blamp"/>`; });
-    }
+    const a=pc.a-6, b=pc.b+6, w=rd.w+4, H=5, R=14;
+    // P(t,s,z): t a lo largo de la calle, s de lado a lado, z altura
+    const P=(tt,ss,z)=>rd.v?[rd.c+ss+CM_SK*z,tt-z]:[tt+CM_SK*z,rd.c+ss-z];
+    const quad=(t0,t1,s0,s1,z0,z1)=>cmPts([P(t0,s0,z0),P(t0,s1,z0),P(t1,s1,z1),P(t1,s0,z1)]);
+    const hw=w/2, rw=rd.w/2;
+    // sombra del tablero
+    o+=`<polygon points="${cmPts([P(a,-hw+5,-1),P(a,hw+5,-1),P(b,hw+5,-1),P(b,-hw+5,-1)].map(([x,y])=>rd.v?[x,y+6]:[x,y+6]))}" fill="rgba(0,0,0,.3)"/>`;
+    // pilas en el agua
+    for(let tt=a+12;tt<b-8;tt+=18) [-hw+2,hw-2].forEach(ss=>{ const [x0,y0]=P(tt,ss,0), [x1,y1]=P(tt,ss,H); o+=`<line x1="${f1(x0)}" y1="${f1(y0+2)}" x2="${f1(x1)}" y2="${f1(y1)}" stroke="#2c2748" stroke-width="3"/><ellipse cx="${f1(x0)}" cy="${f1(y0+2)}" rx="2.6" ry="1" fill="none" stroke="rgba(200,230,255,.35)" stroke-width=".5"/>`; });
+    // estribos de piedra en las orillas
+    [[a-R,a],[b,b+R]].forEach(([t0,t1])=>{ o+=`<polygon points="${quad(t0,t1,-hw-1.5,hw+1.5,0,0)}" fill="#5a5478"/>`; });
+    // rampas de acceso: de la calzada (z=0, ancho de calle) al tablero (z=H, ancho del puente)
+    const ramp=(t0,t1,z0,z1,w0,w1)=>{
+      const side=rd.v?[P(t0,w0,z0),P(t1,w1,z1),P(t1,w1,0),P(t0,w0,0)]:[P(t0,-w0,z0),P(t1,-w1,z1),P(t1,-w1,0),P(t0,-w0,0)];
+      let r=`<polygon points="${cmPts(rd.v?side:[P(t0,w0,z0),P(t1,w1,z1),P(t1,w1,0),P(t0,w0,0)])}" fill="#3e3860"/>`;
+      r+=`<polygon points="${cmPts([P(t0,-w0,z0),P(t0,w0,z0),P(t1,w1,z1),P(t1,-w1,z1)])}" fill="#4a4470"/><polygon points="${cmPts([P(t0,-w0,z0),P(t0,w0,z0),P(t1,w1,z1),P(t1,-w1,z1)])}" fill="url(#cmAsphalt)"/>`;
+      return r; };
+    o+=ramp(a-R,a,0,H,rw,hw)+ramp(b+R,b,0,H,rw,hw);
+    // tablero
+    o+=`<polygon points="${quad(a,b,hw,hw,H,H)}" fill="#3e3860"/>`;
+    o+=rd.v?`<polygon points="${cmPts([P(a,hw,H),P(b,hw,H),P(b,hw,0),P(a,hw,0)])}" fill="#3a3458"/>`:`<polygon points="${cmPts([P(a,hw,H),P(b,hw,H),P(b,hw,0),P(a,hw,0)])}" fill="#3a3458"/><polygon points="${cmPts([P(a,hw,H),P(b,hw,H),P(b,hw,0),P(a,hw,0)])}" fill="url(#cmFade)"/>`;
+    o+=`<polygon points="${quad(a,b,-hw,hw,H,H)}" fill="#4a4470"/><polygon points="${quad(a,b,-hw,hw,H,H)}" fill="url(#cmAsphalt)"/>`;
+    // línea central continua sobre rampas y tablero
+    const c=[P(a-R,0,0),P(a,0,H),P(b,0,H),P(b+R,0,0)];
+    o+=`<polyline points="${cmPts(c)}" fill="none" stroke="#e9d9a8" stroke-opacity=".55" stroke-width="1" stroke-dasharray="4 4"/>`;
+    // barandillas que bajan por las rampas, con farolas
+    [-hw,hw].forEach(ss=>{ const k=ss/hw, g=[P(a-R,k*rw,0),P(a,ss,H),P(b,ss,H),P(b+R,k*rw,0)];
+      o+=`<polyline points="${cmPts(g)}" fill="none" stroke="#a49ed0" stroke-width="1.3" stroke-linejoin="round"/>`;
+      for(let tt=a+4;tt<b;tt+=7){ const [x,y]=P(tt,ss,H); o+=`<circle cx="${f1(x)}" cy="${f1(y)}" r=".7" fill="#ffe2a0" class="cm-blamp"/>`; }
+      [a,b].forEach(tt=>{ const [x,y]=P(tt,ss,H); o+=`<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(x+CM_SK*6)}" y2="${f1(y-6)}" stroke="#8a84a8" stroke-width=".8"/><circle cx="${f1(x+CM_SK*6)}" cy="${f1(y-6)}" r="1.5" fill="#ffe6a8" class="cm-lamp"/>`; }); });
   }));
   return o;
 }
@@ -3645,8 +3657,9 @@ function cmVehicle(kind){
   const lights=(xf,xb,y)=>`<circle cx="${xf}" cy="${-y}" r=".75" fill="#fff6c8"/><circle cx="${xf}" cy="${y}" r=".75" fill="#fff6c8"/><rect x="${xb}" y="${-y-.6}" width=".8" height="1.2" fill="#ff2d55"/><rect x="${xb}" y="${y-.6}" width=".8" height="1.2" fill="#ff2d55"/>`;
   const car=(col,top)=>`<rect x="-4" y="-1.6" width="9.5" height="4.8" rx="1.6" fill="rgba(0,0,0,.4)"/>${beam}<rect x="-4.8" y="-2.4" width="9.6" height="4.8" rx="1.6" fill="${col}"/><rect x="-4.8" y="-2.4" width="9.6" height="4.8" rx="1.6" fill="url(#cmCarSh)"/><rect x="-2.3" y="-1.9" width="4.2" height="3.8" rx=".9" fill="${top}"/><rect x="1.9" y="-1.8" width="1.5" height="3.6" rx=".5" fill="#1a2a50"/><rect x="-3.4" y="-1.7" width="1.1" height="3.4" rx=".4" fill="#1a2a50"/>${lights(4.5,-4.9,1.5)}`;
   if(kind==='taxi') return car('#ffd21a','#e8b800')+`<rect x="-.9" y="-1" width="1.8" height="2" rx=".3" fill="#fff"/><rect x="-.5" y="-.4" width="1" height=".8" fill="#222"/>`;
-  if(kind==='police') return car('#f4f4ff','#1a2a6a')+`<rect x="-.8" y="-1.9" width="1.4" height="1.8" fill="#ff2d55" class="cm-siren"/><rect x="-.8" y=".1" width="1.4" height="1.8" fill="#3d8bff" class="cm-siren b"/>`;
-  if(kind==='ambulance') return `<rect x="-5" y="-1.8" width="12" height="5.4" rx="1" fill="rgba(0,0,0,.4)"/>${beam}<rect x="-6" y="-2.7" width="12" height="5.4" rx="1" fill="#f4f4ff"/><rect x="-6" y="-2.7" width="12" height="5.4" rx="1" fill="url(#cmCarSh)"/><rect x="3.6" y="-2.2" width="1.4" height="4.4" fill="#1a2a50"/><rect x="-3" y="-.4" width="4" height=".8" fill="#ff2d55"/><rect x="-1.4" y="-2" width=".8" height="4" fill="#ff2d55"/><rect x="2.2" y="-2.6" width="1" height="1.6" fill="#ff2d55" class="cm-siren"/><rect x="2.2" y="1" width="1" height="1.6" fill="#3d8bff" class="cm-siren b"/>${lights(5.8,-6.1,1.8)}`;
+  const halo=`<ellipse cx="0" cy="-2" rx="11" ry="8" fill="url(#cmSirR)" class="cm-siren"/><ellipse cx="0" cy="2" rx="11" ry="8" fill="url(#cmSirB)" class="cm-siren b"/>`;
+  if(kind==='police') return halo+car('#f4f4ff','#1a2a6a')+`<rect x="-4.8" y="-.5" width="9.6" height="1" fill="#1a3a9a"/>`+`<rect x="-.8" y="-1.9" width="1.4" height="1.8" fill="#ff2d55" class="cm-siren"/><rect x="-.8" y=".1" width="1.4" height="1.8" fill="#3d8bff" class="cm-siren b"/>`;
+  if(kind==='ambulance') return halo+`<rect x="-5" y="-1.8" width="12" height="5.4" rx="1" fill="rgba(0,0,0,.4)"/>${beam}<rect x="-6" y="-2.7" width="12" height="5.4" rx="1" fill="#f4f4ff"/><rect x="-6" y="-2.7" width="12" height="5.4" rx="1" fill="url(#cmCarSh)"/><rect x="3.6" y="-2.2" width="1.4" height="4.4" fill="#1a2a50"/><rect x="-3" y="-.4" width="4" height=".8" fill="#ff2d55"/><rect x="-1.4" y="-2" width=".8" height="4" fill="#ff2d55"/><rect x="2.2" y="-2.6" width="1" height="1.6" fill="#ff2d55" class="cm-siren"/><rect x="2.2" y="1" width="1" height="1.6" fill="#3d8bff" class="cm-siren b"/>${lights(5.8,-6.1,1.8)}`;
   if(kind==='bus') return `<rect x="-8" y="-2" width="18" height="6" rx="1.2" fill="rgba(0,0,0,.4)"/>${beam.replace(/4.6/g,'9.6').replace(/16/g,'21')}<rect x="-9" y="-3" width="18" height="6" rx="1.2" fill="#ff3e8e"/><rect x="-9" y="-3" width="18" height="6" rx="1.2" fill="url(#cmCarSh)"/><rect x="-8" y="-2.4" width="15" height="4.8" rx=".8" fill="#e8e0ff"/>${[...Array(6)].map((_,i)=>`<rect x="${-7.5+i*2.5}" y="-1.6" width="1.6" height="3.2" rx=".3" fill="#bfe8ff" fill-opacity=".85"/>`).join('')}<rect x="7.4" y="-2.6" width="1.4" height="5.2" fill="#1a2a50"/>${lights(8.8,-9.1,2)}`;
   if(kind==='truck') return `<rect x="-8" y="-2" width="17" height="6" rx="1" fill="rgba(0,0,0,.4)"/>${beam.replace(/4.6/g,'8.6').replace(/16/g,'20')}<rect x="-9" y="-3" width="12" height="6" rx=".6" fill="#d8d4e8"/><rect x="-9" y="-3" width="12" height="6" rx=".6" fill="url(#cmCarSh)"/><path d="M-8 -2.4 H2 M-8 2.4 H2" stroke="rgba(0,0,0,.2)" stroke-width=".5"/><rect x="3.6" y="-2.6" width="4.8" height="5.2" rx="1" fill="#3d8bff"/><rect x="6.6" y="-2.2" width="1.3" height="4.4" fill="#1a2a50"/>${lights(8.2,-9.2,1.8)}`;
   const cols=['#ff4d6d','#33e1ea','#a4f55a','#f4f0ff','#b48cff','#ff8a3d'];
@@ -3708,6 +3721,7 @@ function renderCityMap(flash){
     ${CM_COL.map((c,i)=>`<pattern id="cmAw${i}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="4" fill="${c}"/><rect x="2" width="2" height="4" fill="#f4eaff"/></pattern>`).join('')}
     <clipPath id="cmRiverClip"><polygon points="${cmPts(CM_LAND.map(([x,y])=>[x>700?x+(y>300&&y<440?12:3):x,y]))}"/></clipPath>
     <linearGradient id="cmMemb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4e8f8"/><stop offset="1" stop-color="#b8bedc"/></linearGradient>
+    <radialGradient id="cmSirR"><stop offset="0" stop-color="#ff2d55" stop-opacity=".75"/><stop offset="1" stop-color="#ff2d55" stop-opacity="0"/></radialGradient><radialGradient id="cmSirB"><stop offset="0" stop-color="#3d8bff" stop-opacity=".8"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></radialGradient>
     <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
@@ -3838,8 +3852,8 @@ $('#btnCityTitle').addEventListener('click',()=>openCityMap());
     // podio de los tres primeros
     const pod=document.getElementById('scPodium');
     if(pod){ pod.innerHTML=''; const top=list.slice(0,3);
-      if(top.length){ [1,0,2].forEach(i=>{ const p=top[i]; if(!p){ pod.append(h('div',{})); return; }
-        pod.append(h('div',{class:'pd p'+(i+1)},i===0?h('span',{class:'crown','aria-hidden':'true'},'👑'):null,avImg(p.avatar,'',p.fr)||h('div',{class:'av'}),h('p',{class:'nm'},p.alias),h('p',{class:'rk'},rankOf(p.cash)),h('p',{class:'cs'},money(p.cash)),h('p',{class:'meta'},`${p.count}/${TOTAL_M} misiones · ★ ${p.stars}`),h('div',{class:'step'},String(i+1)))); }); } }
+      if(top.length){ [0,1,2].forEach(i=>{ const p=top[i]; if(!p){ pod.append(h('div',{})); return; }
+        pod.append(h('div',{class:'pd p'+(i+1)},h('div',{class:'step'},String(i+1)),i===0?h('span',{class:'crown','aria-hidden':'true'},'👑'):null,avImg(p.avatar,'',p.fr)||h('div',{class:'av'}),h('div',{class:'tx'},h('p',{class:'nm'},p.alias),h('p',{class:'meta'},`${p.count}/${TOTAL_M} misiones · ★ ${p.stars}`)),h('p',{class:'cs'},money(p.cash)))); }); } }
     // medallas y barra de progreso en la tabla
     const rows=[...document.querySelectorAll('#board tr')];
     rows.forEach((tr,i)=>{ const p=list[i]; if(!p) return; const pos=tr.querySelector('td.pos'); if(pos&&i<3) pos.innerHTML=`<span class="md">${i+1}</span>`;
