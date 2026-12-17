@@ -792,6 +792,14 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .cmzoom button:focus-visible{outline:2px solid #ffd21a;outline-offset:2px}
 .cmzoom button:disabled{opacity:.4;cursor:default}
 .cmzhint{margin:.4em 0 0;font-size:.78rem;color:rgba(232,224,255,.7);text-align:center}
+
+/* foco sobre un distrito: se encienden sus farolas en cascada y el distrito se aclara */
+.cm-lamp{transition:fill .3s,opacity .3s,filter .3s}
+.cm-lamp.off{fill:#4a4466;opacity:.85;filter:none}
+.cm-pool{opacity:0;transition:opacity .35s;pointer-events:none}
+#cmMap svg.hz0 .cm-lamp.lz0{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz0 .cm-pool.lz0{opacity:.75;transition-delay:var(--dl)}#cmMap svg.hz1 .cm-lamp.lz1{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz1 .cm-pool.lz1{opacity:.75;transition-delay:var(--dl)}#cmMap svg.hz2 .cm-lamp.lz2{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz2 .cm-pool.lz2{opacity:.75;transition-delay:var(--dl)}#cmMap svg.hz3 .cm-lamp.lz3{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz3 .cm-pool.lz3{opacity:.75;transition-delay:var(--dl)}#cmMap svg.hz4 .cm-lamp.lz4{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz4 .cm-pool.lz4{opacity:.75;transition-delay:var(--dl)}
+#cmMap svg.hzon .cm-hit:hover,#cmMap svg.hzon .cm-hit:focus-visible{fill:var(--c);fill-opacity:.1;stroke-width:4}
+@media (prefers-reduced-motion:reduce){.cm-lamp,.cm-pool{transition:none!important}}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
@@ -3751,6 +3759,7 @@ function renderCityMap(flash){
     <clipPath id="cmRiverClip"><polygon points="${cmPts(CM_LAND.map(([x,y])=>[x>700?x+(y>300&&y<440?12:3):x,y]))}"/></clipPath>
     <linearGradient id="cmMemb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4e8f8"/><stop offset="1" stop-color="#b8bedc"/></linearGradient>
     <radialGradient id="cmSirR"><stop offset="0" stop-color="#ff2d55" stop-opacity=".75"/><stop offset="1" stop-color="#ff2d55" stop-opacity="0"/></radialGradient><radialGradient id="cmSirB"><stop offset="0" stop-color="#3d8bff" stop-opacity=".8"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="cmPool"><stop offset="0" stop-color="#ffd88a" stop-opacity=".75"/><stop offset=".6" stop-color="#ffb84a" stop-opacity=".25"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient>
     <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
@@ -3775,7 +3784,7 @@ function renderCityMap(flash){
   svg+=items.map(it=>{
     if(it.L){ const z=it.L.z; return cmSolid(it.L,z<0?0:z,Kz(z),isOn(it.L),z>=0&&st[z].full); }
     if(it.t) return cmTree(it.t,c=>cmShade(c,Kz(it.t.z)));
-    const l=it.l, k=Kz(l.z); return `<line x1="${f1(l.x)}" y1="${f1(l.y)}" x2="${f1(l.x+CM_SK*7)}" y2="${f1(l.y-7)}" stroke="${cmShade('#8a84a8',k)}" stroke-width=".8"/>`+(lampOn(l,it.i)?`<circle class="cm-lamp" cx="${f1(l.x+CM_SK*7)}" cy="${f1(l.y-7)}" r="1.8"/>`:'');
+    const l=it.l, k=Kz(l.z); return `<line x1="${f1(l.x)}" y1="${f1(l.y)}" x2="${f1(l.x+CM_SK*7)}" y2="${f1(l.y-7)}" stroke="${cmShade('#8a84a8',k)}" stroke-width=".8"/>`+`<ellipse class="cm-pool lz${l.z}" cx="${f1(l.x+1)}" cy="${f1(l.y+1)}" rx="8" ry="3.6" fill="url(#cmPool)" style="--dl:${(it.i*37)%420}ms"/><circle class="cm-lamp${lampOn(l,it.i)?'':' off'} lz${l.z}" cx="${f1(l.x+CM_SK*7)}" cy="${f1(l.y-7)}" r="1.8" style="--dl:${(it.i*37)%420}ms"/>`;
   }).join('');
   // capa de interacción, destello y etiquetas
   let labels='';
@@ -3809,10 +3818,11 @@ function renderCityMap(flash){
   $('#cmSub').textContent=lit===5?'¡Toda la ciudad brilla! Habéis completado los 5 distritos.':`${lit} de 5 distritos iluminados. Cada misión superada enciende luces en su distrito; al completarlas todas, el distrito entero se ilumina.`;
   $('#cmLegend').innerHTML='';
   ZONES.forEach((z,zi)=>{ const s=st[zi];
-    $('#cmLegend').append(h('button',{class:'cm-chip'+(s.full?' lit':''),style:`--c:${CM_COL[zi]}`,type:'button',onclick:()=>cmGo(zi)},
+    $('#cmLegend').append(h('button',{class:'cm-chip'+(s.full?' lit':''),style:`--c:${CM_COL[zi]}`,type:'button',onclick:()=>cmGo(zi),onmouseenter:()=>{ const s=$('#cmMap svg'); if(s){ for(let k=0;k<5;k++) s.classList.toggle('hz'+k,k===zi); s.classList.add('hzon'); } },onmouseleave:()=>{ const s=$('#cmMap svg'); if(s){ for(let k=0;k<5;k++) s.classList.remove('hz'+k); s.classList.remove('hzon'); } }},
       h('b',{},`${zi+1}. ${z.name}`),h('span',{class:'cm-bar'},h('i',{style:`width:${s.d/s.n*100}%`})),h('small',{},s.full?'Iluminado':`${s.d}/${s.n}`+(s.sec?' · ★ secreta':''))));
   });
-  $('#cmMap').querySelectorAll('.cm-hit').forEach(g=>{ const zi=+g.dataset.z; g.addEventListener('click',()=>cmGo(zi)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cmGo(zi); } }); });
+  const svgEl=$('#cmMap svg'), hz=zi=>{ for(let k=0;k<5;k++) svgEl.classList.toggle('hz'+k,k===zi); svgEl.classList.toggle('hzon',zi!=null); };
+  $('#cmMap').querySelectorAll('.cm-hit').forEach(g=>{ const zi=+g.dataset.z; ['pointerenter','focus'].forEach(ev=>g.addEventListener(ev,()=>hz(zi))); ['pointerleave','blur'].forEach(ev=>g.addEventListener(ev,()=>hz(null))); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cmGo(zi); } }); });
 }
 function cmGo(zi){
   $('#ov-city').hidden=true;
