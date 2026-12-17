@@ -795,11 +795,12 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 
 /* foco sobre un distrito: se encienden sus farolas en cascada y el distrito se aclara */
 .cm-lamp{transition:fill .3s,opacity .3s,filter .3s}
-.cm-lamp.off{fill:#4a4466;opacity:.85;filter:none}
-.cm-pool{opacity:0;transition:opacity .35s;pointer-events:none}
-#cmMap svg.hz0 .cm-lamp.lz0{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz0 .cm-pool.lz0{opacity:.75;transition-delay:var(--dl)}#cmMap svg.hz1 .cm-lamp.lz1{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz1 .cm-pool.lz1{opacity:.75;transition-delay:var(--dl)}#cmMap svg.hz2 .cm-lamp.lz2{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz2 .cm-pool.lz2{opacity:.75;transition-delay:var(--dl)}#cmMap svg.hz3 .cm-lamp.lz3{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz3 .cm-pool.lz3{opacity:.75;transition-delay:var(--dl)}#cmMap svg.hz4 .cm-lamp.lz4{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz4 .cm-pool.lz4{opacity:.75;transition-delay:var(--dl)}
+.cm-lamp{fill:#fff3d0;filter:drop-shadow(0 0 1.5px #ffe0a0) drop-shadow(0 0 4px rgba(255,190,110,.6))}.cm-lamp.off{fill:#4a4466;opacity:.9;filter:none}
+.cm-light{opacity:0;transition:opacity .35s;pointer-events:none;mix-blend-mode:screen}.cm-light.on{opacity:.7}
+.cm-led{animation:cmLed 1.2s ease-in-out infinite;filter:drop-shadow(0 0 1.5px #ff2d55)}@keyframes cmLed{0%,100%{opacity:.25}20%{opacity:1}}
+#cmMap svg.hz0 .cm-lamp.lz0{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz0 .cm-light.lz0{opacity:1;transition-delay:var(--dl)}#cmMap svg.hz1 .cm-lamp.lz1{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz1 .cm-light.lz1{opacity:1;transition-delay:var(--dl)}#cmMap svg.hz2 .cm-lamp.lz2{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz2 .cm-light.lz2{opacity:1;transition-delay:var(--dl)}#cmMap svg.hz3 .cm-lamp.lz3{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz3 .cm-light.lz3{opacity:1;transition-delay:var(--dl)}#cmMap svg.hz4 .cm-lamp.lz4{fill:#fff4c8;opacity:1;filter:drop-shadow(0 0 3px #ffd88a) drop-shadow(0 0 7px #ffb84a);transition-delay:var(--dl)}#cmMap svg.hz4 .cm-light.lz4{opacity:1;transition-delay:var(--dl)}
 #cmMap svg.hzon .cm-hit:hover,#cmMap svg.hzon .cm-hit:focus-visible{fill:var(--c);fill-opacity:.1;stroke-width:4}
-@media (prefers-reduced-motion:reduce){.cm-lamp,.cm-pool{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.cm-lamp,.cm-light{transition:none!important}.cm-led{animation:none!important;opacity:1}}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
@@ -3061,7 +3062,7 @@ const CM_POLY=[
 const CM_COL=['#ff3e8e','#33e1ea','#ffb12b','#a4f55a','#b48cff'];
 const CM_SEA='815,-50 1000,-50 1000,620 852,620 842,560 830,500 816,420 806,330 802,250 812,160 792,80';
 const CM_LAND=[[-20,-60],[815,-60],[815,0],[792,80],[812,160],[802,250],[806,330],[816,420],[830,500],[842,560],[852,620],[852,640],[-20,640]];
-const CM_SPECIAL={0:{t:'skate',x:338,y:520,w:112,h:60},3:{t:'stadium',x:56,y:84,w:156,h:112},1:{t:'arena',x:58,y:430,w:124,h:96},4:{t:'hall',x:516,y:56,w:118,h:84}};
+const CM_SPECIAL={0:{t:'skate',x:338,y:520,w:112,h:60},3:{t:'stadium',x:56,y:84,w:156,h:112},1:{t:'arena',x:58,y:430,w:124,h:96},4:{t:'hall',x:516,y:56,w:118,h:84},5:{t:'hosp',x:664,y:378,w:92,h:54}};
 const CM_SK=.42;   // desplazamiento lateral por unidad de altura (perspectiva oblicua)
 function cmInside(x,y,p){ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,yi]=p[i],[xj,yj]=p[j]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
 function cmRand(seed){ let s=seed; return ()=>(s=(s*16807)%2147483647)/2147483647; }
@@ -3168,13 +3169,13 @@ const CM_LOTS=(()=>{
     L.cars=[...Array(Math.max(1,Math.floor(L.w/9)))].map(()=>({c:['#ff4d6d','#ffe9b8','#3d8bff','#a4f55a','#f4f0ff'][Math.floor(r()*5)],p:r()<.65}));
     L.wr=[...Array(400)].map(()=>r());
   });
-  Object.entries(CM_SPECIAL).forEach(([zi,S])=>{ S.z=+zi; S.k=-1; S.wr=[...Array(400)].map(()=>r()); lots.push(S); });
+  Object.entries(CM_SPECIAL).forEach(([zi,S])=>{ S.z=S.t==='hosp'?-1:+zi; S.k=-1; S.wr=[...Array(400)].map(()=>r()); lots.push(S); });
   // orden de encendido dentro de cada distrito
   const nb=CM_POLY.map((p,zi)=>{ const bl=lots.filter(l=>l.z===zi&&(l.t==='bld'||l.t==='shop')).sort((a,b)=>a.o-b.o); bl.forEach((l,i)=>l.k=i); return bl.length; });
   // farolas en las aceras
   const lamps=[];
   CM_NET.roads.forEach(rd=>rd.pieces.forEach(pc=>{ if(pc.t!=='l') return; for(let t=pc.a+10;t<pc.b-4;t+=26){
-    const x=rd.v?rd.c+rd.w/2+1.5:t, y=rd.v?t:rd.c+rd.w/2+1.5; if(cmRivD(x,y)<CM_RW+4) continue; lamps.push({x,y,z:cmZoneAt(x,y)}); } }));
+    const x=rd.v?rd.c+rd.w/2+1.5:t, y=rd.v?t:rd.c+rd.w/2+1.5; if(cmRivD(x,y)<CM_RW+4) continue; lamps.push({x,y,z:cmZoneAt(x,y),v:rd.v}); } }));
   // árboles en las orillas del río
   const bank=[];
   for(let i=4;i<CM_RV.length-4;i+=4){ const [x0,y0]=CM_RV[i],[x1,y1]=CM_RV[i+1]; const l=Math.hypot(x1-x0,y1-y0)||1, nx=-(y1-y0)/l, ny=(x1-x0)/l;
@@ -3253,6 +3254,10 @@ function cmGround(L,K){
     // grafitis
     [['#ff3e8e',.06,.12],['#33e1ea',.46,.86],['#a4f55a',.88,.82],['#ffb12b',.52,.1]].forEach(([c,a,bb])=>{ o+=`<ellipse cx="${f1(x+w*a)}" cy="${f1(y+h*bb)}" rx="5" ry="2.6" fill="${c}" opacity="${K<1?.35:.75}" transform="rotate(-18 ${f1(x+w*a)} ${f1(y+h*bb)})"/>`; });
     o+=cmDark(x,y,w,h,K,10);
+  } else if(L.t==='hosp'){
+    o+=`<rect x="${f1(x-3)}" y="${f1(y-3)}" width="${f1(w+6)}" height="${f1(h+14)}" rx="3" fill="#5a5a78"/><rect x="${f1(x-3)}" y="${f1(y-3)}" width="${f1(w+6)}" height="${f1(h+14)}" rx="3" fill="url(#cmTiles)"/>`;
+    for(let i=0;i<3;i++) o+=`<rect x="${f1(x+w*.55+i*10)}" y="${f1(y+h+1)}" width="8" height="8" fill="none" stroke="#ffd21a" stroke-width=".6"/>`;
+    o+=`<path d="M${f1(x+w*.2)} ${f1(y+h+9)} h30" stroke="#ff2d55" stroke-width="1.2" stroke-dasharray="3 2"/>`;
   } else if(L.t==='hall'){
     o+=`<rect x="${f1(x-4)}" y="${f1(y-4)}" width="${f1(w+8)}" height="${f1(h+30)}" rx="4" fill="${S('#5a5078')}"/><rect x="${f1(x-4)}" y="${f1(y-4)}" width="${f1(w+8)}" height="${f1(h+30)}" rx="4" fill="url(#cmTiles)"/>`;
     [.2,.8].forEach(a=>{ o+=`<rect x="${f1(x+w*a-9)}" y="${f1(y+h+8)}" width="18" height="12" rx="2" fill="${S('#24683f')}"/>`; });
@@ -3290,6 +3295,7 @@ function cmSolid(L,zi,K,on,lit){
   if(L.t==='stadium') return cmStadium(L,K,on);
   if(L.t==='arena') return cmArena(L,K,on,zi);
   if(L.t==='hall') return cmHall(L,K,on);
+  if(L.t==='hosp') return cmHosp(L);
   if(L.t==='skate') return cmSkate(L,K,on);
   if(L.t!=='bld'&&L.t!=='shop') return '';
   const H=L.H, MAT=[['#40508a','cmGlass'],['#6a6680','cmPanel'],['#8a4c52','cmBrick'],['#544690','cmPanel'],['#33456e','cmGlass']][L.tone], roof=L.t==='shop'?'#5c4682':MAT[0];
@@ -3406,6 +3412,37 @@ function cmArena(L,K,on,zi){
   o+=`<ellipse cx="${f1(ox2)}" cy="${f1(oy2)}" rx="${f1(rx*.22)}" ry="${f1(ry*.22)}" fill="${on?CC:cmShade('#7fb6e0',K)}" fill-opacity="${on?.8:.9}" class="${on?'cm-sign':''}"/>`;
   for(let i=0;i<6;i++){ const a=Math.PI*i/6; o+=`<line x1="${f1(ox2-rx*.22*Math.cos(a))}" y1="${f1(oy2-ry*.22*Math.sin(a))}" x2="${f1(ox2+rx*.22*Math.cos(a))}" y2="${f1(oy2+ry*.22*Math.sin(a))}" stroke="#fff" stroke-opacity=".55" stroke-width=".4"/>`; }
   o+=`<ellipse cx="${f1(ox2-rx*.07)}" cy="${f1(oy2-ry*.08)}" rx="${f1(rx*.08)}" ry="${f1(ry*.05)}" fill="#fff" opacity=".6"/>`;
+  return o;
+}
+/* --- hospital acristalado junto al río, con helipuerto y balizas rojas --- */
+function cmHosp(L){
+  const {x,y,w,h}=L; let o='';
+  // ala baja de urgencias (frente) y torre de cristal
+  const wing=cmBox(x+2,y+h-18,w-4,16,12,'#4f7fc8',1,{mat:'cmGlass'}); o+=wing.o+cmWins(x+2,y+h-18,w-4,16,12,L.wr,true,4);
+  o+=`<polygon points="${cmPts(wing.T)}" fill="#c8d4ea"/><polygon points="${cmPts(wing.T)}" fill="url(#cmGravel)"/>`;
+  // marquesina de urgencias
+  const cx0=x+w*.2, cz=5; o+=`<polygon points="${cmPts([[cx0,y+h+5],[cx0+26,y+h+5],[cx0+26+CM_SK*cz,y+h+5-cz],[cx0+CM_SK*cz,y+h+5-cz]])}" fill="#e8ecf8"/><rect x="${f1(cx0+CM_SK*cz+4)}" y="${f1(y+h+5-cz-1.6)}" width="18" height="2.4" rx="1" fill="#ff2d55" class="cm-sign"/>`;
+  const tx=x+10, ty=y+2, tw=w-20, th=h-22, TH=48;
+  const t=cmBox(tx,ty,tw,th,TH,'#5a92e0',1,{mat:'cmGlass'}); o+=t.o;
+  // muro cortina: montantes y forjados finos
+  for(let a=4;a<tw;a+=4) o+=`<line x1="${f1(tx+a)}" y1="${f1(ty+th)}" x2="${f1(tx+a+t.ox)}" y2="${f1(ty+th+t.oy)}" stroke="#bfe0ff" stroke-opacity=".35" stroke-width=".35"/>`;
+  for(let z=4;z<TH;z+=4) o+=`<polyline points="${cmPts([[tx+CM_SK*z,ty+th-z],[tx+tw+CM_SK*z,ty+th-z],[tx+tw+CM_SK*z,ty-z]])}" fill="none" stroke="#dff0ff" stroke-opacity=".25" stroke-width=".35"/>`;
+  o+=cmWins(tx,ty,tw,th,TH,L.wr,true,4);
+  // reflejo del cielo en el cristal
+  o+=`<polygon points="${cmPts([[tx+tw*.15,ty+th],[tx+tw*.32,ty+th],[tx+tw*.32+t.ox,ty+th+t.oy],[tx+tw*.15+t.ox,ty+th+t.oy]])}" fill="#fff" opacity=".1"/>`;
+  // cruz roja luminosa en la fachada
+  const [crx,cry]=[tx+tw*.78+CM_SK*(TH-9),ty+th-(TH-9)];
+  o+=`<rect x="${f1(crx-5)}" y="${f1(cry-5)}" width="10" height="10" rx="1.5" fill="#fff"/><rect x="${f1(crx-1.3)}" y="${f1(cry-3.8)}" width="2.6" height="7.6" fill="#ff2d55"/><rect x="${f1(crx-3.8)}" y="${f1(cry-1.3)}" width="7.6" height="2.6" fill="#ff2d55"/>`;
+  // azotea con helipuerto
+  o+=`<polygon points="${cmPts(t.T)}" fill="#8a94b0"/><polygon points="${cmPts(t.T)}" fill="url(#cmGravel)"/><polyline points="${cmPts([t.T[3],t.T[2],t.T[1]])}" fill="none" stroke="#e8f0ff" stroke-width="1"/>`;
+  const hx=tx+tw/2+t.ox, hy=ty+th/2+t.oy, R=Math.min(tw,th)*.42;
+  o+=`<circle cx="${f1(hx)}" cy="${f1(hy)}" r="${f1(R+1.5)}" fill="#2a2f44"/><circle cx="${f1(hx)}" cy="${f1(hy)}" r="${f1(R)}" fill="#3a4a3e"/><circle cx="${f1(hx)}" cy="${f1(hy)}" r="${f1(R*.78)}" fill="none" stroke="#f4f4ff" stroke-width="1"/>`;
+  o+=`<text x="${f1(hx)}" y="${f1(hy+R*.32)}" text-anchor="middle" font-size="${f1(R*.95)}" font-weight="900" fill="#f4f4ff" font-family="Arial,sans-serif">H</text>`;
+  // balizas LED rojas alrededor del helipuerto (parpadeo en secuencia)
+  for(let i=0;i<12;i++){ const a=Math.PI*2*i/12; o+=`<circle cx="${f1(hx+(R+.2)*Math.cos(a))}" cy="${f1(hy+(R+.2)*Math.sin(a))}" r=".85" fill="#ff2d55" class="cm-led" style="animation-delay:${(i*.1).toFixed(1)}s"/>`; }
+  // luces de obstáculo en las esquinas de la azotea y mástil con manga de viento
+  t.T.forEach((p,i)=>{ o+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="1.1" fill="#ff2d55" class="cm-blink" style="animation-delay:${i*.35}s"/>`; });
+  const mx=t.T[1][0]-3, my=t.T[1][1]+3; o+=`<line x1="${f1(mx)}" y1="${f1(my)}" x2="${f1(mx+CM_SK*8)}" y2="${f1(my-8)}" stroke="#d8d4e8" stroke-width=".5"/><path d="M${f1(mx+CM_SK*8)} ${f1(my-8)} l4 .8 l0 1.2 l-4 .4 z" fill="#ff8a3d"/>`;
   return o;
 }
 /* --- edificio histórico: ayuntamiento con cúpula y torre del reloj (distrito 5) --- */
@@ -3759,7 +3796,7 @@ function renderCityMap(flash){
     <clipPath id="cmRiverClip"><polygon points="${cmPts(CM_LAND.map(([x,y])=>[x>700?x+(y>300&&y<440?12:3):x,y]))}"/></clipPath>
     <linearGradient id="cmMemb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4e8f8"/><stop offset="1" stop-color="#b8bedc"/></linearGradient>
     <radialGradient id="cmSirR"><stop offset="0" stop-color="#ff2d55" stop-opacity=".75"/><stop offset="1" stop-color="#ff2d55" stop-opacity="0"/></radialGradient><radialGradient id="cmSirB"><stop offset="0" stop-color="#3d8bff" stop-opacity=".8"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="cmPool"><stop offset="0" stop-color="#ffd88a" stop-opacity=".75"/><stop offset=".6" stop-color="#ffb84a" stop-opacity=".25"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="cmPool"><stop offset="0" stop-color="#ffe6b0" stop-opacity=".55"/><stop offset=".35" stop-color="#ffd08a" stop-opacity=".3"/><stop offset=".7" stop-color="#ffb060" stop-opacity=".1"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient><linearGradient id="cmCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c8" stop-opacity=".32"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></linearGradient>
     <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
@@ -3784,7 +3821,16 @@ function renderCityMap(flash){
   svg+=items.map(it=>{
     if(it.L){ const z=it.L.z; return cmSolid(it.L,z<0?0:z,Kz(z),isOn(it.L),z>=0&&st[z].full); }
     if(it.t) return cmTree(it.t,c=>cmShade(c,Kz(it.t.z)));
-    const l=it.l, k=Kz(l.z); return `<line x1="${f1(l.x)}" y1="${f1(l.y)}" x2="${f1(l.x+CM_SK*7)}" y2="${f1(l.y-7)}" stroke="${cmShade('#8a84a8',k)}" stroke-width=".8"/>`+`<ellipse class="cm-pool lz${l.z}" cx="${f1(l.x+1)}" cy="${f1(l.y+1)}" rx="8" ry="3.6" fill="url(#cmPool)" style="--dl:${(it.i*37)%420}ms"/><circle class="cm-lamp${lampOn(l,it.i)?'':' off'} lz${l.z}" cx="${f1(l.x+CM_SK*7)}" cy="${f1(l.y-7)}" r="1.8" style="--dl:${(it.i*37)%420}ms"/>`;
+    const l=it.l, k=Kz(l.z), on=lampOn(l,it.i), dl=`--dl:${(it.i*37)%420}ms`, PH=10;
+    // farola: base, fuste, brazo curvo hacia la calzada y luminaria
+    const ax=l.v?-4.5:0, ay=l.v?0:-4.5, top=[l.x+CM_SK*PH,l.y-PH], hd=[l.x+ax+CM_SK*(PH-.6),l.y+ay-(PH-.6)], gp=[l.x+ax,l.y+ay];
+    let s=`<ellipse cx="${f1(l.x+.6)}" cy="${f1(l.y+.4)}" rx="1.6" ry=".7" fill="rgba(0,0,0,.45)"/>`;
+    // luz: cono suave y charco cálido en el suelo (se suman con modo "screen")
+    s+=`<g class="cm-light lz${l.z}${on?' on':''}" style="${dl}"><polygon points="${cmPts([[hd[0]-.9,hd[1]+.6],[hd[0]+.9,hd[1]+.6],[gp[0]+6.5,gp[1]+1.5],[gp[0]-6.5,gp[1]+1.5]])}" fill="url(#cmCone)"/><ellipse cx="${f1(gp[0])}" cy="${f1(gp[1]+.8)}" rx="10" ry="4.6" fill="url(#cmPool)"/></g>`;
+    s+=`<line x1="${f1(l.x)}" y1="${f1(l.y)}" x2="${f1(top[0])}" y2="${f1(top[1])}" stroke="${cmShade('#3a3650',k*1.4)}" stroke-width="1.1"/><line x1="${f1(l.x+.25)}" y1="${f1(l.y)}" x2="${f1(top[0]+.25)}" y2="${f1(top[1])}" stroke="${cmShade('#9a94c0',k)}" stroke-width=".35"/>`;
+    s+=`<path d="M${f1(top[0])} ${f1(top[1])} Q ${f1(top[0]+ax*.3)} ${f1(top[1]+ay*.3-1.6)} ${f1(hd[0])} ${f1(hd[1]-.4)}" fill="none" stroke="${cmShade('#3a3650',k*1.4)}" stroke-width=".8"/>`;
+    s+=`<rect x="${f1(hd[0]-1.5)}" y="${f1(hd[1]-1.1)}" width="3" height="1.3" rx=".6" fill="${cmShade('#4a4666',k*1.3)}"/><ellipse class="cm-lamp${on?'':' off'} lz${l.z}" cx="${f1(hd[0])}" cy="${f1(hd[1]+.4)}" rx="1.3" ry=".75" style="${dl}"/>`;
+    return s;
   }).join('');
   // capa de interacción, destello y etiquetas
   let labels='';
@@ -3802,6 +3848,7 @@ function renderCityMap(flash){
         <text class="cm-prog" y="21">${s.full?'✓ ILUMINADO':`${s.d}/${s.n} misiones`}</text>
       </g>`;
   });
+  { const Hs=CM_SPECIAL[5]; if(Hs){ const T='HOSPITAL', tw=T.length*5.6+14; labels+=`<g class="cm-tagbox" transform="translate(${f1(Hs.x+Hs.w/2)},${f1(Hs.y+Hs.h+6)})"><rect x="${f1(-tw/2)}" y="-7" width="${f1(tw)}" height="13" rx="6.5" fill="rgba(8,5,20,.8)" stroke="#ff4d6d" stroke-opacity=".7"/><text y="2.6" text-anchor="middle" class="cm-tag">${T}</text></g>`; } }
   svg+=`<g class="cm-labels">${labels}</g>`;
   // helicóptero de policía sobrevolando la ciudad (sombra en el suelo + aparato en altura)
   const HP='M140 520 C 260 330, 420 120, 640 110 S 930 260, 780 430 S 480 600, 300 560 S 60 640, 140 520 Z';
