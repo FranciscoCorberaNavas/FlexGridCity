@@ -3379,42 +3379,71 @@ function cmArena(L,K,on,zi){
   // franja acristalada
   for(let i=1;i<24;i++){ const a=Math.PI*i/24, px=cx+rx*Math.cos(Math.PI-a), py=cy+ry*Math.sin(a);
     const z=7; o+=`<line x1="${f1(px+CM_SK*4)}" y1="${f1(py-4)}" x2="${f1(px+CM_SK*z*1.6)}" y2="${f1(py-z*1.6)}" stroke="${on?(i%3?'#bfe8ff':'#ffe2a0'):cmShade('#6a86b8',K)}" stroke-width="2.2" stroke-opacity="${on?.9:.5}"/>`; }
-  // cubierta abovedada con nervios
-  const tx=cx+ox, ty=cy-H;
-  o+=`<ellipse cx="${f1(tx)}" cy="${f1(ty)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="${cmShade('#cfd6ea',K*.85)}"/>`;
-  o+=`<ellipse cx="${f1(tx)}" cy="${f1(ty)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="url(#cmDome)"/>`;
-  for(let i=0;i<12;i++){ const a=Math.PI*2*i/12; o+=`<line x1="${f1(tx)}" y1="${f1(ty-3)}" x2="${f1(tx+rx*Math.cos(a))}" y2="${f1(ty+ry*Math.sin(a))}" stroke="${cmShade('#8a94b8',K)}" stroke-width=".6"/>`; }
-  o+=`<ellipse cx="${f1(tx)}" cy="${f1(ty-3)}" rx="${f1(rx*.22)}" ry="${f1(ry*.22)}" fill="${on?CM_COL[zi]:cmShade('#9aa4c8',K)}" fill-opacity="${on?.75:1}" class="${on?'cm-sign':''}"/>`;
+  // cubierta: cornisa con anillo LED, cúpula escalonada en anillos, nervios curvos y lucernario
+  const tx=cx+ox, ty=cy-H, Z=(z)=>[tx+CM_SK*z,ty-z], CC=on?CM_COL[zi]:cmShade('#9aa4c8',K);
+  o+=`<ellipse cx="${f1(tx)}" cy="${f1(ty+2)}" rx="${f1(rx+2.5)}" ry="${f1(ry+2)}" fill="${cmShade('#5a6488',K)}"/>`;
+  o+=`<ellipse cx="${f1(tx)}" cy="${f1(ty)}" rx="${f1(rx+2.5)}" ry="${f1(ry+2)}" fill="${cmShade('#e4e8f6',K)}"/>`;
+  o+=`<ellipse cx="${f1(tx)}" cy="${f1(ty+.8)}" rx="${f1(rx+1.6)}" ry="${f1(ry+1.3)}" fill="none" stroke="${CC}" stroke-width="1.3" stroke-opacity="${on?.95:.5}" class="${on?'cm-sign':''}"/>`;
+  const rings=[[1,0,'#c4cce4'],[.82,3.4,'#d2d8ec'],[.62,6.2,'#dfe4f4'],[.42,8.2,'#eaeefa']];
+  rings.forEach(([s,z,c],k)=>{ const [ex,ey]=Z(z);
+    o+=`<ellipse cx="${f1(ex)}" cy="${f1(ey+1.2)}" rx="${f1(rx*s)}" ry="${f1(ry*s)}" fill="${cmShade('#7a84a8',K)}"/>`;
+    o+=`<ellipse cx="${f1(ex)}" cy="${f1(ey)}" rx="${f1(rx*s)}" ry="${f1(ry*s)}" fill="${cmShade(c,K)}"/><ellipse cx="${f1(ex)}" cy="${f1(ey)}" rx="${f1(rx*s)}" ry="${f1(ry*s)}" fill="url(#cmDome)"/>`;
+    if(k) o+=`<ellipse cx="${f1(ex)}" cy="${f1(ey)}" rx="${f1(rx*s)}" ry="${f1(ry*s)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".5"/>`; });
+  // nervios curvos desde la cornisa hasta el lucernario
+  const [ox2,oy2]=Z(10.5);
+  for(let i=0;i<20;i++){ const a=Math.PI*2*i/20, ex=tx+rx*Math.cos(a), ey=ty+ry*Math.sin(a), mx=(ex+ox2)/2+CM_SK*4, my=(ey+oy2)/2-5;
+    o+=`<path d="M${f1(ex)} ${f1(ey)} Q ${f1(mx)} ${f1(my)} ${f1(ox2+rx*.2*Math.cos(a))} ${f1(oy2+ry*.2*Math.sin(a))}" fill="none" stroke="${cmShade('#8a94bc',K)}" stroke-width=".55" stroke-opacity=".85"/>`; }
+  // lucernario acristalado con linterna
+  o+=`<ellipse cx="${f1(ox2)}" cy="${f1(oy2+1)}" rx="${f1(rx*.22)}" ry="${f1(ry*.22)}" fill="${cmShade('#6a7498',K)}"/>`;
+  o+=`<ellipse cx="${f1(ox2)}" cy="${f1(oy2)}" rx="${f1(rx*.22)}" ry="${f1(ry*.22)}" fill="${on?CC:cmShade('#7fb6e0',K)}" fill-opacity="${on?.8:.9}" class="${on?'cm-sign':''}"/>`;
+  for(let i=0;i<6;i++){ const a=Math.PI*i/6; o+=`<line x1="${f1(ox2-rx*.22*Math.cos(a))}" y1="${f1(oy2-ry*.22*Math.sin(a))}" x2="${f1(ox2+rx*.22*Math.cos(a))}" y2="${f1(oy2+ry*.22*Math.sin(a))}" stroke="#fff" stroke-opacity=".55" stroke-width=".4"/>`; }
+  o+=`<ellipse cx="${f1(ox2-rx*.07)}" cy="${f1(oy2-ry*.08)}" rx="${f1(rx*.08)}" ry="${f1(ry*.05)}" fill="#fff" opacity=".6"/>`;
   return o;
 }
 /* --- edificio histórico: ayuntamiento con cúpula y torre del reloj (distrito 5) --- */
 function cmHall(L,K,on){
+  // inspirado en el Ayuntamiento de Ciudad Real: ladrillo rojizo, soportales de arcos apuntados,
+  // ventanales verticales y una corona de pináculos neogóticos, con torre central de aguja
   const {x,y,w,h}=L; let o='';
-  const stone='#b9a98a';
-  const b=cmBox(x,y+22,w,h-22,22,stone,K);
-  o+=b.o;
-  // columnas en la fachada principal
-  for(let i=0;i<10;i++){ const cx=x+8+i*(w-16)/9; o+=`<line x1="${f1(cx)}" y1="${f1(y+h-1)}" x2="${f1(cx+CM_SK*17)}" y2="${f1(y+h-17)}" stroke="${cmShade('#efe4cc',K)}" stroke-width="2"/>`; }
-  o+=`<polygon points="${cmPts([[x,y+h-17],[x+w,y+h-17],[x+w+CM_SK*22,y+h-22],[x+CM_SK*22,y+h-22]])}" fill="${cmShade('#d8ccb0',K)}"/>`;
-  if(on) for(let i=0;i<9;i++){ const cx=x+10.5+i*(w-16)/9; o+=`<polygon class="cm-w" points="${cmPts([[cx,y+h-3],[cx+4,y+h-3],[cx+4+CM_SK*9,y+h-12],[cx+CM_SK*9,y+h-12]])}" style="opacity:.55"/>`; }
-  // frontón triangular
-  const fx=x+w*.3, fw=w*.4, fz=22;
-  o+=`<polygon points="${cmPts([[fx+CM_SK*fz,y+h-fz],[fx+fw+CM_SK*fz,y+h-fz],[fx+fw/2+CM_SK*(fz+12),y+h-fz-12]])}" fill="${cmShade('#e6dac0',K)}" stroke="${cmShade('#8a7c60',K)}" stroke-width=".6"/>`;
-  o+=`<polygon points="${cmPts(b.T)}" fill="${cmShade('#6e7088',K)}"/><polygon points="${cmPts(b.T)}" fill="url(#cmTilesRoof)"/><polyline points="${cmPts([b.T[3],b.T[2],b.T[1]])}" fill="none" stroke="${cmShade('#e6dac0',K)}" stroke-width="1.2"/>`;
-  // cúpula sobre tambor
-  const dx=x+w*.5+CM_SK*22, dy=y+22+(h-22)*.55-22, dr=24;
-  o+=`<rect x="${f1(dx-dr)}" y="${f1(dy-10)}" width="${f1(dr*2)}" height="10" fill="${cmShade(stone,.7*K)}"/>`;
-  for(let i=0;i<9;i++) o+=`<rect x="${f1(dx-dr+4+i*5)}" y="${f1(dy-8)}" width="2" height="6" fill="${on?'#ffe2a0':cmShade('#5a5060',K)}"/>`;
-  o+=`<path d="M${f1(dx-dr)} ${f1(dy-10)} A ${dr} ${dr*1.1} 0 0 1 ${f1(dx+dr)} ${f1(dy-10)} Z" fill="${cmShade('#4f9a8c',K)}"/><path d="M${f1(dx-dr)} ${f1(dy-10)} A ${dr} ${dr*1.1} 0 0 1 ${f1(dx+dr)} ${f1(dy-10)} Z" fill="url(#cmBall)"/>`;
-  for(let i=1;i<6;i++){ const a=Math.PI*i/6; o+=`<path d="M${f1(dx+dr*Math.cos(Math.PI-a))} ${f1(dy-10)} Q ${f1(dx+dr*.6*Math.cos(Math.PI-a))} ${f1(dy-10-dr*.9)} ${f1(dx)} ${f1(dy-10-dr*1.1)}" fill="none" stroke="${cmShade('#2f6a60',K)}" stroke-width=".6"/>`; }
-  o+=`<line x1="${f1(dx)}" y1="${f1(dy-10-dr*1.1)}" x2="${f1(dx)}" y2="${f1(dy-10-dr*1.1-8)}" stroke="${cmShade('#d8c27a',K)}" stroke-width="1.4"/><circle cx="${f1(dx)}" cy="${f1(dy-10-dr*1.1-9)}" r="1.6" fill="${cmShade('#ffd25a',K)}"/>`;
-  // torre del reloj
-  const t=cmBox(x+w-22,y+2,14,14,50,stone,K); o+=t.o;
-  o+=`<polygon points="${cmPts(t.T)}" fill="${cmShade('#8a5a48',K)}"/>`;
-  const tcx=x+w-15+CM_SK*38, tcy=y+16-38;
-  o+=`<circle cx="${f1(tcx)}" cy="${f1(tcy)}" r="4.2" fill="${on?'#fff6dc':cmShade('#e8e0c8',K)}" stroke="${cmShade('#5a4a30',K)}" stroke-width=".7" class="${on?'cm-clock':''}"/><line x1="${f1(tcx)}" y1="${f1(tcy)}" x2="${f1(tcx)}" y2="${f1(tcy-3)}" stroke="#3a2a18" stroke-width=".7"/><line x1="${f1(tcx)}" y1="${f1(tcy)}" x2="${f1(tcx+2.2)}" y2="${f1(tcy)}" stroke="#3a2a18" stroke-width=".7"/>`;
-  const sx=x+w-15+CM_SK*50, sy=y+9-50;
-  o+=`<polygon points="${cmPts([[t.T[0][0],t.T[0][1]],[t.T[1][0],t.T[1][1]],[sx+2,sy-16]])}" fill="${cmShade('#3f7f74',K)}"/><polygon points="${cmPts([[t.T[1][0],t.T[1][1]],[t.T[2][0],t.T[2][1]],[sx+2,sy-16]])}" fill="${cmShade('#2f6a60',K)}"/>`;
+  const brick='#b0644a', stone='#e8dcc4', S=c=>cmShade(c,K);
+  const bx=x+4, by=y+22, bw=w-8, bh=h-24, H=26;
+  const b=cmBox(bx,by,bw,bh,H,brick,K,{mat:'cmBrick'}); o+=b.o;
+  const fp=(px,z)=>[px+CM_SK*z,by+bh-z];           // punto de la fachada principal (sur)
+  const sp=(py,z)=>[bx+bw+CM_SK*z,py-z];           // punto de la fachada lateral (este)
+  // soportales: arcos apuntados en planta baja
+  const NA=9, aw=bw/NA;
+  for(let i=0;i<NA;i++){ const a0=bx+i*aw+1.2, a1=bx+(i+1)*aw-1.2, am=(a0+a1)/2;
+    o+=`<path d="M${cmPts([fp(a0,0)])} L${cmPts([fp(a0,6)])} Q ${cmPts([fp(a0,9)])} ${cmPts([fp(am,10.5)])} Q ${cmPts([fp(a1,9)])} ${cmPts([fp(a1,6)])} L${cmPts([fp(a1,0)])} Z" fill="${on?'#3a2418':S('#2a1c18')}"/>`;
+    if(on) o+=`<path d="M${cmPts([fp(a0+.8,0)])} L${cmPts([fp(a0+.8,5)])} L${cmPts([fp(a1-.8,5)])} L${cmPts([fp(a1-.8,0)])} Z" fill="#ffcf80" opacity=".35"/>`; }
+  o+=`<polyline points="${cmPts([fp(bx,11.5),fp(bx+bw,11.5),sp(by,11.5)])}" fill="none" stroke="${S(stone)}" stroke-width="1.1"/>`;
+  // ventanales verticales apuntados (dos plantas)
+  for(let i=0;i<NA;i++){ const a0=bx+i*aw+aw*.3, a1=bx+i*aw+aw*.7, am=(a0+a1)/2;
+    o+=`<path d="M${cmPts([fp(a0,13)])} L${cmPts([fp(a0,20)])} L${cmPts([fp(am,22.4)])} L${cmPts([fp(a1,20)])} L${cmPts([fp(a1,13)])} Z" fill="${on?(i%3?'#ffe2a0':'#bfe8ff'):S('#3a2a40')}" fill-opacity="${on?.85:1}"/>`;
+    o+=`<line x1="${f1(fp(bx+i*aw,12)[0])}" y1="${f1(fp(bx+i*aw,12)[1])}" x2="${f1(fp(bx+i*aw,H)[0])}" y2="${f1(fp(bx+i*aw,H)[1])}" stroke="${S(stone)}" stroke-width=".8"/>`; }
+  for(let d=5;d<bh-2;d+=7) o+=`<path d="M${cmPts([sp(by+d,13)])} L${cmPts([sp(by+d,20)])} L${cmPts([sp(by+d+1.6,22)])} L${cmPts([sp(by+d+3.2,20)])} L${cmPts([sp(by+d+3.2,13)])} Z" fill="${on?'#ffd88a':S('#3a2a40')}" fill-opacity="${on?.7:1}"/>`;
+  // azotea y corona de pináculos (agujas neogóticas) en todo el perímetro visible
+  o+=`<polygon points="${cmPts(b.T)}" fill="${S('#7a5a58')}"/><polygon points="${cmPts(b.T)}" fill="url(#cmTilesRoof)"/>`;
+  { const r=b.T, px=r[0][0]+bw*.06, py=r[0][1]+bh*.3; o+=`<rect x="${f1(px)}" y="${f1(py)}" width="${f1(bw*.3)}" height="${f1(bh*.45)}" fill="${S('#3a2a30')}"/><rect x="${f1(px+2)}" y="${f1(py+2)}" width="${f1(bw*.3-4)}" height="${f1(bh*.45-4)}" fill="none" stroke="${S(stone)}" stroke-width=".7" stroke-dasharray="2 1.5"/>`; }
+  o+=`<polyline points="${cmPts([b.T[3],b.T[2],b.T[1]])}" fill="none" stroke="${S(stone)}" stroke-width="1.4"/>`;
+  const pin=([px,py],hh,wd=1.3)=>`<polygon points="${cmPts([[px-wd,py],[px+wd,py],[px+CM_SK*hh,py-hh]])}" fill="${S(stone)}"/><line x1="${f1(px+wd)}" y1="${f1(py)}" x2="${f1(px+CM_SK*hh)}" y2="${f1(py-hh)}" stroke="${S('#9a8a70')}" stroke-width=".4"/>`;
+  for(let i=0;i<=NA*2;i++) o+=pin(fp(bx+i*aw/2,H),i%2?5:8);
+  for(let d=0;d<=bh;d+=bh/8) o+=pin(sp(by+d,H),5);
+  [[bx,by],[bx+bw,by]].forEach(([px,py])=>{ o+=pin([px+CM_SK*H,py-H],6); });
+  // torreones de esquina con aguja
+  [bx,bx+bw-7].forEach(px=>{ const c=cmBox(px,by+bh-7,7,7,H+10,brick,K,{noShadow:true,mat:'cmBrick'}); o+=c.o+`<polygon points="${cmPts(c.T)}" fill="${S(stone)}"/>`;
+    const tc=[px+3.5+CM_SK*(H+10),by+bh-3.5-(H+10)]; o+=`<polygon points="${cmPts([[tc[0]-3.5,tc[1]+1],[tc[0]+3.5,tc[1]+1],[tc[0]+CM_SK*12,tc[1]-12]])}" fill="${S('#8a4a3a')}"/>`; });
+  // torre central con reloj y aguja
+  const tw=14, tX=bx+bw/2-tw/2, tY=by+bh*.35, tH=58, t=cmBox(tX+CM_SK*H,tY-H,tw,tw,tH-H,brick,K,{noShadow:true,mat:'cmBrick'}); o+=t.o;
+  for(let z=H+6;z<tH-12;z+=9){ const [px,py]=[tX+tw/2-1.2+CM_SK*z,tY+tw-z]; o+=`<path d="M${f1(px)} ${f1(py)} l0 -5 l1.2 -1.6 l1.2 1.6 l0 5 z" fill="${on?'#ffe2a0':S('#3a2a40')}"/>`; }
+  const ccx=tX+tw/2+CM_SK*(tH-7), ccy=tY+tw-(tH-7);
+  o+=`<circle cx="${f1(ccx)}" cy="${f1(ccy)}" r="4" fill="${on?'#fff6dc':S('#efe6d0')}" stroke="${S('#5a4a30')}" stroke-width=".7" class="${on?'cm-clock':''}"/><line x1="${f1(ccx)}" y1="${f1(ccy)}" x2="${f1(ccx)}" y2="${f1(ccy-2.8)}" stroke="#3a2a18" stroke-width=".7"/><line x1="${f1(ccx)}" y1="${f1(ccy)}" x2="${f1(ccx+2)}" y2="${f1(ccy)}" stroke="#3a2a18" stroke-width=".7"/>`;
+  o+=`<polygon points="${cmPts(t.T)}" fill="${S(stone)}"/>`;
+  t.T.forEach(p=>{ o+=pin(p,7,1); });
+  const apx=tX+tw/2+CM_SK*tH, apy=tY+tw/2-tH, ah=26;
+  o+=`<polygon points="${cmPts([t.T[3],t.T[2],[apx+CM_SK*ah,apy-ah]])}" fill="${S('#9a5440')}"/><polygon points="${cmPts([t.T[2],t.T[1],[apx+CM_SK*ah,apy-ah]])}" fill="${S('#7a3e30')}"/>`;
+  o+=`<line x1="${f1(apx+CM_SK*ah)}" y1="${f1(apy-ah)}" x2="${f1(apx+CM_SK*(ah+6))}" y2="${f1(apy-ah-6)}" stroke="${S('#d8c27a')}" stroke-width="1"/>${on?`<circle class="cm-beacon r" cx="${f1(apx+CM_SK*(ah+6))}" cy="${f1(apy-ah-6)}" r="1.4"/>`:''}`;
+  // banderas en el balcón central
+  [-6,0,6].forEach((dx,i)=>{ const [px,py]=fp(bx+bw/2+dx,12); o+=`<line x1="${f1(px)}" y1="${f1(py)}" x2="${f1(px+CM_SK*8)}" y2="${f1(py-8)}" stroke="#d8d4e8" stroke-width=".5"/><rect x="${f1(px+CM_SK*8)}" y="${f1(py-8)}" width="4" height="2.6" fill="${['#c8102e','#f1bf00','#2a4aa8'][i]}"/>`; });
   return o;
 }
 /* --- arte de los barcos móviles (miran hacia +x) --- */
@@ -3754,7 +3783,7 @@ function renderCityMap(flash){
     svg+=`<polygon class="cm-border-halo" points="${cmPts(p)}"/><polygon class="cm-border${s.full?' lit':''}" points="${cmPts(p)}" style="--c:${c}"/>`;
     svg+=`<polygon class="cm-hit${flash===zi?' flash':''}" points="${cmPts(p)}" data-z="${zi}" tabindex="0" role="button" style="--c:${c}" aria-label="${esc(ZONES[zi].name)}: ${s.d} de ${s.n} misiones${s.full?', iluminado':''}"/>`;
     const S=CM_SPECIAL[zi];
-    if(S){ const T={stadium:'ESTADIO',arena:'PABELLÓN',hall:'AYUNTAMIENTO',skate:'SKATEPARK'}[S.t], tw=T.length*5.6+14, tx=S.x+S.w/2, ty=S.t==='stadium'?S.y+S.h+12:S.y+S.h+4;
+    if(S){ const T={stadium:'ESTADIO',arena:'PABELLÓN',hall:'AYUNTAMIENTO',skate:'SKATEPARK'}[S.t], tw=T.length*5.6+14, tx=S.x+S.w/2, ty=S.t==='stadium'?S.y+S.h+12:S.t==='hall'?S.y+S.h+16:S.y+S.h+4;
       labels+=`<g class="cm-tagbox" transform="translate(${f1(tx)},${f1(ty)})"><rect x="${f1(-tw/2)}" y="-7" width="${f1(tw)}" height="13" rx="6.5" fill="rgba(8,5,20,.8)" stroke="${c}" stroke-opacity=".6"/><text y="2.6" text-anchor="middle" class="cm-tag">${T}</text></g>`; }
     const LP={0:[560,560],1:[190,380],2:[395,420],3:[330,60],4:[712,200]}, [lx,ly]=LP[zi]||[cx,cy];
     labels+=`<g class="cm-label${s.full?' lit':''}${flash===zi?' flash':''}" style="--c:${c}" transform="translate(${lx},${ly})">
