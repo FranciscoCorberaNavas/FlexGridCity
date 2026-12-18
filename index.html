@@ -836,6 +836,21 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .cm-nt{fill:#06051c;opacity:.5;pointer-events:none}.cm-ntg{fill:#06051c;opacity:.46;pointer-events:none}
 .cm-sh{opacity:.3}
 .cm-light.on{opacity:.95}
+/* ===== mapa 3D (Three.js) ===== */
+.cmmapwrap.is3d .cmzoom,.cmmapwrap.is3d .cmzhint{display:none}
+.c3-wrap{position:relative;width:100%;aspect-ratio:1000/670;overflow:hidden;background:#07051a}
+.c3-canvas{display:block;width:100%!important;height:100%!important}
+.c3-labels{position:absolute;inset:0;pointer-events:none}
+.c3-label{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 10px 4px;border-radius:9px;background:rgba(8,5,20,.78);border:2px solid var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent);backdrop-filter:blur(2px);text-align:center;white-space:nowrap}
+.c3-label b{font-family:var(--f-display);font-weight:400;font-size:clamp(.5rem,1.05vw,.72rem);letter-spacing:.12em;color:var(--c)}
+.c3-label span{font-weight:800;font-size:clamp(.58rem,1.15vw,.85rem);color:#fff}
+.c3-label small{font-size:clamp(.5rem,1vw,.72rem);color:#cfc8ee}
+.c3-label.lit small{color:var(--c);font-weight:700}
+.c3-label.flash{animation:c3flash 1s ease-in-out 3}
+@keyframes c3flash{50%{transform:translate(-50%,-50%) scale(1.12);box-shadow:0 0 30px var(--c)}}
+.c3-tag{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-family:var(--f-display);font-size:clamp(.42rem,.85vw,.6rem);letter-spacing:.1em;color:#fff;background:rgba(8,5,20,.8);border:1px solid color-mix(in srgb,var(--c) 70%,transparent);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.cm-chip.hz{outline:2px solid var(--c);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.c3-label.flash{animation:none}}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
@@ -937,6 +952,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .ct-q b{font-family:var(--f-display);font-weight:400;font-size:.72rem;letter-spacing:.08em;color:var(--ctc)}
 @media (prefers-reduced-motion:reduce){.ct-av.talk,.ct-q{animation:none}}
 </style>
+<script src="mapa3d.js" defer></script>
 </head>
 <body>
 
@@ -3968,6 +3984,17 @@ function renderCityMap(flash){
   const onZ=CM_POLY.map((p,zi)=>st[zi].full?CM_LOTS.nb[zi]:Math.round(CM_LOTS.nb[zi]*st[zi].d/st[zi].n));
   const isOn=L=>L.z<0?false:(L.k===undefined||L.k<0)?st[L.z].d>0:L.k<onZ[L.z];
   const lampOn=(l,i)=>l.z>=0&&st[l.z].d>0&&(st[l.z].full||i%Math.max(1,Math.round(st[l.z].n/st[l.z].d))===0);
+  // mapa en 3D real (Three.js) cuando el navegador lo permite; si no, el mapa SVG de siempre
+  const wrap3=$('#cmMap').closest('.cmmapwrap');
+  if(window.CM3D&&CM3D.supported()){
+    try{
+      wrap3.classList.add('is3d');
+      const hz3=zi=>{ CM3D.highlight(zi); document.querySelectorAll('#cmLegend .cm-chip').forEach((c,k)=>c.classList.toggle('hz',k===zi)); };
+      CM3D.render($('#cmMap'),{st,flash,names:ZONES.map(z=>z.name),onGo:cmGo,onHover:hz3,aria:`Mapa 3D de los 5 distritos de FlexGrid City: ${lit} iluminados de 5`});
+      cmLegendUI(st,lit,zi=>CM3D.highlight(zi));
+      return;
+    }catch(e){ console.warn('Mapa 3D no disponible, se usa el SVG',e); wrap3.classList.remove('is3d'); }
+  } else if(wrap3) wrap3.classList.remove('is3d');
   let svg=`<svg class="cm-svg" viewBox="0 -50 1000 670" role="img" aria-label="Mapa de los 5 distritos de FlexGrid City: ${lit} iluminados de 5">
   <defs>
     <linearGradient id="cmSea" gradientUnits="userSpaceOnUse" x1="800" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#22358a"/><stop offset=".12" stop-color="#1c2a78"/><stop offset=".45" stop-color="#151d5e"/><stop offset="1" stop-color="#0b0a2e"/></linearGradient>
@@ -4094,13 +4121,8 @@ function renderCityMap(flash){
   $('#cmMap').innerHTML=svg;
   CM_NAV.start();
   if(typeof CM_ZOOM!=='undefined') CM_ZOOM.apply();
-  $('#cmSub').textContent=lit===5?'¡Toda la ciudad brilla! Habéis completado los 5 distritos.':`${lit} de 5 distritos iluminados. Cada misión superada enciende luces en su distrito; al completarlas todas, el distrito entero se ilumina.`;
-  $('#cmLegend').innerHTML='';
-  ZONES.forEach((z,zi)=>{ const s=st[zi];
-    $('#cmLegend').append(h('button',{class:'cm-chip'+(s.full?' lit':''),style:`--c:${CM_COL[zi]}`,type:'button',onclick:()=>cmGo(zi),onmouseenter:()=>{ const s=$('#cmMap svg'); if(s){ for(let k=0;k<5;k++) s.classList.toggle('hz'+k,k===zi); s.classList.add('hzon'); } },onmouseleave:()=>{ const s=$('#cmMap svg'); if(s){ for(let k=0;k<5;k++) s.classList.remove('hz'+k); s.classList.remove('hzon'); } }},
-      h('b',{},`${zi+1}. ${z.name}`),h('span',{class:'cm-bar'},h('i',{style:`width:${s.d/s.n*100}%`})),h('small',{},s.full?'Iluminado':`${s.d}/${s.n}`+(s.sec?' · ★ secreta':''))));
-  });
   const svgEl=$('#cmMap svg'), hz=zi=>{ for(let k=0;k<5;k++) svgEl.classList.toggle('hz'+k,k===zi); svgEl.classList.toggle('hzon',zi!=null); };
+  cmLegendUI(st,lit,hz);
   $('#cmMap').querySelectorAll('.cm-hit').forEach(g=>{ const zi=+g.dataset.z; ['pointerenter','focus'].forEach(ev=>g.addEventListener(ev,()=>hz(zi))); ['pointerleave','blur'].forEach(ev=>g.addEventListener(ev,()=>hz(null))); g.addEventListener('click',()=>cmGo(zi)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cmGo(zi); } }); });
 }
 function cmGo(zi){
@@ -4215,6 +4237,15 @@ function cmSky(){ let o='';
     const birds=[[0,0],[-5,-3],[-5,3],[-10,-5.5],[-10,5.5]].map(([bx,by],i)=>`<path class="cm-bird" d="M${bx-2.2} ${by} Q${bx-1} ${by-1.6} ${bx} ${by} Q${bx+1} ${by-1.6} ${bx+2.2} ${by}" style="animation-delay:-${(i*.13).toFixed(2)}s"/>`).join('');
     o+=`<g class="cm-flock" pointer-events="none">${birds}<animateMotion dur="${dur}s" begin="${beg}s" repeatCount="indefinite" path="${d}"/></g>`; });
   return o; }
+
+function cmLegendUI(st,lit,hz){
+  $('#cmSub').textContent=lit===5?'¡Toda la ciudad brilla! Habéis completado los 5 distritos.':`${lit} de 5 distritos iluminados. Cada misión superada enciende luces en su distrito; al completarlas todas, el distrito entero se ilumina.`;
+  $('#cmLegend').innerHTML='';
+  ZONES.forEach((z,zi)=>{ const s=st[zi];
+    $('#cmLegend').append(h('button',{class:'cm-chip'+(s.full?' lit':''),style:`--c:${CM_COL[zi]}`,type:'button',onclick:()=>cmGo(zi),onmouseenter:()=>hz(zi),onmouseleave:()=>hz(null),onfocus:()=>hz(zi),onblur:()=>hz(null)},
+      h('b',{},`${zi+1}. ${z.name}`),h('span',{class:'cm-bar'},h('i',{style:`width:${s.d/s.n*100}%`})),h('small',{},s.full?'Iluminado':`${s.d}/${s.n}`+(s.sec?' · ★ secreta':''))));
+  });
+}
 
 /* ===== Pantalla del aula: podio, progreso por distrito, teletipo y skyline ===== */
 (function(){
