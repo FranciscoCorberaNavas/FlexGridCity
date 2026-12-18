@@ -769,7 +769,7 @@ body.avmodal-open{overflow:hidden}
 .cm-siren.b{animation-delay:.25s}
 @keyframes cmSiren{50%{opacity:.15}}
 .cm-veh,.cm-traffic{pointer-events:none}
-display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.cmlegend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%;max-width:var(--cmw,100%);margin:14px auto 0;padding:10px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);box-sizing:border-box}
 .cm-chip{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:rgba(255,255,255,.04);color:#efe6ff}
 .cm-chip b{font-size:.85rem}
 .cm-chip small{color:#bfb3df;font-size:.75rem}
@@ -851,6 +851,20 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .c3-tag{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-family:var(--f-display);font-size:clamp(.42rem,.85vw,.6rem);letter-spacing:.1em;color:#fff;background:rgba(8,5,20,.8);border:1px solid color-mix(in srgb,var(--c) 70%,transparent);border-radius:99px;padding:2px 8px;white-space:nowrap}
 .cm-chip.hz{outline:2px solid var(--c);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.c3-label.flash{animation:none}}
+
+/* barra de progreso de distritos: centrada, a lo ancho del mapa y con estilo de HUD */
+.cmcard{--cmw:min(100%,calc((100vh - 390px) * 1000 / 670))}
+.cmmapwrap{max-width:var(--cmw);margin:0 auto}
+.cmsub,.cmactions{max-width:var(--cmw);margin-left:auto;margin-right:auto}
+.cmsub{text-align:center}
+.cmactions{justify-content:center}
+.cm-chip{appearance:none;font:inherit;cursor:pointer;align-items:center;text-align:center;gap:6px;padding:10px 10px 9px;min-width:0;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,#140a30),#0c0722);color:#efe6ff;transition:transform .15s,box-shadow .15s}
+.cm-chip:hover,.cm-chip.hz{transform:translateY(-2px);box-shadow:0 0 16px color-mix(in srgb,var(--c) 45%,transparent);outline:none}
+.cm-chip b{display:block;width:100%;font-size:.82rem;line-height:1.2;color:var(--c);min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.cm-chip small{display:block;font-size:.72rem;color:#bfb3df}
+.cm-chip .cm-bar{height:5px}
+.cm-chip.lit{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,#140a30),#0c0722)}
+@media (max-width:720px){.cmlegend{grid-template-columns:repeat(2,minmax(0,1fr))}.cmcard{--cmw:100%}}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
