@@ -874,6 +874,22 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 @keyframes scRun{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.sc-logo,.sc-stat::after,.pd .crown,.scd-ic.lit,.sc-sky .tw,.sc-ticker .run,.sc-ticker .lbl::before{animation:none!important}.sc-ticker .run{padding-left:0}}
 @media (max-width:760px){.sc-podium{grid-template-columns:1fr;gap:8px}}
+/* solución de misión fallida */
+#ov-pass.is-fail .band{max-height:calc(100vh - 24px);overflow:auto}
+#ov-pass .solwrap{width:min(760px,100%);margin:10px auto 4px;text-align:left}
+.solbox{max-height:46vh;overflow:auto;padding:14px 16px;border-radius:14px;background:rgba(8,5,20,.75);border:1px solid rgba(51,225,234,.4);text-align:left}
+.sol-h{margin:0 0 8px;font-weight:800;color:#33e1ea;letter-spacing:.04em}
+.sol-it{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.sol-it:first-of-type{border-top:0}
+.sol-q{margin:0 0 4px;color:#e8e0ff;font-size:.95rem}
+.sol-k{margin:6px 0 2px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#a4f55a;font-weight:800}
+.sol-a{margin:0;color:#fff}
+.sol-code{margin:0;padding:8px 10px;border-radius:8px;background:#120a2a;color:#ffd88a;font-family:ui-monospace,Consolas,monospace;font-size:.86rem;white-space:pre-wrap;overflow:auto}
+.sol-list{margin:0;padding-left:18px;color:#fff}
+.sol-exp{margin:6px 0 0;font-size:.85rem;color:var(--mute,#b8b0d8)}
+#ov-sol .solcard{position:relative;width:min(820px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px 22px 18px;border-radius:18px;background:linear-gradient(160deg,#1d1040,#0c0722 70%);border:1px solid rgba(51,225,234,.45)}
+#ov-sol .solbox{max-height:none}
+.mrow .mstate.fail{color:#ff7a8a}
 </style>
 </head>
 <body>
@@ -1052,7 +1068,7 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
       <div class="mtitle"><p class="eyebrow" id="mZone"></p><h2 id="mName"></h2></div>
       <div id="mDots" class="dots" aria-label="Progreso de la misión"></div>
       <span class="streakchip" id="mStreak" hidden></span>
-      <span class="failchip" id="mFails" title="Al llegar al máximo de fallos, la misión se da por fallida y puedes reintentarla">Fallos 0/6</span>
+      <span class="failchip" id="mFails" title="Al llegar al máximo de fallos, la misión se da por fallida, queda cerrada y se muestra la solución">Fallos 0/6</span>
     </div>
     <div class="objective">
       <span class="obj-label" data-ico="flag">Objetivo</span>
@@ -1099,9 +1115,12 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
     <div class="pass-stars" id="passStars"></div>
     <p class="pass-cash" id="passCash">+$0</p>
     <p class="pass-note" id="passNote"></p>
+    <div class="solwrap" id="passSol" hidden></div>
     <div class="pass-btns"><button class="btn-ghost" id="passMap">Volver al mapa</button><button class="btn-primary" id="passNext">Siguiente misión ▶</button></div>
   </div>
 </div>
+
+<div id="ov-sol" class="overlay" hidden><div class="solcard" role="dialog" aria-modal="true" aria-labelledby="solTitle"><button class="gpclose" id="solClose" type="button" aria-label="Cerrar">✕</button><p class="eyebrow" id="solKicker"></p><h2 id="solTitle" style="margin:.1em 0 .4em">Misión fallida · solución</h2><div id="solBody"></div></div></div>
 
 <div id="ov-confirm" class="overlay" hidden>
   <div class="dialog" role="dialog" aria-modal="true"><p id="cText"></p><div class="b-btns"><button class="btn-ghost" id="cNo">Cancelar</button><button class="btn-primary" id="cYes">Sí</button></div></div>
@@ -2160,14 +2179,14 @@ function renderMap(){
         h('div',{class:'zbar'},h('i',{style:`width:${dz/n*100}%`})),
       ),
       h('ol',{class:'mlist'},z.missions.map((m,mi)=>{
-        const d=S.done[mid(zi,mi)], ok=unlocked(zi,mi), failed=!d&&S.fails[mid(zi,mi)];
+        const d=S.done[mid(zi,mi)], ok=unlocked(zi,mi), failed=(S.fails[mid(zi,mi)]||0)>0;
         const st=d?'done':ok?'avail':'locked';
         return h('li',{},h('button',{class:`mrow ${st}${m.boss?' boss':''}${m.secret?' secret':''}`,disabled:!ok,onclick:()=>openBrief(zi,mi),'aria-label':`${m.title}${d?', superada':ok?', disponible':', bloqueada'}`},
           h('span',{class:'blip'},h('span',{html:!ok?ico('lock'):d?ico('check'):m.boss?ico('target'):String(mi+1)})),
           h('span',{class:'mt'},h('strong',{},m.secret&&!ok?'Misión secreta':m.title,m.boss?h('span',{class:'bosstag'},'Final'):null,m.secret?h('span',{class:'bosstag sec'},'Secreta'):null),m.secret&&!ok?h('small',{},'Consigue ★★★ en todas las misiones del distrito para abrirla'):
             h('small',{},h('span',{html:ico('cash')+' '+money(m.reward)}),`${m.steps.length} pruebas`,
               h('span',{class:'tyicons',html:[...new Set(m.steps.map(s=>s.t))].map(t=>`<span title="${TYPE_LABEL[t]}">${ico(TYPE_ICO[t])}</span>`).join('')}))),
-          d?h('span',{class:'mstate'},'★'.repeat(d.stars)+'☆'.repeat(3-d.stars)):failed?h('span',{class:'mstate fail'},'Reintentar'):h('span',{class:'mstate new'},ok?'Nueva':'?')
+          d?h('span',{class:'mstate'},'★'.repeat(d.stars)+'☆'.repeat(3-d.stars)):failed?h('span',{class:'mstate fail'},'Fallida · ver solución'):h('span',{class:'mstate new'},ok?'Nueva':'?')
         ));
       }))
     );
@@ -2193,6 +2212,7 @@ function confirmBox(text,okLabel,fn){
 let briefTimer=[];
 function openBrief(zi,mi){
   if(needsRegistration()) return showGate();
+  if(missionLocked(zi,mi)) return showSolution(zi,mi);
   if(NET.finished) return showEnd();
   const z=ZONES[zi], m=z.missions[mi];
   const ov=$('#ov-brief'); ov.hidden=false; ov.style.setProperty('--zc',z.color);
@@ -2223,6 +2243,7 @@ function openBrief(zi,mi){
 let run=null;
 function startMission(zi,mi){
   if(needsRegistration()) return showGate();
+  if(missionLocked(zi,mi)) return showSolution(zi,mi);
   if(NET.finished) return showEnd();
   run={z:zi,m:mi,i:0,mist:0}; show('mission'); updHud(); renderStep(); updFails(); updStreak(); snd('ok');
   NET.current=ZONES[zi].missions[mi].title; pushNet(null); setPresence();
@@ -2289,11 +2310,11 @@ function failMission(){
   const pb=$('#passBadge'); pb.innerHTML=ico('target'); pb.style.animation='none'; void pb.offsetWidth; pb.style.animation='';
   $('#passStars').innerHTML='';
   $('#passCash').textContent=S.done[id]?`Conservas tu récord: ${money(S.done[id].cash)}`:'+$0';
-  $('#passNote').innerHTML=`Has llegado a ${MAX_FAILS} fallos. Puedes <b>reintentarla</b> cuando quieras o seguir con otras misiones: todas están abiertas.`;
+  $('#passNote').innerHTML=`Has llegado a ${MAX_FAILS} fallos. Esta misión queda <b>cerrada</b> y ya no se puede reintentar. Revisa la solución para aprender de los errores y sigue con otras misiones.`;
+  const ps=$('#passSol'); ps.innerHTML=''; ps.append(solutionBox(zi,mi)); ps.hidden=false;
   NET.current=''; pushNet('fail',M.title); setPresence();
-  const close=()=>{ ov.hidden=true; ov.classList.remove('is-fail'); };
-  const nb=$('#passNext'); nb.hidden=false; nb.textContent='Reintentar misión';
-  nb.onclick=()=>{ close(); startMission(zi,mi); };
+  const close=()=>{ ov.hidden=true; ov.classList.remove('is-fail'); $('#passSol').hidden=true; $('#passSol').innerHTML=''; };
+  const nb=$('#passNext'); nb.hidden=true; nb.onclick=null;
   $('#passMap').onclick=()=>{ close(); openMap(); };
   run=null;
   setTimeout(()=>$('#passMap').focus(),100);
@@ -2957,7 +2978,7 @@ function renderScreen(){
 function feedText(p,e){
   const st=e.s?' '+'★'.repeat(e.s)+'☆'.repeat(3-e.s):'';
   if(e.k==='join') return [p.alias,' se ha unido al reto'];
-  if(e.k==='fail') return [p.alias,` no ha superado «${e.x||'una misión'}» (puede reintentarla)`];
+  if(e.k==='fail') return [p.alias,` no ha superado «${e.x||'una misión'}» (misión cerrada)`];
   if(e.k==='done') return [p.alias,` ha superado «${e.x||'una misión'}»${st}`];
   if(e.k==='boss') return [p.alias,` ha completado el golpe «${e.x||'final'}»${st}`];
   if(e.k==='help') return [p.alias,` pide ayuda en «${e.x||'el mapa'}»`];
@@ -3013,7 +3034,7 @@ function openRules(){
     R('🎮','1. Registro','Abrid la página del reto, escribid el **nombre del equipo** y pulsad **Registrarse**.','Elegid vuestro **avatar** y confirmad. Cuando aparezcáis en esta pantalla se activa **Iniciar reto**.'),
     R('🗺️','2. Misiones',`Hay **5 distritos** y **${TOTAL_M} misiones**, todas abiertas desde el principio: id en el orden que queráis.`,'Cada misión tiene varias pruebas: test, huecos, ordenar, emparejar, caza el error, elegir el resultado y el **editor CSS**.'),
     R('🧩','3. El editor CSS','Escribid CSS hasta que cada caja **encaje en su silueta discontinua**. Lo que escribís se ve al momento.','Solo valen propiedades de Flex y Grid: nada de `position`, `margin`, `width` ni `padding`.'),
-    R('⭐','4. Fallos y estrellas','Sin fallos: **★★★** y el 100 % del dinero. Con 1 o 2 fallos: **★★** (75 %). Con más: **★** (50 %).',`Las **pistas cuentan como fallo**. Con **${MAX_FAILS} fallos** la misión se pierde, pero se puede reintentar. Repetirla solo cuenta si mejoráis el récord.`),
+    R('⭐','4. Fallos y estrellas','Sin fallos: **★★★** y el 100 % del dinero. Con 1 o 2 fallos: **★★** (75 %). Con más: **★** (50 %).',`Las **pistas cuentan como fallo**. Con **${MAX_FAILS} fallos** la misión se pierde y queda **cerrada**: ya no se puede reintentar y se muestra su solución. Repetir una misión superada solo cuenta si mejoráis el récord.`),
     R('🔥','5. Rachas','Cada prueba acertada sin fallos ni pistas suma a la racha.','Con **5 seguidas** la misión paga **x1,5**, y con **10**, **x2**. Un fallo o una pista la ponen a cero.'),
     R('🏅','6. Logros',`Hay **${ACHS.length} logros**: primera misión, misión impecable, rachas, distrito completo, golpe final…`,'Cada logro suma dinero y su medalla aparece junto a vuestro equipo en esta pantalla.'),
     R('🛒','7. Tienda','Con el dinero podéis comprar **pistas gratis**, **comodines** que perdonan un fallo y **marcos de neón** para el avatar.','Gastar **no baja** vuestro puesto ni vuestra nota.'),
@@ -4040,6 +4061,39 @@ $('#btnCityTitle').addEventListener('click',()=>openCityMap());
       if(tk.dataset.h!==html){ tk.dataset.h=html; tk.innerHTML=html; tk.style.setProperty('--d',Math.max(25,tk.textContent.length*.22)+'s'); } }
   };
 })();
+
+/* ===== Solución de una misión fallida (la misión queda cerrada) ===== */
+const missionLocked=(zi,mi)=>(S.fails[mid(zi,mi)]||0)>0;
+function solPretty(c){ return String(c).split('}').filter(x=>x.trim()).map(r=>{ const [sel,body]=r.split('{'); return sel.trim()+' {\n'+String(body||'').split(';').filter(x=>x.trim()).map(d=>'  '+d.trim().replace(/\s*:\s*/,': ')+';').join('\n')+'\n}'; }).join('\n'); }
+function solutionBox(zi,mi){
+  const M=ZONES[zi].missions[mi], box=h('div',{class:'solbox'});
+  box.append(h('p',{class:'sol-h'},'📘 Solución de la misión'));
+  M.steps.forEach((s,i)=>{
+    const it=h('div',{class:'sol-it'});
+    it.append(h('p',{class:'sol-q'},h('b',{},`Prueba ${i+1} · ${TYPE_LABEL[s.t]||''}. `),h('span',{html:fmt(s.q||'')})));
+    let ans=null;
+    if(s.t==='quiz') ans=h('p',{class:'sol-a',html:fmt(s.opts[s.a])});
+    else if(s.t==='fill'){ let c=String(s.code||''); (s.ans||[]).forEach((a,k)=>{ c=c.split(`{{${k}}}`).join(a[0]); }); ans=h('pre',{class:'sol-code'},c); }
+    else if(s.t==='order') ans=h('pre',{class:'sol-code'},(s.lines||[]).join('\n'));
+    else if(s.t==='pick') ans=h('pre',{class:'sol-code'},solPretty(s.opts[s.a]));
+    else if(s.t==='match') ans=h('ul',{class:'sol-list'},(s.pairs||[]).map(([a,b])=>h('li',{},h('b',{},a),' → ',b)));
+    else if(s.t==='bug') ans=h('p',{class:'sol-a'},`Línea ${s.bug+1}: `,h('code',{},String(s.lines[s.bug]).trim()));
+    else if(s.t==='css') ans=h('pre',{class:'sol-code'},solPretty(s.sol));
+    if(ans) it.append(h('p',{class:'sol-k'},'Solución:'),ans);
+    if(s.exp) it.append(h('p',{class:'sol-exp',html:fmt(s.exp)}));
+    box.append(it);
+  });
+  return box;
+}
+function showSolution(zi,mi){
+  const z=ZONES[zi], M=z.missions[mi], ov=$('#ov-sol');
+  $('#solKicker').textContent=`${z.name} · ${M.title}`;
+  const b=$('#solBody'); b.innerHTML=''; b.append(solutionBox(zi,mi));
+  ov.hidden=false; setTimeout(()=>$('#solClose').focus(),50);
+}
+$('#solClose').addEventListener('click',()=>{ $('#ov-sol').hidden=true; });
+$('#ov-sol').addEventListener('keydown',e=>{ if(e.key==='Escape') $('#ov-sol').hidden=true; });
+$('#ov-sol').addEventListener('click',e=>{ if(e.target.id==='ov-sol') $('#ov-sol').hidden=true; });
 
 paintIcons();
 updHud();
