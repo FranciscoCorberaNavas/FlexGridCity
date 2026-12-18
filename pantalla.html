@@ -865,6 +865,7 @@ body.avmodal-open{overflow:hidden}
 .cm-chip .cm-bar{height:5px}
 .cm-chip.lit{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,#140a30),#0c0722)}
 @media (max-width:720px){.cmlegend{grid-template-columns:repeat(2,minmax(0,1fr))}.cmcard{--cmw:100%}}
+@media (max-width:560px){.c3-label{padding:2px 6px 3px;border-width:1.5px;border-radius:7px}.c3-label small{display:none}.c3-label b{font-size:.46rem}.c3-label span{font-size:.56rem}}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
@@ -2522,7 +2523,7 @@ R.match=(s,box,api)=>{
     sel[side]={item,el:b}; b.classList.add('sel'); snd('key');
     if(sel[other]){
       const a=sel.L,c=sel.R;
-      if(a.item.i===c.item.i){
+      if(a.item.i===c.item.i||s.pairs[a.item.i][1]===c.item.t){
         const col=colors[done%colors.length];
         [a.el,c.el].forEach(e=>{ e.classList.remove('sel'); e.classList.add('paired'); e.style.setProperty('--pc',col); e.disabled=true; });
         done++; sel={L:null,R:null};
