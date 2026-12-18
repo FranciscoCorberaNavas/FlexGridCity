@@ -809,6 +809,10 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .cm-jet{stroke-dasharray:2.5 1.8;animation:cmJet .9s linear infinite}@keyframes cmJet{to{stroke-dashoffset:-4.3}}
 .cm-wave{animation:cmWaveR 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes cmWaveR{0%{transform:scale(.6);opacity:0}30%{opacity:1}100%{transform:scale(1.05);opacity:0}}
 @media (prefers-reduced-motion:reduce){.cm-jet,.cm-wave{animation:none!important}}
+#zones>*{scroll-margin-top:90px}
+#zones>.cm-target{animation:cmTarget 2.4s ease-out}
+@keyframes cmTarget{0%,40%{box-shadow:0 0 0 3px #33e1ea,0 0 40px rgba(51,225,234,.6)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){#zones>.cm-target{animation:none;outline:3px solid #33e1ea}}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
@@ -3972,12 +3976,22 @@ function renderCityMap(flash){
       h('b',{},`${zi+1}. ${z.name}`),h('span',{class:'cm-bar'},h('i',{style:`width:${s.d/s.n*100}%`})),h('small',{},s.full?'Iluminado':`${s.d}/${s.n}`+(s.sec?' · ★ secreta':''))));
   });
   const svgEl=$('#cmMap svg'), hz=zi=>{ for(let k=0;k<5;k++) svgEl.classList.toggle('hz'+k,k===zi); svgEl.classList.toggle('hzon',zi!=null); };
-  $('#cmMap').querySelectorAll('.cm-hit').forEach(g=>{ const zi=+g.dataset.z; ['pointerenter','focus'].forEach(ev=>g.addEventListener(ev,()=>hz(zi))); ['pointerleave','blur'].forEach(ev=>g.addEventListener(ev,()=>hz(null))); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cmGo(zi); } }); });
+  $('#cmMap').querySelectorAll('.cm-hit').forEach(g=>{ const zi=+g.dataset.z; ['pointerenter','focus'].forEach(ev=>g.addEventListener(ev,()=>hz(zi))); ['pointerleave','blur'].forEach(ev=>g.addEventListener(ev,()=>hz(null))); g.addEventListener('click',()=>cmGo(zi)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cmGo(zi); } }); });
 }
 function cmGo(zi){
   $('#ov-city').hidden=true;
-  if(scr.map.hidden) return;   // fuera del mapa de misiones solo se consulta
-  const el=$('#zones').children[zi]; if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!S.name||(typeof needsRegistration==='function'&&needsRegistration())) return;
+  const go=()=>{
+    if(scr.map.hidden){ sessionStorage.setItem('fg_cm_intro','1'); window.cmPending=null; openMap(); }
+    setTimeout(()=>{ const el=$('#zones').children[zi]; if(!el) return;
+      el.scrollIntoView({behavior:'smooth',block:'start'});
+      el.classList.remove('cm-target'); void el.offsetWidth; el.classList.add('cm-target');
+      const b=el.querySelector('.mrow:not([disabled]):not(.done)')||el.querySelector('.mrow:not([disabled])');
+      if(b) setTimeout(()=>{ if($('#ov-city').hidden) b.focus({preventScroll:true}); },700); },80);
+  };
+  // en plena misión se pide confirmación (los fallos se conservan)
+  if(!scr.mission.hidden) return confirmBox('¿Dejar la misión e ir a este distrito? Los fallos que lleváis se guardan.','Ir al distrito',go);
+  go();
 }
 function openCityMap(opt={}){
   if(MODE==='pantalla'||isScreen()) return;
@@ -4018,7 +4032,7 @@ const CM_ZOOM=(()=>{
 $('#cmOk').addEventListener('click',()=>{ $('#ov-city').hidden=true; });
 $('#cmClose').addEventListener('click',()=>{ $('#ov-city').hidden=true; });
 $('#ov-city').addEventListener('click',e=>{ if(e.target.id==='ov-city') $('#ov-city').hidden=true; });
-$('#ov-city').addEventListener('keydown',e=>{ if(e.key==='Escape') $('#ov-city').hidden=true; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#ov-city').hidden) $('#ov-city').hidden=true; });
 $('#btnCity').addEventListener('click',()=>openCityMap());
 $('#btnCityMap').addEventListener('click',()=>openCityMap());
 $('#btnCityTitle').addEventListener('click',()=>openCityMap());
