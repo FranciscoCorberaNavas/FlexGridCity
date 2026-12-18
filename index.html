@@ -827,12 +827,29 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .cm-svg.ph-day .cm-lamp:not(.off){filter:none;fill:#d8d0b0}
 .cm-todbtn{cursor:pointer}.cm-todbtn:focus-visible circle{stroke:#33e1ea;stroke-width:2}
 .cm-todsun,.cm-todmoon{transition:opacity .6s,transform .6s}.cm-svg.ph-night .cm-todsun,.cm-svg.ph-dusk .cm-todsun{opacity:0}.cm-svg.ph-day .cm-todmoon,.cm-svg.ph-dawn .cm-todmoon{opacity:0}
-.cm-fog{transition:opacity .5s ease}.cm-svg.ph-night .cm-fog{opacity:.6}
-#cmMap svg.hz0 .cm-fog.fz0,#cmMap svg.hz1 .cm-fog.fz1,#cmMap svg.hz2 .cm-fog.fz2,#cmMap svg.hz3 .cm-fog.fz3,#cmMap svg.hz4 .cm-fog.fz4{opacity:.22}
-.cm-fog.clear{animation:cmFogOut 3.4s ease .5s forwards}@keyframes cmFogOut{to{opacity:0;visibility:hidden}}
-.cm-rise{transform-box:fill-box;transform-origin:50% 100%;animation:cmRise 1.1s cubic-bezier(.2,1.35,.45,1) both;animation-delay:calc(var(--rd) + 1100ms)}
-@keyframes cmRise{0%{transform:scaleY(.02);opacity:0}25%{opacity:1}100%{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.cm-nt,.cm-ntg,.cm-sh,.cm-sun,.cm-glare,.cm-dusk,.cm-moon,.cm-w{transition:none!important}.cm-fog.clear{animation:none;opacity:0}.cm-rise{animation:none}}
+@media (prefers-reduced-motion:reduce){.cm-nt,.cm-ntg,.cm-sh,.cm-sun,.cm-glare,.cm-dusk,.cm-moon,.cm-w{transition:none!important}/* ===== vida, identidad y detalle ===== */
+.cm-smoke circle{fill:#d8d4e8;opacity:0;transform-box:fill-box;transform-origin:center;animation:cmSmoke 5.2s linear infinite}
+@keyframes cmSmoke{0%{opacity:.55;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(7px,-16px) scale(2.2)}}
+.cm-neon{fill:var(--c);filter:drop-shadow(0 0 1.5px var(--c));font-family:var(--f-display,sans-serif);letter-spacing:.3px;animation:cmNeon 9s steps(1) infinite}
+.cm-neon.off{opacity:.5;filter:none;animation:none}
+@keyframes cmNeon{0%,91%,95%,100%{opacity:1}92%,94%{opacity:.25}}
+.cm-svg.ph-day .cm-neon:not(.off){filter:none;opacity:.85}
+.cm-tl{fill:#1e1a2a}
+.cm-tl.g.a,.cm-tl.r.b{animation:cmTlG 10s steps(1) infinite}.cm-tl.y.a,.cm-tl.y.b{animation:cmTlY 10s steps(1) infinite}.cm-tl.r.a,.cm-tl.g.b{animation:cmTlR 10s steps(1) infinite}
+.cm-tl.y.b{animation-name:cmTlY2}
+@keyframes cmTlG{0%{fill:#3dff8a}42%{fill:#1e1a2a}}
+@keyframes cmTlY{0%{fill:#1e1a2a}42%{fill:#ffc53d}50%{fill:#1e1a2a}}
+@keyframes cmTlY2{0%{fill:#1e1a2a}92%{fill:#ffc53d}}
+@keyframes cmTlR{0%{fill:#1e1a2a}50%{fill:#ff3b4e}}
+.cm-tl.r.b{animation-name:cmTlRb}.cm-tl.g.b{animation-name:cmTlGb}
+@keyframes cmTlRb{0%{fill:#ff3b4e}50%{fill:#1e1a2a}}
+@keyframes cmTlGb{0%{fill:#1e1a2a}50%{fill:#3dff8a}92%{fill:#1e1a2a}}
+.cm-tw{fill:#3a3458}.cm-svg.ph-night .cm-tw,.cm-svg.ph-dusk .cm-tw{fill:#ffe6a8}
+.cm-bird{fill:none;stroke:#1a1430;stroke-width:.7;stroke-linecap:round;transform-box:fill-box;transform-origin:center;animation:cmFlap .45s ease-in-out infinite alternate}
+@keyframes cmFlap{to{transform:scaleY(-.6)}}
+.cm-svg.ph-night .cm-bird{stroke:#cfc8ee}
+.cm-cloud{transition:opacity 5s}.cm-svg.ph-night .cm-cloud{opacity:0}.cm-svg.ph-dusk .cm-cloud,.cm-svg.ph-dawn .cm-cloud{opacity:.5}
+@media (prefers-reduced-motion:reduce){.cm-smoke circle,.cm-neon,.cm-tl,.cm-bird{animation:none!important}.cm-tl.g{fill:#3dff8a}}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
@@ -3279,7 +3296,7 @@ const CM_ROUTES=(()=>{
     const pts=cw?[[x1+o,y1+o],[x2-o,y1+o],[x2-o,y2-o],[x1+o,y2-o]]:[[x1-o,y1-o],[x1-o,y2+o],[x2+o,y2+o],[x2+o,y1-o]];
     const len=2*((x2-x1)+(y2-y1));
     const crosses=[[x1,y1,x2,y1],[x2,y1,x2,y2],[x1,y2,x2,y2],[x1,y1,x1,y2]].some(([a,b,c,d])=>{ for(let t=0;t<=1;t+=.02) if(cmRivD(a+(c-a)*t,b+(d-b)*t)<CM_RW) return true; return false; });
-    out.push({i1,j1,kind:kinds[out.length],d:'M'+pts.map(q=>f1(q[0])+' '+f1(q[1])).join(' L')+' Z',dur:(len/(kinds[out.length]==='bus'||kinds[out.length]==='truck'?20:/police|ambulance/.test(kinds[out.length])?38:28)).toFixed(1),beg:(r()*30).toFixed(1),crosses});
+    out.push({i1,j1,pts,kind:kinds[out.length],d:'M'+pts.map(q=>f1(q[0])+' '+f1(q[1])).join(' L')+' Z',dur:(len/(kinds[out.length]==='bus'||kinds[out.length]==='truck'?20:/police|ambulance/.test(kinds[out.length])?38:28)).toFixed(1),beg:(r()*30).toFixed(1),crosses});
   }
   return out;
 })();
@@ -3378,8 +3395,15 @@ function cmWins(x,y,w,h,H,wr,lit,step=5){
     o+=`<polygon class="cm-w s${v>.7?' c':''}" points="${cmPts([[px,py],[px+CM_SK*2.2,py-2.2],[px+CM_SK*2.2,py+.4],[px,py+2.6]])}"/>`; }
   return o;
 }
-function cmTree(t,S){ const s=t.s;
-  return `<ellipse cx="${f1(t.x+s*.6)}" cy="${f1(t.y+1)}" rx="${f1(s*1.1)}" ry="${f1(s*.55)}" fill="rgba(0,0,0,.35)"/><line x1="${f1(t.x)}" y1="${f1(t.y)}" x2="${f1(t.x+1)}" y2="${f1(t.y-3)}" stroke="${S('#5b3a22')}" stroke-width="1.3"/><circle cx="${f1(t.x+1.2)}" cy="${f1(t.y-3-s*.8)}" r="${f1(s)}" fill="${S('#2e8a4c')}"/><circle cx="${f1(t.x+1.2)}" cy="${f1(t.y-3-s*.8)}" r="${f1(s)}" fill="url(#cmBall)"/><circle cx="${f1(t.x+.4)}" cy="${f1(t.y-3-s*1.1)}" r="${f1(s*.45)}" fill="${S('#5cc077')}"/><circle class="cm-nt" cx="${f1(t.x+1.2)}" cy="${f1(t.y-3-s*.8)}" r="${f1(s+.2)}"/>`; }
+function cmTree(t,S){ const s=t.s, cx=t.x+1.2, cy=t.y-3-s*.8;
+  return `<ellipse class="cm-sh" cx="${f1(t.x+s*.9)}" cy="${f1(t.y+1.2)}" rx="${f1(s*1.35)}" ry="${f1(s*.62)}" fill="rgba(0,0,0,.32)"/>`
+   +`<line x1="${f1(t.x)}" y1="${f1(t.y)}" x2="${f1(t.x+1.1)}" y2="${f1(t.y-3.2)}" stroke="${S('#5b3a22')}" stroke-width="1.4"/>`
+   +`<circle cx="${f1(cx+s*.45)}" cy="${f1(cy+s*.15)}" r="${f1(s*.78)}" fill="${S('#1f6a3a')}"/>`
+   +`<circle cx="${f1(cx-s*.4)}" cy="${f1(cy+s*.2)}" r="${f1(s*.72)}" fill="${S('#2a7d45')}"/>`
+   +`<circle cx="${f1(cx)}" cy="${f1(cy-s*.25)}" r="${f1(s*.86)}" fill="${S('#329150')}"/>`
+   +`<circle cx="${f1(cx)}" cy="${f1(cy-s*.05)}" r="${f1(s*1.05)}" fill="url(#cmBall)"/>`
+   +`<circle cx="${f1(cx-s*.35)}" cy="${f1(cy-s*.55)}" r="${f1(s*.38)}" fill="${S('#6cd088')}" opacity=".8"/>`
+   +`<circle class="cm-nt" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(s*1.15)}"/>`; }
 /* objetos con volumen */
 function cmSolid(L,zi,K,on,lit){
   const {x,y,w,h}=L, S=c=>cmShade(c,K); let o='';
@@ -3403,7 +3427,8 @@ function cmSolid(L,zi,K,on,lit){
   if(L.t==='fount') return cmFountain(L);
   if(L.t==='skate') return cmSkate(L,K,on);
   if(L.t!=='bld'&&L.t!=='shop') return '';
-  const H=L.H, MAT=[['#40508a','cmGlass'],['#6a6680','cmPanel'],['#8a4c52','cmBrick'],['#544690','cmPanel'],['#33456e','cmGlass']][L.tone], roof=L.t==='shop'?'#5c4682':MAT[0];
+  const H=L.H, MAT=(L.z>=0?CM_ZMAT[L.z]:CM_ZMAT[5])[L.tone], roof=L.t==='shop'?(L.z>=0?CM_ZSHOP[L.z]:'#5c4682'):MAT[0];
+  const gable=L.t==='bld'&&L.z===2&&H<=34&&w>9&&h>9;
   const b=cmBox(x,y,w,h,H,roof,K,{floors:!on,mat:L.t==='shop'?'cmBrick':MAT[1]});
   // oclusión ambiental en la base (el edificio "asienta" en la acera)
   o+=`<path d="M${f1(x-1)} ${f1(y+h+1.3)} H${f1(x+w+.6)} L${f1(x+w+2)} ${f1(y-.5)}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2.4" stroke-linejoin="round"/>`;
@@ -3417,6 +3442,7 @@ function cmSolid(L,zi,K,on,lit){
     if(L.t==='bld'&&w>12){ const dx=x+w/2-1.6; o+=`<polygon points="${cmPts([[dx,y+h],[dx+3.2,y+h],[dx+3.2+CM_SK*4.2,y+h-4.2],[dx+CM_SK*4.2,y+h-4.2]])}" fill="${on?'#ffe2a0':cmShade('#2a2440',K)}" fill-opacity="${on?.75:1}"/><line x1="${f1(dx-1.2+CM_SK*4.8)}" y1="${f1(y+h-4.8)}" x2="${f1(dx+4.4+CM_SK*4.8)}" y2="${f1(y+h-4.8)}" stroke="${cmShade('#d8d4e8',K)}" stroke-width=".9"/>`; } }
   if(on) o+=cmWins(x,y,w,h,H,L.wr,lit);
   const {ox,oy}=b;
+  if(gable) return o+cmGable(x,y,w,h,H,K,L);
   o+=`<polygon points="${cmPts(b.T)}" fill="${b.top}"/><polygon points="${cmPts(b.T)}" fill="url(#cmGravel)"/><polygon points="${cmPts(b.T)}" fill="url(#cmRoof)"/>`;
   o+=`<polyline points="${cmPts([b.T[3],b.T[2],b.T[1]])}" fill="none" stroke="${cmShade(roof,1.4*K)}" stroke-width=".8"/>`;
   o+=`<polygon class="cm-nt" points="${cmPts(b.T)}"/>`;
@@ -3436,6 +3462,7 @@ function cmSolid(L,zi,K,on,lit){
       const ax=cx+c.ox+cw/2, ay=cy+c.oy+ch/2; o+=`<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(ax+2.4)}" y2="${f1(ay-11)}" stroke="${cmShade('#b0a8d8',K)}" stroke-width="1"/>${on?`<circle class="cm-beacon r" cx="${f1(ax+2.4)}" cy="${f1(ay-11)}" r="1.6"/>`:''}`;
     } else if(H>40&&w>18&&L.roofx>=.4) o+=`<line x1="${f1(rx+w/2)}" y1="${f1(ry+h/2)}" x2="${f1(rx+w/2+2)}" y2="${f1(ry+h/2-9)}" stroke="${cmShade('#b0a8d8',K)}" stroke-width="1"/>${on?`<circle class="cm-beacon r" cx="${f1(rx+w/2+2)}" cy="${f1(ry+h/2-9)}" r="1.6"/>`:''}`;
   }
+  if(L.t==='bld'&&L.z>=0) o+=cmRoofLife(L,x,y,w,h,H,K,on,rx,ry);
   if(L.t==='shop'){
     const aw=[[x,y+h-2.5],[x+w,y+h-2.5],[x+w+CM_SK*3,y+h-5.5],[x+CM_SK*3,y+h-5.5]];
     o+=`<polygon points="${cmPts(aw)}" fill="url(#cmAw${zi})" opacity="${K<1?.55:1}"/>`;
@@ -3635,6 +3662,55 @@ function cmHall(L,K,on){
   [-6,0,6].forEach((dx,i)=>{ const [px,py]=fp(bx+bw/2+dx,12); o+=`<line x1="${f1(px)}" y1="${f1(py)}" x2="${f1(px+CM_SK*8)}" y2="${f1(py-8)}" stroke="#d8d4e8" stroke-width=".5"/><rect x="${f1(px+CM_SK*8)}" y="${f1(py-8)}" width="4" height="2.6" fill="${['#c8102e','#f1bf00','#2a4aa8'][i]}"/>`; });
   return o;
 }
+
+/* --- identidad de cada distrito: materiales y colores propios --- */
+const CM_ZMAT=[
+  [['#c86a84','cmPanel'],['#d89aa4','cmPanel'],['#cdbca4','cmStone'],['#4fa6b0','cmGlass'],['#b06a8c','cmBrick']],   // 1 paseo marítimo: pasteles costeros
+  [['#2f6f8e','cmGlass'],['#3a86a2','cmGlass'],['#58788e','cmPanel'],['#28587a','cmGlass'],['#6a8ea2','cmPanel']],   // 2 oficinas de cristal turquesa
+  [['#a85e40','cmBrick'],['#b87a4c','cmBrick'],['#c49a62','cmStone'],['#8c4e3a','cmBrick'],['#a26e52','cmPanel']],   // 3 barrio de ladrillo
+  [['#2e4c40','cmGlass'],['#3c5c4a','cmPanel'],['#46683c','cmGlass'],['#2a3c42','cmGlass'],['#56725c','cmPanel']],   // 4 campus tecnológico
+  [['#4a3a8a','cmGlass'],['#5a46a2','cmGlass'],['#3a2e70','cmGlass'],['#6a5aaa','cmPanel'],['#2e2a60','cmGlass']],   // 5 rascacielos violeta
+  [['#6a6680','cmPanel'],['#5a5a70','cmPanel'],['#6a5a60','cmBrick'],['#585870','cmPanel'],['#4a5070','cmPanel']]];
+const CM_ZSHOP=['#a2486e','#2c6a84','#9a5236','#3a5c44','#5c4682'];
+const CM_WORDS=[['flex','wrap','row','flow'],['center','justify','align','stretch'],['grow','shrink','order','basis'],['grid','1fr','gap','repeat'],['areas','span','dense','place']];
+const CM_P=(X,Y,Z)=>[X+CM_SK*Z,Y-Z];
+/* tejado a dos aguas (barrio de ladrillo) */
+function cmGable(x,y,w,h,H,K,L){
+  // cumbrera norte-sur: se ven la vertiente oeste (al sol), la este (en sombra) y el hastial triangular de la fachada
+  const rh=Math.min(8,w*.42), P=CM_P, tc='#b4553c', m=x+w/2;
+  const W=[P(x,y,H),P(x,y+h,H),P(m,y+h,H+rh),P(m,y,H+rh)], E=[P(x+w,y,H),P(x+w,y+h,H),P(m,y+h,H+rh),P(m,y,H+rh)], G=[P(x,y+h,H),P(x+w,y+h,H),P(m,y+h,H+rh)];
+  let o=`<polygon points="${cmPts(W)}" fill="${cmShade(tc,1.12*K)}"/><polygon points="${cmPts(W)}" fill="url(#cmTilesRoof)"/>`;
+  o+=`<polygon points="${cmPts(E)}" fill="${cmShade(tc,.62*K)}"/><polygon points="${cmPts(E)}" fill="url(#cmTilesRoof)"/>`;
+  o+=`<polygon points="${cmPts(G)}" fill="${cmShade('#c49070',.7*K)}"/><circle cx="${f1(P(m,y+h,H+rh*.4)[0])}" cy="${f1(P(m,y+h,H+rh*.4)[1])}" r="1" fill="${cmShade('#2a1a18',K)}"/>`;
+  const a=P(m,y,H+rh), b=P(m,y+h,H+rh); o+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${cmShade('#ffd2a8',K)}" stroke-opacity=".6" stroke-width=".8"/>`;
+  o+=`<polyline points="${cmPts([G[0],G[2],G[1]])}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width=".7"/>`;
+  o+=`<polygon class="cm-nt" points="${cmPts(W)}"/><polygon class="cm-nt" points="${cmPts(E)}"/><polygon class="cm-nt" points="${cmPts(G)}"/>`;
+  if(L.o<.55){ const cx=x+w*.68, cy=y+h*.3, cz=H+rh*.45; o+=cmChimney(cx,cy,cz,K); }
+  return o;
+}
+function cmChimney(cx,cy,cz,K){
+  const P=CM_P, ch=5;
+  const F=[P(cx,cy+2.6,cz),P(cx+2.6,cy+2.6,cz),P(cx+2.6,cy+2.6,cz+ch),P(cx,cy+2.6,cz+ch)], E=[P(cx+2.6,cy,cz),P(cx+2.6,cy+2.6,cz),P(cx+2.6,cy+2.6,cz+ch),P(cx+2.6,cy,cz+ch)], T=[P(cx,cy,cz+ch),P(cx+2.6,cy,cz+ch),P(cx+2.6,cy+2.6,cz+ch),P(cx,cy+2.6,cz+ch)];
+  const [sx,sy]=P(cx+1.3,cy+1.3,cz+ch);
+  return `<polygon points="${cmPts(E)}" fill="${cmShade('#6a3a2c',K)}"/><polygon points="${cmPts(F)}" fill="${cmShade('#8a4c3a',K)}"/><polygon points="${cmPts(T)}" fill="#2a1a18"/>`
+    +`<g class="cm-smoke" pointer-events="none">${[0,1,2].map(i=>`<circle cx="${f1(sx)}" cy="${f1(sy-1)}" r="1.5" style="animation-delay:${(i*1.7+(cx*7%10)/10).toFixed(1)}s"/>`).join('')}</g>`;
+}
+/* azoteas con carácter: neones con palabras CSS, antenas y chimeneas */
+function cmRoofLife(L,x,y,w,h,H,K,on,rx,ry){
+  let o=''; const P=CM_P, z=L.z, c=CM_COL[z];
+  // antena de telecomunicaciones en las torres más altas del campus y de la torre
+  if(H>48&&L.roofx<.4&&(z===3||z===4)){ const ax=rx+w*.7, ay=ry+h*.35;
+    o+=`<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(ax+CM_SK*16)}" y2="${f1(ay-16)}" stroke="${cmShade('#c8c0e8',K)}" stroke-width="1"/><line x1="${f1(ax+CM_SK*6-2)}" y1="${f1(ay-6)}" x2="${f1(ax+CM_SK*6+2)}" y2="${f1(ay-6)}" stroke="${cmShade('#c8c0e8',K)}" stroke-width=".6"/><line x1="${f1(ax+CM_SK*11-1.5)}" y1="${f1(ay-11)}" x2="${f1(ax+CM_SK*11+1.5)}" y2="${f1(ay-11)}" stroke="${cmShade('#c8c0e8',K)}" stroke-width=".6"/><circle class="cm-beacon r" cx="${f1(ax+CM_SK*16)}" cy="${f1(ay-16.6)}" r="1.5"/>`; }
+  // chimenea humeante en edificios bajos de ladrillo y de la costa
+  if(H<=40&&L.roofx>=.3&&L.roofx<.4) o+=cmChimney(x+w*.66,y+h*.3,H,K);
+  // cartel de neón en el borde de la azotea
+  if(L.o<.24&&w>=15&&H>=24&&L.roofx<.55){ const word=CM_WORDS[z][Math.floor(L.o*100)%4], bh=9, x0=x+2, x1=x+w-2, yy=y+h-1.2;
+    const pnl=[P(x0,yy,H+1.5),P(x1,yy,H+1.5),P(x1,yy,H+1.5+bh),P(x0,yy,H+1.5+bh)], [tx,ty]=P(x+w/2,yy,H+1.5+bh/2-2.6);
+    o+=`<line x1="${f1(P(x0+2,yy,H)[0])}" y1="${f1(P(x0+2,yy,H)[1])}" x2="${f1(P(x0+2,yy,H+1.5)[0])}" y2="${f1(P(x0+2,yy,H+1.5)[1])}" stroke="#2a2440" stroke-width="1"/><line x1="${f1(P(x1-2,yy,H)[0])}" y1="${f1(P(x1-2,yy,H)[1])}" x2="${f1(P(x1-2,yy,H+1.5)[0])}" y2="${f1(P(x1-2,yy,H+1.5)[1])}" stroke="#2a2440" stroke-width="1"/>`;
+    o+=`<polygon points="${cmPts(pnl)}" fill="#120a22" stroke="${c}" stroke-width=".7" stroke-opacity="${on?.9:.35}"/>`;
+    o+=`<text class="cm-neon${on?'':' off'}" style="--c:${c};animation-delay:${(L.o*40).toFixed(1)}s" transform="translate(${f1(tx)},${f1(ty)}) skewX(-22.8)" text-anchor="middle" font-size="${Math.min(7.5,(x1-x0)/word.length*1.75).toFixed(1)}" font-weight="900" dy="2">${word}</text>`; }
+  return o;
+}
 /* --- arte de los barcos móviles (miran hacia +x) --- */
 const CM_BOAT_ART={"patrol": "<path d=\"M-22 -3 L-12 -1.2 M-22 3 L-12 1.2\" stroke=\"rgba(220,240,255,.55)\" stroke-width=\".9\"/><path d=\"M-13 -1.8 Q-24 0 -13 1.8\" fill=\"rgba(220,240,255,.35)\"/><ellipse cx=\"0\" cy=\"2.2\" rx=\"13\" ry=\"3.4\" fill=\"rgba(0,0,0,.35)\"/><path d=\"M-12 -4 L6 -4 Q13 -2 14 0 Q13 2 6 4 L-12 4 Z\" fill=\"#1c2c66\"/><path d=\"M-12 -4 L6 -4 Q13 -2 14 0 Q13 2 6 4 L-12 4 Z\" fill=\"none\" stroke=\"#ff8a3d\" stroke-width=\"1\"/><path d=\"M-4 -4 L-1 -4 L-6 4 L-9 4 Z\" fill=\"#ffd21a\"/><rect x=\"-1\" y=\"-2.6\" width=\"8\" height=\"5.2\" rx=\"1.2\" fill=\"#e8ecff\"/><rect x=\"4.4\" y=\"-2.2\" width=\"1.6\" height=\"4.4\" rx=\".4\" fill=\"#1a2a50\"/><rect x=\"1\" y=\"-1.6\" width=\"1.6\" height=\"1.5\" fill=\"#3d8bff\" class=\"cm-siren\"/><rect x=\"1\" y=\".1\" width=\"1.6\" height=\"1.5\" fill=\"#ff2d55\" class=\"cm-siren b\"/><rect x=\"-11\" y=\"-2\" width=\"2.4\" height=\"4\" rx=\".6\" fill=\"#2a3a7a\"/>", "sail": "<ellipse cx=\"0\" cy=\"2\" rx=\"8\" ry=\"2.4\" fill=\"rgba(0,0,0,.3)\"/><path d=\"M-7 -2.4 L5 -2.4 Q9 0 5 2.4 L-7 2.4 Z\" fill=\"#f4f0ff\"/><line x1=\"-1\" y1=\"0\" x2=\"1\" y2=\"-16\" stroke=\"#d8d4e8\" stroke-width=\".7\"/><path d=\"M1 -16 L1.4 -2 L9 -3 Z\" fill=\"#fff\" opacity=\".95\"/><path d=\"M-1 -14 L-1.2 -2 L-7 -2.6 Z\" fill=\"#ff3e8e\" opacity=\".85\"/><path d=\"M-7 0 L-16 -2 M-7 0 L-16 2\" stroke=\"rgba(220,240,255,.4)\" stroke-width=\".5\"/>", "lancha": "<path d=\"M-18 -2.6 L-10 -1 M-18 2.6 L-10 1\" stroke=\"rgba(220,240,255,.5)\" stroke-width=\".8\"/><ellipse cx=\"0\" cy=\"2\" rx=\"10\" ry=\"3\" fill=\"rgba(0,0,0,.3)\"/><path d=\"M-9 -3.2 L4 -3.2 Q11 -1.6 12 0 Q11 1.6 4 3.2 L-9 3.2 Z\" fill=\"#f4f0ff\"/><path d=\"M-9 -3.2 L4 -3.2 Q11 -1.6 12 0 Q11 1.6 4 3.2 L-9 3.2 Z\" fill=\"none\" stroke=\"#ff3e8e\" stroke-width=\".8\"/><path d=\"M-1 -2.4 L3 -2.4 Q5 0 3 2.4 L-1 2.4 Z\" fill=\"#1a2a50\"/><rect x=\"-7\" y=\"-2\" width=\"5\" height=\"4\" rx=\"1\" fill=\"#d8d4e8\"/><rect x=\"-9.6\" y=\"-1.2\" width=\"1.4\" height=\"2.4\" fill=\"#3a3558\"/>", "jet": "<path d=\"M-12 -1.6 L-5 -.6 M-12 1.6 L-5 .6\" stroke=\"rgba(220,240,255,.55)\" stroke-width=\".7\"/><ellipse cx=\"0\" cy=\"1.4\" rx=\"5\" ry=\"1.8\" fill=\"rgba(0,0,0,.3)\"/><path d=\"M-5 -1.8 L2 -1.8 Q6 0 2 1.8 L-5 1.8 Z\" fill=\"#ffd21a\"/><rect x=\"-3\" y=\"-1\" width=\"3\" height=\"2\" rx=\".8\" fill=\"#1a1630\"/><circle cx=\"-1\" cy=\"0\" r=\".9\" fill=\"#ff3e8e\"/>", "r1": "<path d=\"M-8 -3 L5 -3 L9 0 L5 3 L-8 3 Z\" fill=\"#f4f0ff\"/><rect x=\"-5\" y=\"-1.8\" width=\"7\" height=\"3.6\" rx=\"1\" fill=\"#3d8bff\"/><circle cx=\"7\" cy=\"0\" r=\".9\" fill=\"#ffe2a0\"/><path d=\"M-8 -2 L-14 -3.5 M-8 2 L-14 3.5\" stroke=\"rgba(200,230,255,.5)\" stroke-width=\".6\"/>", "r2": "<path d=\"M-6 -2.4 L4 -2.4 L7 0 L4 2.4 L-6 2.4 Z\" fill=\"#ffb12b\"/><rect x=\"-3\" y=\"-1.4\" width=\"4\" height=\"2.8\" fill=\"#fff\"/>", "r3": "<path d=\"M-7 -2.6 L4 -2.6 L8 0 L4 2.6 L-7 2.6 Z\" fill=\"#a4f55a\"/><rect x=\"-4\" y=\"-1.6\" width=\"5\" height=\"3.2\" rx=\".8\" fill=\"#1a2a50\"/><path d=\"M-7 -1.8 L-12 -3 M-7 1.8 L-12 3\" stroke=\"rgba(200,230,255,.5)\" stroke-width=\".6\"/>"};
 /* --- motor de navegación: los barcos esquivan obstáculos, frenan y cambian de rumbo --- */
@@ -3826,12 +3902,17 @@ function cmRoads(){
   }));
   // pasos de cebra en los cruces de avenidas
   let z='';
-  CM_NET.V.forEach((v,i)=>CM_NET.H.forEach((hh,j)=>{ if(CM_NET.rw(i)<10&&CM_NET.rw(j)<10) return; const x=v.c,y=hh.c;
+  const at=(rd,t)=>{ const c=rd.smp[Math.round((t-rd.a0)/rd.st)]; return c==='l'; };
+  CM_NET.V.forEach((v,i)=>CM_NET.H.forEach((hh,j)=>{ const x=v.c,y=hh.c; if(!at(v,y)||!at(hh,x)) return;
     if(cmZoneAt(x,y)<0||!cmLand(x,y)||cmRivD(x,y)<CM_RW+8||Object.values(CM_SPECIAL).some(S=>cmHit({x,y,w:0,h:0},S,8))) return;
     const a=v.w/2+1, b=hh.w/2+1;
     z+=`<rect x="${f1(x-v.w/2)}" y="${f1(y-b-3)}" width="${v.w}" height="2.6" fill="url(#cmZebra)"/><rect x="${f1(x-v.w/2)}" y="${f1(y+b+.4)}" width="${v.w}" height="2.6" fill="url(#cmZebra)"/>`;
     z+=`<rect x="${f1(x-a-3)}" y="${f1(y-hh.w/2)}" width="2.6" height="${hh.w}" fill="url(#cmZebraV)"/><rect x="${f1(x+a+.4)}" y="${f1(y-hh.w/2)}" width="2.6" height="${hh.w}" fill="url(#cmZebraV)"/>`; }));
-  return `<g stroke="#2b2546" stroke-linecap="butt">${o}</g><g stroke="url(#cmRoadTex)" stroke-linecap="butt">${o.replace(/ stroke-width="(\d+)"/g,' stroke-width="$1"')}</g><g>${m}</g><g opacity=".75">${z}</g>`;
+  // bordes de calzada en las avenidas
+  let ed='';
+  CM_NET.roads.forEach(rd=>{ if(rd.w<10) return; rd.pieces.forEach(pc=>{ if(pc.t!=='l') return; [-1,1].forEach(sg=>{ const c=rd.c+sg*(rd.w/2-1.3);
+    ed+=rd.v?`<line x1="${f1(c)}" y1="${f1(pc.a)}" x2="${f1(c)}" y2="${f1(pc.b)}"/>`:`<line x1="${f1(pc.a)}" y1="${f1(c)}" x2="${f1(pc.b)}" y2="${f1(c)}"/>`; }); }); });
+  return `<g stroke="#2b2546" stroke-linecap="butt">${o}</g><g stroke="url(#cmRoadTex)" stroke-linecap="butt">${o.replace(/ stroke-width="(\d+)"/g,' stroke-width="$1"')}</g><g>${m}</g><g class="cm-edge-l" stroke="#e8e0ff" stroke-opacity=".2" stroke-width=".5">${ed}</g><g opacity=".75">${z}</g>`;
 }
 function cmBridges(){
   let o='';
@@ -3885,18 +3966,20 @@ function cmVehicle(kind){
   return car(c,cmShade(c,.72));
 }
 function cmTraffic(){
-  return CM_ROUTES.map(rt=>`<g class="cm-veh"><g transform="scale(1.25)">${cmVehicle(rt.kind)}</g><animateMotion dur="${rt.dur}s" begin="-${rt.beg}s" repeatCount="indefinite" rotate="auto" path="${rt.d}"/></g>`).join('');
+  return CM_ROUTES.map(rt=>{ const D=+rt.dur, em=/police|ambulance/.test(rt.kind);
+    let anim=`dur="${rt.dur}s"`;
+    if(!em&&rt.pts){ // se detiene en dos cruces (semáforo en rojo) antes de seguir
+      const P=rt.pts, seg=P.map((q,k)=>{ const n=P[(k+1)%4]; return Math.hypot(n[0]-q[0],n[1]-q[1]); }), L=seg.reduce((a,b)=>a+b,0);
+      const fA=seg[0]/L, fB=(seg[0]+seg[1]+seg[2])/L, W=2.2, T=D+2*W;
+      const kt=[0,fA*D/T,(fA*D+W)/T,(fB*D+W)/T,(fB*D+2*W)/T,1].map(v=>v.toFixed(4)).join(';');
+      anim=`dur="${T.toFixed(1)}s" keyPoints="0;${fA.toFixed(4)};${fA.toFixed(4)};${fB.toFixed(4)};${fB.toFixed(4)};1" keyTimes="${kt}" calcMode="linear"`; }
+    return `<g class="cm-veh"><g transform="scale(1.25)">${cmVehicle(rt.kind)}</g><animateMotion ${anim} begin="-${rt.beg}s" repeatCount="indefinite" rotate="auto" path="${rt.d}"/></g>`; }).join('');
 }
 function renderCityMap(flash){
   const st=ZONES.map((z,zi)=>cmStats(zi));
   const lit=st.filter(s=>s.full).length;
   const Kz=zi=>zi<0?.42:st[zi].full?1:.5+.3*st[zi].d/st[zi].n;
   const onZ=CM_POLY.map((p,zi)=>st[zi].full?CM_LOTS.nb[zi]:Math.round(CM_LOTS.nb[zi]*st[zi].d/st[zi].n));
-  // exploración: los distritos sin ninguna misión superada siguen cubiertos por la niebla
-  const seenKey='fg_cm_seen_'+(S.name||'_'), started=st.map(x=>x.d>0);
-  let prevSeen=null; try{ prevSeen=JSON.parse(localStorage.getItem(seenKey)||'null'); }catch(e){}
-  const reveal=new Set(prevSeen?started.map((v,zi)=>v&&!prevSeen[zi]?zi:-1).filter(zi=>zi>=0):[]);
-  try{ localStorage.setItem(seenKey,JSON.stringify(started)); }catch(e){}
   const isOn=L=>L.z<0?false:(L.k===undefined||L.k<0)?st[L.z].d>0:L.k<onZ[L.z];
   const lampOn=(l,i)=>l.z>=0&&st[l.z].d>0&&(st[l.z].full||i%Math.max(1,Math.round(st[l.z].n/st[l.z].d))===0);
   let svg=`<svg class="cm-svg" viewBox="0 -50 1000 670" role="img" aria-label="Mapa de los 5 distritos de FlexGrid City: ${lit} iluminados de 5">
@@ -3952,8 +4035,7 @@ function renderCityMap(flash){
     <linearGradient id="cmDuskG" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#ff7a3c" stop-opacity=".3"/><stop offset=".55" stop-color="#ff3e8e" stop-opacity=".14"/><stop offset="1" stop-color="#3a1a6e" stop-opacity=".22"/></linearGradient>
     <radialGradient id="cmGlareG"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset=".35" stop-color="#ffe2a0" stop-opacity=".18"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
     <radialGradient id="cmMoonG"><stop offset="0" stop-color="#dcd6ff" stop-opacity=".5"/><stop offset=".3" stop-color="#a49cff" stop-opacity=".18"/><stop offset="1" stop-color="#a49cff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="cmFogB"><stop offset="0" stop-color="#d8d2f4" stop-opacity=".5"/><stop offset=".6" stop-color="#b4acdc" stop-opacity=".22"/><stop offset="1" stop-color="#b4acdc" stop-opacity="0"/></radialGradient>
-    ${CM_POLY.map((p,zi)=>`<clipPath id="cmFogC${zi}"><polygon points="${cmPts(p)}"/></clipPath><radialGradient id="cmFogEdge${zi}" gradientUnits="userSpaceOnUse" cx="${f1(cmCentroid(p)[0])}" cy="${f1(cmCentroid(p)[1])}" r="220"><stop offset=".5" stop-color="#2a2450" stop-opacity="0"/><stop offset="1" stop-color="#2a2450" stop-opacity=".35"/></radialGradient>`).join('')}
+    <radialGradient id="cmCloudSh"><stop offset="0" stop-color="#0a0820" stop-opacity=".26"/><stop offset=".6" stop-color="#0a0820" stop-opacity=".12"/><stop offset="1" stop-color="#0a0820" stop-opacity="0"/></radialGradient>
     <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
     <filter id="cmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
@@ -3962,6 +4044,7 @@ function renderCityMap(flash){
   <g clip-path="url(#cmLandClip)">
     ${CM_POLY.map((p,zi)=>`<polygon points="${cmPts(p)}" fill="${cmShade('#2a2546',Kz(zi))}"/>`).join('')}
     ${CM_LOTS.blocks.map(b=>{ const z=cmZoneAt(b.x+b.w/2,b.y+b.h/2); return `<rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="${cmShade('#3c3658',Kz(z))}" stroke="${cmShade('#6a6490',Kz(z))}" stroke-width=".8"/><rect x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.w)}" height="${f1(b.h)}" rx="2" fill="url(#cmPave)"/>`; }).join('')}
+    ${CM_LOTS.blocks.map(b=>`<rect x="${f1(b.x+.9)}" y="${f1(b.y+.9)}" width="${f1(b.w-1.8)}" height="${f1(b.h-1.8)}" rx="1.6" fill="none" stroke="#9a94c4" stroke-opacity=".2" stroke-width="1.8"/><rect x="${f1(b.x-.2)}" y="${f1(b.y-.2)}" width="${f1(b.w+.4)}" height="${f1(b.h+.4)}" rx="2" fill="none" stroke="#d8d0f0" stroke-opacity=".28" stroke-width=".45"/>`).join('')}
     <path d="${CM_RIVER}" fill="none" stroke="#1e3e30" stroke-width="${2*CM_RW+46}" stroke-linejoin="round"/><path d="${CM_RIVER}" fill="none" stroke="url(#cmLawn)" stroke-width="${2*CM_RW+46}" stroke-linejoin="round"/>
     <path d="${CM_RIVER}" fill="none" stroke="#6a6488" stroke-opacity=".55" stroke-width="${2*CM_RW+30}" stroke-dasharray="0" stroke-linejoin="round" class="cm-prom"/><path d="${CM_RIVER}" fill="none" stroke="#1e3e30" stroke-width="${2*CM_RW+27}" stroke-linejoin="round"/><path d="${CM_RIVER}" fill="none" stroke="url(#cmLawn)" stroke-width="${2*CM_RW+27}" stroke-linejoin="round"/>
     ${CM_LOTS.lots.map(L=>cmGround(L,Kz(L.z))).join('')}
@@ -3971,16 +4054,19 @@ function renderCityMap(flash){
   <g clip-path="url(#cmRiverClip)">${cmRiver()}</g>
   ${cmBridges()}
   <rect class="cm-ntg" x="0" y="-50" width="1000" height="670"/>
-  <g class="cm-traffic">${cmTraffic()}</g>`;
+  <g class="cm-traffic">${cmTraffic()}</g>
+  <g class="cm-peds">${cmPeds()}</g>`;
   // bordes de los distritos (bajo los edificios)
   CM_POLY.forEach((p,zi)=>{ const s=st[zi];
     svg+=`<g class="cm-d${s.full?' lit':''}${flash===zi?' flash':''}" style="--c:${CM_COL[zi]}"><polygon class="cm-edge" points="${cmPts(p)}"/></g>`; });
   // todo lo que tiene altura, ordenado de atrás (norte) a delante (sur)
   const items=[...CM_LOTS.lots.filter(L=>L.t!=='plaza'&&L.t!=='parking').map(L=>({y:L.y+L.h,L})),
-    ...CM_LOTS.lamps.map((l,i)=>({y:l.y,l,i})),...CM_LOTS.bank.map(t=>({y:t.y,t}))].sort((a,b)=>a.y-b.y);
+    ...CM_LOTS.lamps.map((l,i)=>({y:l.y,l,i})),...CM_TLIGHTS.map(q=>({y:q.y,q})),{y:CM_RAIL.y+3.5,rail:1},...CM_LOTS.bank.map(t=>({y:t.y,t}))].sort((a,b)=>a.y-b.y);
   svg+=items.map(it=>{
-    if(it.L){ const z=it.L.z, out=cmSolid(it.L,z<0?0:z,Kz(z),isOn(it.L),z>=0&&st[z].full); return reveal.has(z)&&out?`<g class="cm-rise" style="--rd:${Math.min(1400,Math.round((it.L.x+it.L.y)%700*2))}ms">${out}</g>`:out; }
+    if(it.L){ const z=it.L.z; return cmSolid(it.L,z<0?0:z,Kz(z),isOn(it.L),z>=0&&st[z].full); }
     if(it.t) return cmTree(it.t,c=>cmShade(c,Kz(it.t.z)));
+    if(it.q) return cmTLight(it.q);
+    if(it.rail) return cmRail();
     const l=it.l, k=Kz(l.z), on=lampOn(l,it.i), dl=`--dl:${(it.i*37)%420}ms`, PH=10;
     // farola: base, fuste, brazo curvo hacia la calzada y luminaria
     const ax=l.v?-4.5:0, ay=l.v?0:-4.5, top=[l.x+CM_SK*PH,l.y-PH], hd=[l.x+ax+CM_SK*(PH-.6),l.y+ay-(PH-.6)], gp=[l.x+ax,l.y+ay];
@@ -3992,12 +4078,6 @@ function renderCityMap(flash){
     s+=`<rect x="${f1(hd[0]-1.5)}" y="${f1(hd[1]-1.1)}" width="3" height="1.3" rx=".6" fill="${cmShade('#4a4666',k*1.3)}"/><ellipse class="cm-lamp${on?'':' off'} lz${l.z}" cx="${f1(hd[0])}" cy="${f1(hd[1]+.4)}" rx="1.3" ry=".75" style="${dl}"/>`;
     return s;
   }).join('');
-  // niebla sobre los distritos sin explorar (se disipa al superar la primera misión)
-  CM_POLY.forEach((p,zi)=>{ if(started[zi]&&!reveal.has(zi)) return;
-    const [cx,cy]=cmCentroid(p), r=cmRand(97+zi*13), blobs=[];
-    for(let i=0;i<9;i++){ const bx=cx+(r()-.5)*260, by=cy+(r()-.5)*200, rx=60+r()*70, ry=34+r()*36, dx=f1(10+r()*16), d=f1(16+r()*14);
-      blobs.push(`<ellipse cx="${f1(bx)}" cy="${f1(by)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="url(#cmFogB)"><animateTransform attributeName="transform" type="translate" values="0 0;${dx} -4;0 0" dur="${d}s" repeatCount="indefinite"/></ellipse>`); }
-    svg+=`<g class="cm-fog fz${zi}${reveal.has(zi)?' clear':''}" clip-path="url(#cmFogC${zi})" pointer-events="none"><polygon points="${cmPts(p)}" fill="#6c66a0" opacity=".34"/>${blobs.join('')}<polygon points="${cmPts(p)}" fill="url(#cmFogEdge${zi})"/></g>`; });
   // capa de interacción, destello y etiquetas
   let labels='';
   CM_POLY.forEach((p,zi)=>{ const s=st[zi], c=CM_COL[zi], [cx,cy]=cmCentroid(p);
@@ -4015,6 +4095,7 @@ function renderCityMap(flash){
       </g>`;
   });
   { const Hs=CM_SPECIAL[5]; if(Hs){ const T='HOSPITAL', tw=T.length*5.6+14; labels+=`<g class="cm-tagbox" transform="translate(${f1(Hs.x+Hs.w/2)},${f1(Hs.y+Hs.h+6)})"><rect x="${f1(-tw/2)}" y="-7" width="${f1(tw)}" height="13" rx="6.5" fill="rgba(8,5,20,.8)" stroke="#ff4d6d" stroke-opacity=".7"/><text y="2.6" text-anchor="middle" class="cm-tag">${T}</text></g>`; } }
+  svg+=cmSky();
   svg+=`<rect class="cm-sun" x="0" y="-50" width="1000" height="670" fill="url(#cmSunG)" pointer-events="none"/><rect class="cm-dusk" x="0" y="-50" width="1000" height="670" fill="url(#cmDuskG)" pointer-events="none"/><circle class="cm-glare" cx="-10" cy="-60" r="260" fill="url(#cmGlareG)" pointer-events="none"/><g class="cm-moon" pointer-events="none"><circle cx="70" cy="-14" r="40" fill="url(#cmMoonG)"/><circle cx="70" cy="-14" r="11" fill="#f4f0ff"/><circle cx="75" cy="-17" r="10" fill="#cfc8ee" opacity=".35"/></g>`;
   svg+=`<rect x="0" y="-50" width="1000" height="670" fill="url(#cmHaze)" pointer-events="none"/><rect x="0" y="-50" width="1000" height="670" fill="url(#cmVig)" pointer-events="none"/>`;
   svg+=`<g class="cm-labels">${labels}</g>`;
@@ -4115,6 +4196,61 @@ const CM_TOD={
       b.addEventListener('click',go); b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(e); } }); }
     clearInterval(this.timer); this.timer=setInterval(()=>this.set(),1000); }
 };
+
+/* --- semáforos en los cruces de avenidas --- */
+const CM_TLIGHTS=(()=>{ const out=[], at=(rd,t)=>rd.smp[Math.round((t-rd.a0)/rd.st)]==='l';
+  CM_NET.V.forEach((v,i)=>CM_NET.H.forEach((hh,j)=>{ if(CM_NET.rw(i)<10&&CM_NET.rw(j)<10) return; const x=v.c,y=hh.c;
+    if(!at(v,y)||!at(hh,x)||cmZoneAt(x,y)<0||cmRivD(x,y)<CM_RW+10) return;
+    const a=v.w/2+1.6, b=hh.w/2+1.6;
+    out.push({x:x+a,y:y+b,ph:'a',d:(i*3+j*5)%8},{x:x-a,y:y-b,ph:'b',d:(i*3+j*5)%8}); }));
+  return out; })();
+function cmTLight(q){ const H=8, tx=q.x+CM_SK*H, ty=q.y-H;
+  return `<ellipse cx="${f1(q.x+.8)}" cy="${f1(q.y+.4)}" rx="1.4" ry=".6" fill="rgba(0,0,0,.4)"/><line x1="${f1(q.x)}" y1="${f1(q.y)}" x2="${f1(tx)}" y2="${f1(ty)}" stroke="#2c2840" stroke-width="1"/>`
+   +`<rect x="${f1(tx-1.3)}" y="${f1(ty-4.2)}" width="2.6" height="5" rx=".7" fill="#16121f" stroke="#4a4466" stroke-width=".3"/>`
+   +`<circle class="cm-tl r ${q.ph}" cx="${f1(tx)}" cy="${f1(ty-3.2)}" r=".75" style="animation-delay:-${q.d}s"/><circle class="cm-tl y ${q.ph}" cx="${f1(tx)}" cy="${f1(ty-1.7)}" r=".75" style="animation-delay:-${q.d}s"/><circle class="cm-tl g ${q.ph}" cx="${f1(tx)}" cy="${f1(ty-.2)}" r=".75" style="animation-delay:-${q.d}s"/>`; }
+
+/* --- peatones paseando por las aceras --- */
+function cmPeds(){ const r=cmRand(5150), out=[], cols=['#ff6fa8','#5fe3ff','#ffd25a','#b6f27a','#c9a8ff','#f4f0ff','#ff8a5c'];
+  const segs=[]; CM_NET.roads.forEach(rd=>rd.pieces.forEach(pc=>{ if(pc.t==='l'&&pc.b-pc.a>40) segs.push([rd,pc]); }));
+  for(let n=0,tries=0;n<58&&tries<600;tries++){ const [rd,pc]=segs[Math.floor(r()*segs.length)], len=28+r()*40, a=pc.a+r()*Math.max(1,pc.b-pc.a-len), b=Math.min(pc.b,a+len), sd=(r()<.5?-1:1)*(rd.w/2+1.4);
+    const p0=rd.v?[rd.c+sd,a]:[a,rd.c+sd], p1=rd.v?[rd.c+sd,b]:[b,rd.c+sd];
+    if(cmZoneAt((p0[0]+p1[0])/2,(p0[1]+p1[1])/2)<0||cmRivD(p0[0],p0[1])<CM_RW+5||cmRivD(p1[0],p1[1])<CM_RW+5) continue;
+    if(Object.values(CM_SPECIAL).some(S=>cmHit({x:Math.min(p0[0],p1[0]),y:Math.min(p0[1],p1[1]),w:Math.abs(p1[0]-p0[0]),h:Math.abs(p1[1]-p0[1])},S,3))) continue;
+    const c=cols[Math.floor(r()*cols.length)], dur=(len/2.2).toFixed(1), back=r()<.5;
+    out.push(`<g class="cm-ped"><ellipse cx=".5" cy=".3" rx="1" ry=".45" fill="rgba(0,0,0,.35)"/><rect x="-.6" y="-2.6" width="1.2" height="2.4" rx=".5" fill="${c}"/><circle cy="-3.2" r=".7" fill="#f0c8a8"/><animateMotion dur="${dur}s" begin="-${(r()*30).toFixed(1)}s" repeatCount="indefinite" keyPoints="${back?'1;0;1':'0;1;0'}" keyTimes="0;.5;1" calcMode="linear" path="M${f1(p0[0])} ${f1(p0[1])} L${f1(p1[0])} ${f1(p1[1])}"/></g>`); n++; }
+  return out.join(''); }
+
+/* --- tren elevado que cruza la ciudad (y el río) de oeste a este --- */
+const CM_RAIL=(()=>{ const rd=CM_NET.H[4]; return {y:rd.c,x0:30,x1:748,z:16}; })();
+function cmRail(){ const {y,x0,x1,z}=CM_RAIL, P=CM_P, y0=y-4, y1=y+4; let o='';
+  // pilares
+  for(let x=x0+8;x<x1;x+=30){ o+=`<ellipse class="cm-sh" cx="${f1(x+4)}" cy="${f1(y+2)}" rx="3" ry="1.2" fill="rgba(0,0,0,.35)"/><polygon points="${cmPts([P(x-1.6,y+1.5,0),P(x+1.6,y+1.5,0),P(x+1.6,y+1.5,z-3),P(x-1.6,y+1.5,z-3)])}" fill="#6e6890"/><polygon points="${cmPts([P(x+1.6,y-1.5,0),P(x+1.6,y+1.5,0),P(x+1.6,y+1.5,z-3),P(x+1.6,y-1.5,z-3)])}" fill="#3e3858"/><polygon class="cm-nt" points="${cmPts([P(x-1.2,y+1,0),P(x+1.2,y+1,0),P(x+1.2,y+1,z-2),P(x-1.2,y+1,z-2)])}"/>`; }
+  // tablero
+  const top=[P(x0,y0,z),P(x1,y0,z),P(x1,y1,z),P(x0,y1,z)], fr=[P(x0,y1,z),P(x1,y1,z),P(x1,y1,z-3.6),P(x0,y1,z-3.6)];
+  o+=`<polygon class="cm-sh" points="${cmPts([[x0+9,y0+7],[x1+9,y0+7],[x1+9,y1+7],[x0+9,y1+7]])}" fill="rgba(0,0,0,.18)"/>`;
+  o+=`<polygon points="${cmPts(fr)}" fill="#34304e"/><polygon points="${cmPts(top)}" fill="#5e587e"/><polygon points="${cmPts(top)}" fill="url(#cmConcrete)"/>`;
+  { const a=P(x0,y1,z-1.6), b=P(x1,y1,z-1.6); o+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#33e1ea" stroke-opacity=".55" stroke-width=".7"/>`; }
+  [-1.8,1.8].forEach(d=>{ const a=P(x0,y+d,z+.2), b=P(x1,y+d,z+.2); o+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#c8c0e0" stroke-width=".45"/>`; });
+  o+=`<polygon class="cm-nt" points="${cmPts(fr)}"/><polygon class="cm-nt" points="${cmPts(top)}"/>`;
+  // estación con marquesina
+  const sx=470, st=[P(sx,y1,z),P(sx+34,y1,z),P(sx+34,y1+3.2,z),P(sx,y1+3.2,z)], rf=[P(sx-1,y0-.5,z+7),P(sx+35,y0-.5,z+7),P(sx+35,y1+4,z+7),P(sx-1,y1+4,z+7)];
+  o+=`<polygon points="${cmPts(st)}" fill="#b8b0d8"/>`;
+  [sx+2,sx+32].forEach(px=>{ const a=P(px,y1+3,z), b=P(px,y1+3,z+7); o+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#d8d0f0" stroke-width=".7"/>`; });
+  // tren de 3 vagones que va y vuelve
+  const car=(dx,c)=>`<rect x="${dx}" y="-2.4" width="12.4" height="4.8" rx="1.6" fill="${c}"/><rect x="${dx}" y="-2.4" width="12.4" height="1.6" rx=".8" fill="#ffffff" opacity=".55"/>${[1.5,4.5,7.5,10.5].map(w=>`<rect class="cm-tw" x="${dx+w-.9}" y=".1" width="1.8" height="1.3" rx=".3"/>`).join('')}`;
+  const [ax,ay]=P(x0+6,y,z+2.4), [bx,by]=P(x1-62,y,z+2.4);
+  o+=`<g class="cm-train"><g transform="scale(1.35)"><rect x="1" y="1.8" width="40" height="2" rx="1" fill="rgba(0,0,0,.35)"/>${car(0,'#f4f0ff')}${car(13,'#f4f0ff')}${car(26,'#f4f0ff')}<path d="M38.4 -2.4 Q42 -2.2 42 0 Q42 2.2 38.4 2.4Z" fill="#ff3e8e"/><rect x="0" y="-.4" width="38.4" height="1" fill="#ff3e8e"/></g><animateMotion dur="34s" repeatCount="indefinite" keyPoints="0;0;1;1;0" keyTimes="0;.06;.47;.56;1" calcMode="linear" path="M${f1(ax)} ${f1(ay)} L${f1(bx)} ${f1(by)}"/></g>`;
+  o+=`<polygon points="${cmPts(rf)}" fill="#3a3458" opacity=".92"/><polygon points="${cmPts(rf)}" fill="none" stroke="#33e1ea" stroke-opacity=".6" stroke-width=".5"/>`;
+  return o; }
+
+/* --- cielo: bandadas de pájaros y sombras de nubes que cruzan el mapa --- */
+function cmSky(){ let o='';
+  [[ 'M-40 120 C 200 40, 420 160, 640 80 S 980 40, 1060 140', 70, 0],[ 'M1060 420 C 820 520, 600 380, 380 470 S 60 560, -60 470', 85, -30]].forEach(([d,dur,beg],k)=>{
+    const birds=[[0,0],[-5,-3],[-5,3],[-10,-5.5],[-10,5.5]].map(([bx,by],i)=>`<path class="cm-bird" d="M${bx-2.2} ${by} Q${bx-1} ${by-1.6} ${bx} ${by} Q${bx+1} ${by-1.6} ${bx+2.2} ${by}" style="animation-delay:-${(i*.13).toFixed(2)}s"/>`).join('');
+    o+=`<g class="cm-flock" pointer-events="none">${birds}<animateMotion dur="${dur}s" begin="${beg}s" repeatCount="indefinite" path="${d}"/></g>`; });
+  [[120,140,-20],[360,170,-75],[540,120,-120]].forEach(([y,dur,beg])=>{
+    o+=`<g class="cm-cloud" pointer-events="none"><ellipse cx="0" cy="${y}" rx="130" ry="58" fill="url(#cmCloudSh)"/><ellipse cx="70" cy="${y+18}" rx="80" ry="38" fill="url(#cmCloudSh)"/><animateTransform attributeName="transform" type="translate" from="-260 0" to="1260 -60" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/></g>`; });
+  return o; }
 
 /* ===== Pantalla del aula: podio, progreso por distrito, teletipo y skyline ===== */
 (function(){
