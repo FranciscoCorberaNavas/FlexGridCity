@@ -813,27 +813,12 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 #zones>.cm-target{animation:cmTarget 2.4s ease-out}
 @keyframes cmTarget{0%,40%{box-shadow:0 0 0 3px #33e1ea,0 0 40px rgba(51,225,234,.6)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){#zones>.cm-target{animation:none;outline:3px solid #33e1ea}}
-/* ===== ciclo día/noche, sol y niebla de exploración ===== */
-.cm-nt,.cm-ntg{fill:#06051c;opacity:0;pointer-events:none;transition:opacity 5s ease}
-.cm-svg.ph-dusk .cm-nt,.cm-svg.ph-dawn .cm-nt{opacity:.24}.cm-svg.ph-night .cm-nt{opacity:.5}
-.cm-svg.ph-dusk .cm-ntg,.cm-svg.ph-dawn .cm-ntg{opacity:.2}.cm-svg.ph-night .cm-ntg{opacity:.46}
-.cm-sh{transition:opacity 5s ease}.cm-svg.ph-dusk .cm-sh,.cm-svg.ph-dawn .cm-sh{opacity:.7}.cm-svg.ph-night .cm-sh{opacity:.28}
-.cm-sun{mix-blend-mode:soft-light;opacity:0;transition:opacity 5s ease}.cm-svg.ph-day .cm-sun{opacity:.85}
-.cm-glare{opacity:0;transition:opacity 5s ease}.cm-svg.ph-day .cm-glare{opacity:1}
-.cm-dusk{opacity:0;transition:opacity 5s ease}.cm-svg.ph-dusk .cm-dusk,.cm-svg.ph-dawn .cm-dusk{opacity:1}
-.cm-moon{opacity:0;transition:opacity 5s ease}.cm-svg.ph-night .cm-moon{opacity:1}
-.cm-w{transition:opacity 3s ease}.cm-svg.ph-day .cm-w{opacity:.26}.cm-svg.ph-dusk .cm-w,.cm-svg.ph-dawn .cm-w{opacity:.7}
-.cm-svg.ph-day .cm-light.on{opacity:.1}.cm-svg.ph-night .cm-light.on{opacity:.95}
-.cm-svg.ph-day .cm-lamp:not(.off){filter:none;fill:#d8d0b0}
-.cm-todbtn{cursor:pointer}.cm-todbtn:focus-visible circle{stroke:#33e1ea;stroke-width:2}
-.cm-todsun,.cm-todmoon{transition:opacity .6s,transform .6s}.cm-svg.ph-night .cm-todsun,.cm-svg.ph-dusk .cm-todsun{opacity:0}.cm-svg.ph-day .cm-todmoon,.cm-svg.ph-dawn .cm-todmoon{opacity:0}
-@media (prefers-reduced-motion:reduce){.cm-nt,.cm-ntg,.cm-sh,.cm-sun,.cm-glare,.cm-dusk,.cm-moon,.cm-w{transition:none!important}/* ===== vida, identidad y detalle ===== */
+/* ===== vida, identidad y detalle ===== */
 .cm-smoke circle{fill:#d8d4e8;opacity:0;transform-box:fill-box;transform-origin:center;animation:cmSmoke 5.2s linear infinite}
 @keyframes cmSmoke{0%{opacity:.55;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(7px,-16px) scale(2.2)}}
 .cm-neon{fill:var(--c);filter:drop-shadow(0 0 1.5px var(--c));font-family:var(--f-display,sans-serif);letter-spacing:.3px;animation:cmNeon 9s steps(1) infinite}
 .cm-neon.off{opacity:.5;filter:none;animation:none}
 @keyframes cmNeon{0%,91%,95%,100%{opacity:1}92%,94%{opacity:.25}}
-.cm-svg.ph-day .cm-neon:not(.off){filter:none;opacity:.85}
 .cm-tl{fill:#1e1a2a}
 .cm-tl.g.a,.cm-tl.r.b{animation:cmTlG 10s steps(1) infinite}.cm-tl.y.a,.cm-tl.y.b{animation:cmTlY 10s steps(1) infinite}.cm-tl.r.a,.cm-tl.g.b{animation:cmTlR 10s steps(1) infinite}
 .cm-tl.y.b{animation-name:cmTlY2}
@@ -844,12 +829,13 @@ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;ma
 .cm-tl.r.b{animation-name:cmTlRb}.cm-tl.g.b{animation-name:cmTlGb}
 @keyframes cmTlRb{0%{fill:#ff3b4e}50%{fill:#1e1a2a}}
 @keyframes cmTlGb{0%{fill:#1e1a2a}50%{fill:#3dff8a}92%{fill:#1e1a2a}}
-.cm-tw{fill:#3a3458}.cm-svg.ph-night .cm-tw,.cm-svg.ph-dusk .cm-tw{fill:#ffe6a8}
-.cm-bird{fill:none;stroke:#1a1430;stroke-width:.7;stroke-linecap:round;transform-box:fill-box;transform-origin:center;animation:cmFlap .45s ease-in-out infinite alternate}
+.cm-tw{fill:#ffe6a8}
+.cm-bird{fill:none;stroke:#e8e0ff;stroke-opacity:.85;stroke-width:.7;stroke-linecap:round;transform-box:fill-box;transform-origin:center;animation:cmFlap .45s ease-in-out infinite alternate}
 @keyframes cmFlap{to{transform:scaleY(-.6)}}
-.cm-svg.ph-night .cm-bird{stroke:#cfc8ee}
-.cm-cloud{transition:opacity 5s}.cm-svg.ph-night .cm-cloud{opacity:0}.cm-svg.ph-dusk .cm-cloud,.cm-svg.ph-dawn .cm-cloud{opacity:.5}
 @media (prefers-reduced-motion:reduce){.cm-smoke circle,.cm-neon,.cm-tl,.cm-bird{animation:none!important}.cm-tl.g{fill:#3dff8a}}
+.cm-nt{fill:#06051c;opacity:.5;pointer-events:none}.cm-ntg{fill:#06051c;opacity:.46;pointer-events:none}
+.cm-sh{opacity:.3}
+.cm-light.on{opacity:.95}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
@@ -3190,7 +3176,7 @@ function cmBox(x,y,w,h,H,col,K,opt={}){
   o+=`<line x1="${f1(x)}" y1="${f1(y+h)}" x2="${f1(x+w)}" y2="${f1(y+h)}" stroke="rgba(0,0,0,.5)" stroke-width="1"/><line x1="${f1(x+w)}" y1="${f1(y+h)}" x2="${f1(x+w+ox)}" y2="${f1(y+h+oy)}" stroke="rgba(255,255,255,.14)" stroke-width=".7"/>`;
   // luz rasante del sol (noroeste) en la arista izquierda de la fachada
   o+=`<line x1="${f1(x)}" y1="${f1(y+h)}" x2="${f1(x+ox)}" y2="${f1(y+h+oy)}" stroke="rgba(255,236,200,.28)" stroke-width=".7"/>`;
-  // velo nocturno de las fachadas (lo controla el ciclo día/noche)
+  // velo nocturno de las fachadas (la ciudad siempre de noche)
   o+=`<polygon class="cm-nt" points="${cmPts(E)}"/><polygon class="cm-nt" points="${cmPts(F)}"/>`;
   return {o,ox,oy,top,E,F,T:[[x+ox,y+oy],[x+w+ox,y+oy],[x+w+ox,y+h+oy],[x+ox,y+h+oy]]};
 }
@@ -3402,8 +3388,8 @@ function cmTree(t,S){ const s=t.s, cx=t.x+1.2, cy=t.y-3-s*.8;
    +`<circle cx="${f1(cx-s*.4)}" cy="${f1(cy+s*.2)}" r="${f1(s*.72)}" fill="${S('#2a7d45')}"/>`
    +`<circle cx="${f1(cx)}" cy="${f1(cy-s*.25)}" r="${f1(s*.86)}" fill="${S('#329150')}"/>`
    +`<circle cx="${f1(cx)}" cy="${f1(cy-s*.05)}" r="${f1(s*1.05)}" fill="url(#cmBall)"/>`
-   +`<circle cx="${f1(cx-s*.35)}" cy="${f1(cy-s*.55)}" r="${f1(s*.38)}" fill="${S('#6cd088')}" opacity=".8"/>`
-   +`<circle class="cm-nt" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(s*1.15)}"/>`; }
+   +`<circle cx="${f1(cx-s*.35)}" cy="${f1(cy-s*.55)}" r="${f1(s*.38)}" fill="${S('#6cd088')}" opacity=".8"/>`+`<circle class="cm-nt" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(s*1.15)}"/>`
+   +``; }
 /* objetos con volumen */
 function cmSolid(L,zi,K,on,lit){
   const {x,y,w,h}=L, S=c=>cmShade(c,K); let o='';
@@ -4031,9 +4017,6 @@ function renderCityMap(flash){
     <radialGradient id="cmPool"><stop offset="0" stop-color="#ffe6b0" stop-opacity=".55"/><stop offset=".35" stop-color="#ffd08a" stop-opacity=".3"/><stop offset=".7" stop-color="#ffb060" stop-opacity=".1"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient><linearGradient id="cmCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c8" stop-opacity=".32"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></linearGradient>
     <radialGradient id="cmVig" cx=".5" cy=".55" r=".75"><stop offset=".55" stop-color="#05030f" stop-opacity="0"/><stop offset="1" stop-color="#05030f" stop-opacity=".55"/></radialGradient><linearGradient id="cmHaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5ab8" stop-opacity=".16"/><stop offset=".35" stop-color="#6a5ab8" stop-opacity="0"/></linearGradient><pattern id="cmLawn" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M1 5 l.6 -1.6 M3.5 2.5 l.5 -1.4 M5 5.5 l.4 -1.2" stroke="#4fae68" stroke-opacity=".35" stroke-width=".4"/></pattern>
     <radialGradient id="cmFountGlow"><stop offset="0" stop-color="#7fe0ff" stop-opacity=".75"/><stop offset=".7" stop-color="#33a0ff" stop-opacity=".25"/><stop offset="1" stop-color="#1d4f9a" stop-opacity="0"/></radialGradient>
-    <linearGradient id="cmSunG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1cf"/><stop offset=".5" stop-color="#ffe0a8"/><stop offset="1" stop-color="#c8a6ff"/></linearGradient>
-    <linearGradient id="cmDuskG" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#ff7a3c" stop-opacity=".3"/><stop offset=".55" stop-color="#ff3e8e" stop-opacity=".14"/><stop offset="1" stop-color="#3a1a6e" stop-opacity=".22"/></linearGradient>
-    <radialGradient id="cmGlareG"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset=".35" stop-color="#ffe2a0" stop-opacity=".18"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
     <radialGradient id="cmMoonG"><stop offset="0" stop-color="#dcd6ff" stop-opacity=".5"/><stop offset=".3" stop-color="#a49cff" stop-opacity=".18"/><stop offset="1" stop-color="#a49cff" stop-opacity="0"/></radialGradient>
     <radialGradient id="cmCloudSh"><stop offset="0" stop-color="#0a0820" stop-opacity=".26"/><stop offset=".6" stop-color="#0a0820" stop-opacity=".12"/><stop offset="1" stop-color="#0a0820" stop-opacity="0"/></radialGradient>
     <clipPath id="cmLandClip"><polygon points="${cmPts(CM_LAND)}"/></clipPath>
@@ -4096,7 +4079,7 @@ function renderCityMap(flash){
   });
   { const Hs=CM_SPECIAL[5]; if(Hs){ const T='HOSPITAL', tw=T.length*5.6+14; labels+=`<g class="cm-tagbox" transform="translate(${f1(Hs.x+Hs.w/2)},${f1(Hs.y+Hs.h+6)})"><rect x="${f1(-tw/2)}" y="-7" width="${f1(tw)}" height="13" rx="6.5" fill="rgba(8,5,20,.8)" stroke="#ff4d6d" stroke-opacity=".7"/><text y="2.6" text-anchor="middle" class="cm-tag">${T}</text></g>`; } }
   svg+=cmSky();
-  svg+=`<rect class="cm-sun" x="0" y="-50" width="1000" height="670" fill="url(#cmSunG)" pointer-events="none"/><rect class="cm-dusk" x="0" y="-50" width="1000" height="670" fill="url(#cmDuskG)" pointer-events="none"/><circle class="cm-glare" cx="-10" cy="-60" r="260" fill="url(#cmGlareG)" pointer-events="none"/><g class="cm-moon" pointer-events="none"><circle cx="70" cy="-14" r="40" fill="url(#cmMoonG)"/><circle cx="70" cy="-14" r="11" fill="#f4f0ff"/><circle cx="75" cy="-17" r="10" fill="#cfc8ee" opacity=".35"/></g>`;
+  svg+=`<g class="cm-moon" pointer-events="none"><circle cx="70" cy="-14" r="40" fill="url(#cmMoonG)"/><circle cx="70" cy="-14" r="11" fill="#f4f0ff"/><circle cx="75" cy="-17" r="10" fill="#cfc8ee" opacity=".35"/></g>`;
   svg+=`<rect x="0" y="-50" width="1000" height="670" fill="url(#cmHaze)" pointer-events="none"/><rect x="0" y="-50" width="1000" height="670" fill="url(#cmVig)" pointer-events="none"/>`;
   svg+=`<g class="cm-labels">${labels}</g>`;
   // helicóptero de policía sobrevolando la ciudad (sombra en el suelo + aparato en altura)
@@ -4106,12 +4089,10 @@ function renderCityMap(flash){
   svg+=`<g class="cm-heli-sh" opacity=".35"><g transform="scale(1.3)"><ellipse rx="10" ry="4.2" fill="#000"/><path d="M-4 0 L-18 0" stroke="#000" stroke-width="1.6"/></g><animateMotion dur="64s" repeatCount="indefinite" rotate="auto" path="${HP}"/></g>`;
   svg+=`<g transform="translate(${f1(CM_SK*42)},-42)"><g class="cm-heli"><g transform="scale(1.3)">${heliBody}${rotor}</g><animateMotion dur="64s" repeatCount="indefinite" rotate="auto" path="${HP}"/></g></g>`;
   svg+=`
-  <g class="cm-todbtn" transform="translate(948,96)" role="button" tabindex="0" aria-label="Cambiar entre día y noche"><title>Día / noche</title><circle r="17" fill="rgba(8,5,20,.75)" stroke="rgba(255,255,255,.25)"/><g class="cm-todsun"><circle r="5.5" fill="#ffd25a"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="-8" x2="0" y2="-10.5" stroke="#ffd25a" stroke-width="1.6" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g><path class="cm-todmoon" d="M3 -8 A8.5 8.5 0 1 0 8 4 A6.5 6.5 0 1 1 3 -8Z" fill="#e8e0ff"/><text class="cm-todtxt" y="27" text-anchor="middle" font-size="7.5" font-weight="800" fill="#fff">AUTO</text></g>
   <g transform="translate(948,40)"><circle r="20" fill="rgba(8,5,20,.7)" stroke="rgba(255,255,255,.25)"/><path d="M0 -15 L5 0 L0 15 L-5 0Z" fill="#ff3e8e"/><path d="M0 0 L5 0 L0 15 L-5 0Z" fill="#e8e0ff"/><text y="-24" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">N</text></g>
   </svg>`;
   $('#cmMap').innerHTML=svg;
   CM_NAV.start();
-  CM_TOD.attach($('#cmMap svg'));
   if(typeof CM_ZOOM!=='undefined') CM_ZOOM.apply();
   $('#cmSub').textContent=lit===5?'¡Toda la ciudad brilla! Habéis completado los 5 distritos.':`${lit} de 5 distritos iluminados. Cada misión superada enciende luces en su distrito; al completarlas todas, el distrito entero se ilumina.`;
   $('#cmLegend').innerHTML='';
@@ -4181,21 +4162,6 @@ $('#btnCity').addEventListener('click',()=>openCityMap());
 $('#btnCityMap').addEventListener('click',()=>openCityMap());
 $('#btnCityTitle').addEventListener('click',()=>openCityMap());
 
-/* --- ciclo de día y noche del mapa --- */
-const CM_TOD={
-  modes:['auto','day','night'], mode:(()=>{ try{ return localStorage.getItem('fg_cm_tod')||'auto'; }catch(e){ return 'auto'; } })(),
-  t0:Date.now(), CYCLE:96, svg:null, timer:null,
-  phase(){ if(this.mode!=='auto') return this.mode; const t=((Date.now()-this.t0)/1000)%this.CYCLE; return t<40?'day':t<48?'dusk':t<88?'night':'dawn'; },
-  set(){ const v=this.svg; if(!v||!v.isConnected){ clearInterval(this.timer); this.timer=null; return; }
-    const ph=this.phase(); if(!v.classList.contains('ph-'+ph)){ ['day','dusk','night','dawn'].forEach(k=>v.classList.toggle('ph-'+k,k===ph)); }
-    const t=v.querySelector('.cm-todtxt'); if(t) t.textContent=this.mode==='auto'?'AUTO':this.mode==='day'?'DÍA':'NOCHE'; },
-  attach(v){ this.svg=v; if(!v) return;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) v.classList.add('cm-still');
-    v.classList.add('ph-'+this.phase()); requestAnimationFrame(()=>this.set());
-    const b=v.querySelector('.cm-todbtn'); if(b){ const go=e=>{ e.stopPropagation(); this.mode=this.modes[(this.modes.indexOf(this.mode)+1)%3]; if(this.mode==='auto') this.t0=Date.now(); try{ localStorage.setItem('fg_cm_tod',this.mode); }catch(err){} this.set(); };
-      b.addEventListener('click',go); b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(e); } }); }
-    clearInterval(this.timer); this.timer=setInterval(()=>this.set(),1000); }
-};
 
 /* --- semáforos en los cruces de avenidas --- */
 const CM_TLIGHTS=(()=>{ const out=[], at=(rd,t)=>rd.smp[Math.round((t-rd.a0)/rd.st)]==='l';
@@ -4231,7 +4197,7 @@ function cmRail(){ const {y,x0,x1,z}=CM_RAIL, P=CM_P, y0=y-4, y1=y+4; let o='';
   o+=`<polygon points="${cmPts(fr)}" fill="#34304e"/><polygon points="${cmPts(top)}" fill="#5e587e"/><polygon points="${cmPts(top)}" fill="url(#cmConcrete)"/>`;
   { const a=P(x0,y1,z-1.6), b=P(x1,y1,z-1.6); o+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#33e1ea" stroke-opacity=".55" stroke-width=".7"/>`; }
   [-1.8,1.8].forEach(d=>{ const a=P(x0,y+d,z+.2), b=P(x1,y+d,z+.2); o+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#c8c0e0" stroke-width=".45"/>`; });
-  o+=`<polygon class="cm-nt" points="${cmPts(fr)}"/><polygon class="cm-nt" points="${cmPts(top)}"/>`;
+  o+=``;
   // estación con marquesina
   const sx=470, st=[P(sx,y1,z),P(sx+34,y1,z),P(sx+34,y1+3.2,z),P(sx,y1+3.2,z)], rf=[P(sx-1,y0-.5,z+7),P(sx+35,y0-.5,z+7),P(sx+35,y1+4,z+7),P(sx-1,y1+4,z+7)];
   o+=`<polygon points="${cmPts(st)}" fill="#b8b0d8"/>`;
@@ -4248,8 +4214,6 @@ function cmSky(){ let o='';
   [[ 'M-40 120 C 200 40, 420 160, 640 80 S 980 40, 1060 140', 70, 0],[ 'M1060 420 C 820 520, 600 380, 380 470 S 60 560, -60 470', 85, -30]].forEach(([d,dur,beg],k)=>{
     const birds=[[0,0],[-5,-3],[-5,3],[-10,-5.5],[-10,5.5]].map(([bx,by],i)=>`<path class="cm-bird" d="M${bx-2.2} ${by} Q${bx-1} ${by-1.6} ${bx} ${by} Q${bx+1} ${by-1.6} ${bx+2.2} ${by}" style="animation-delay:-${(i*.13).toFixed(2)}s"/>`).join('');
     o+=`<g class="cm-flock" pointer-events="none">${birds}<animateMotion dur="${dur}s" begin="${beg}s" repeatCount="indefinite" path="${d}"/></g>`; });
-  [[120,140,-20],[360,170,-75],[540,120,-120]].forEach(([y,dur,beg])=>{
-    o+=`<g class="cm-cloud" pointer-events="none"><ellipse cx="0" cy="${y}" rx="130" ry="58" fill="url(#cmCloudSh)"/><ellipse cx="70" cy="${y+18}" rx="80" ry="38" fill="url(#cmCloudSh)"/><animateTransform attributeName="transform" type="translate" from="-260 0" to="1260 -60" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/></g>`; });
   return o; }
 
 /* ===== Pantalla del aula: podio, progreso por distrito, teletipo y skyline ===== */
