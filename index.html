@@ -866,6 +866,23 @@ body.avmodal-open{overflow:hidden}
 .cm-chip.lit{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 24%,#140a30),#0c0722)}
 @media (max-width:720px){.cmlegend{grid-template-columns:repeat(2,minmax(0,1fr))}.cmcard{--cmw:100%}}
 @media (max-width:560px){.c3-label{padding:2px 6px 3px;border-width:1.5px;border-radius:7px}.c3-label small{display:none}.c3-label b{font-size:.46rem}.c3-label span{font-size:.56rem}}
+/* clasificación de la pantalla: columnas fijas y filas de la misma forma */
+.board{table-layout:fixed}
+.board th:nth-child(1){width:64px}.board th:nth-child(3){width:clamp(130px,14vw,190px)}.board th:nth-child(4){width:clamp(96px,9vw,130px)}.board th:nth-child(5){width:56px}.board th:nth-child(6){width:clamp(96px,9vw,130px)}.board th:nth-child(7){width:80px}.board th:nth-child(8){width:44px}
+.board th:nth-child(n+4){text-align:center}.board td.num{text-align:center}.board td.cash{text-align:right;padding-right:16px}.board th:nth-child(6){text-align:right;padding-right:16px}
+.board td{height:74px}
+.board .whoin{display:flex!important;align-items:center;gap:12px;min-width:0}
+.board .whoin .av{flex:0 0 auto}
+.board .wtxt{display:flex;flex-direction:column;justify-content:flex-start;align-content:center;gap:2px;min-width:0;flex:1}
+.board .wtxt>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.board .wtxt .where{max-width:100%}
+.board td .mbar{min-width:0}
+.board .wtxt{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:3px}
+.board .wtxt>strong,.board .wtxt>.where{flex:0 0 100%}
+.board .wtxt>small{flex:0 1 auto;min-width:0}
+.board .wtxt>.achs{flex:0 0 auto;display:inline-block;font-size:.85rem;line-height:1}
+.board td{height:78px}
+.board .whoin .avph{display:block;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.22) 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.16) 0 45%,transparent 46%),#241a48}
 /* ===== Pantalla del aula: capa visual ===== */
 #scr-screen{position:relative;overflow-x:hidden}
 #scr-screen .sc-wrap{position:relative;z-index:1;padding-bottom:70px}
@@ -3032,7 +3049,7 @@ function renderScreen(){
     const dists=h('div',{class:'dists'},ZONES.map((z,zi)=>{ const T=z.missions.filter(m=>!m.secret).length, n=z.missions.filter((m,mi)=>!m.secret&&p.done['z'+zi+'m'+mi]).length, sec=z.missions.some((m,mi)=>m.secret&&p.done['z'+zi+'m'+mi]); return h('i',{class:sec?'sec':'',style:`--dc:${DIST_COL[zi]}`,title:`${z.name}: ${n}/${T}${sec?' + misión secreta':''}`},h('b',{style:`width:${n/T*100}%`})); }));
     const tr=h('tr',{class:(p._flash?'flash':'')+(moved[p.id]?' up':'')},
       h('td',{class:'pos'},String(i+1)),
-      h('td',{class:'who'},h('div',{class:'whoin'},avImg(p.avatar,'',p.fr),h('strong',{},h('span',{class:'dot'+(pres?' on':''),title:pres?'Jugando ahora':'Desconectado'}),p.alias),p.registered?h('small',{},rankOf(p.cash),p.best>=5?h('span',{class:'bstreak',title:'Mejor racha'},` · 🔥${p.best}`):null):h('small',{class:'pend'},'Pendiente de registro'),p.ach.length?h('span',{class:'achs',title:p.ach.map(id=>(ACHS.find(a=>a[0]===id)||[])[1]).join(', ')},p.ach.map(ACH_IC).join('')):null,where?h('span',{class:'where'},(pres?'En: ':'Última: ')+where):null)),
+      h('td',{class:'who'},h('div',{class:'whoin'},avImg(p.avatar,'',p.fr)||h('span',{class:'av avph','aria-hidden':'true'}),h('div',{class:'wtxt'},h('strong',{},h('span',{class:'dot'+(pres?' on':''),title:pres?'Jugando ahora':'Desconectado'}),p.alias),p.registered?h('small',{},rankOf(p.cash),p.best>=5?h('span',{class:'bstreak',title:'Mejor racha'},` · 🔥${p.best}`):null):h('small',{class:'pend'},'Pendiente de registro'),p.ach.length?h('span',{class:'achs',title:p.ach.map(id=>(ACHS.find(a=>a[0]===id)||[])[1]).join(', ')},p.ach.map(ACH_IC).join('')):null,where?h('span',{class:'where'},(pres?'En: ':'Última: ')+where):null))),
       h('td',{},dists),
       h('td',{class:'num'},`${p.count}/${TOTAL_M}`),
       h('td',{class:'num st'},String(p.stars)),
