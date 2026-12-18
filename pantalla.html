@@ -1762,6 +1762,7 @@ const KEY='flexgridcity.v1';
 let S={name:'',avatar:0,done:{},fails:{},sound:true};
 try{ const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
 if(!S.fails||typeof S.fails!=='object') S.fails={};
+if(!S.mist||typeof S.mist!=='object') S.mist={};
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 const mid=(z,m)=>`z${z}m${m}`;
 const totalCash=()=>Object.values(S.done).reduce((a,d)=>a+d.cash,0);
@@ -2148,7 +2149,7 @@ function updTitleReg(){
   go.title=st==='ok'?'Empezar el reto':'Disponible cuando la pantalla del aula te registre';
   $('#btnRegister').lastChild.textContent=NET.created?'Actualizar equipo':'Registrarse';
 }
-$('#hudLogo').addEventListener('click',()=>{ if(!scr.mission.hidden) confirmBox('¿Abandonar la misión? Perderás el progreso de esta misión.','Abandonar',openMap); else openMap(); });
+$('#hudLogo').addEventListener('click',()=>{ if(!scr.mission.hidden) confirmBox('¿Abandonar la misión? Perderás el progreso de las pruebas, pero los fallos que lleváis se guardan: al volver no empezaréis desde 0.','Abandonar',openMap); else openMap(); });
 $('#btnSound').addEventListener('click',()=>{ S.sound=!S.sound; save(); updHud(); snd('click'); });
 
 /* --- mapa --- */
@@ -2195,7 +2196,7 @@ function renderMap(){
   $('#progTxt').textContent=`${done}/${total}`; updGP();
   $('#progBar').style.width=(done/total*100)+'%';
 }
-$('#btnReset').addEventListener('click',()=>confirmBox('¿Borrar todo el progreso, el dinero y las estrellas de este navegador?','Borrar progreso',()=>{ S.done={}; S.fails={}; resetGP(); save(); renderMap(); updHud(); }));
+$('#btnReset').addEventListener('click',()=>confirmBox('¿Borrar todo el progreso, el dinero y las estrellas de este navegador?','Borrar progreso',()=>{ S.done={}; S.fails={}; S.mist={}; resetGP(); save(); renderMap(); updHud(); }));
 $('#btnAch').addEventListener('click',()=>openGP('ach'));
 $('#btnShop').addEventListener('click',()=>openGP('shop'));
 $('#gpClose').addEventListener('click',()=>{ $('#ov-gp').hidden=true; });
@@ -2245,10 +2246,10 @@ function startMission(zi,mi){
   if(needsRegistration()) return showGate();
   if(missionLocked(zi,mi)) return showSolution(zi,mi);
   if(NET.finished) return showEnd();
-  run={z:zi,m:mi,i:0,mist:0}; show('mission'); updHud(); renderStep(); updFails(); updStreak(); snd('ok');
+  run={z:zi,m:mi,i:0,mist:Math.max(0,Number(S.mist[mid(zi,mi)])||0)}; show('mission'); updHud(); renderStep(); updFails(); updStreak(); snd('ok');
   NET.current=ZONES[zi].missions[mi].title; pushNet(null); setPresence();
 }
-$('#btnQuit').addEventListener('click',()=>confirmBox('¿Abandonar la misión? Perderás el progreso de esta misión.','Abandonar',openMap));
+$('#btnQuit').addEventListener('click',()=>confirmBox('¿Abandonar la misión? Perderás el progreso de las pruebas, pero los fallos que lleváis se guardan.','Abandonar',openMap));
 
 function renderStep(){
   const z=ZONES[run.z], M=z.missions[run.m], s=M.steps[run.i];
@@ -2295,6 +2296,7 @@ function renderStep(){
   R[s.t](s,st,api);
 }
 function updFails(){
+  if(run&&!run.failed){ const k=mid(run.z,run.m); if(run.mist>0&&S.mist[k]!==run.mist){ S.mist[k]=run.mist; save(); } }
   const el=$('#mFails'); if(!el||!run) return;
   el.textContent=`Fallos ${Math.min(run.mist,MAX_FAILS)}/${MAX_FAILS}`;
   el.className='failchip'+(run.mist>=MAX_FAILS-1?' danger':run.mist>=MAX_FAILS-3?' warn':'');
@@ -2303,7 +2305,7 @@ function checkFail(){ if(run&&!run.failed&&run.mist>=MAX_FAILS){ run.failed=true
 function failMission(){
   if(!run) return;
   const zi=run.z, mi=run.m, z=ZONES[zi], M=z.missions[mi], id=mid(zi,mi);
-  S.fails[id]=(S.fails[id]||0)+1; save();
+  S.fails[id]=(S.fails[id]||0)+1; delete S.mist[id]; save();
   const ov=$('#ov-pass'); ov.classList.add('is-fail'); ov.hidden=false; snd('bad');
   $('#passKicker').textContent=`${z.name} · ${M.title}`;
   $('#passTitle').textContent='MISIÓN FALLIDA';
@@ -2326,7 +2328,7 @@ function finish(){
   const stars=run.mist===0?3:run.mist<=2?2:1;
   const cash=Math.round(M.reward*[0,.5,.75,1][stars]/50)*50;
   const prevRank=rankOf(earned()), old=S.done[id], comeback=!old&&(S.fails[id]||0)>0, wasPerfect=[...ZONES.keys()].filter(zi=>zonePerfect(zi)), wasDone=[...ZONES.keys()].filter(zi=>zoneDone(zi));
-  let gained=0;
+  let gained=0; delete S.mist[id];
   if(!old||cash>old.cash){ gained=cash-(old?old.cash:0); S.done[id]={stars:Math.max(stars,old?old.stars:0),cash}; }
   else if(stars>old.stars) S.done[id].stars=stars;
   const mult=comboMult(S.streak); let combo=0;
@@ -2767,7 +2769,7 @@ function onLive(d){
   if(S.round===undefined){ S.round=round; save(); }
   else if(S.round!==round){
     // el profesor ha empezado un reto nuevo: se empieza de cero
-    S.round=round; S.done={}; S.fails={}; resetGP(); NET.log=[]; NET.help=false; save();
+    S.round=round; S.done={}; S.fails={}; S.mist={}; resetGP(); NET.log=[]; NET.help=false; save();
     updHud(); updNet(); if(!scr.map.hidden) renderMap();
   }
   NET.round=round;
